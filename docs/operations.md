@@ -2,6 +2,16 @@
 
 **Release decision · staging only.** This profile is an isolated, single-host exercise. It runs with rule enforcement, a local echo service and generated credentials. Keep it on loopback. Do not point real traffic at the demo backend.
 
+## Quick start
+
+Use macOS or Linux with Python 3.12, Docker Compose v2 with environment-backed secrets and OpenSSL 3. Start the Docker engine first. From the repository root use `python3 scripts/pilot.py run`. The launcher uses only the Python standard library on the host. It builds the images, starts the demo with the default quota, checks HTTPS readiness and keeps the certificate watcher in the foreground. No system trust store or scheduled service is changed.
+
+1. Open the generated files privately. For `admin`, use `ADMIN_PASSWORD` from `.env.staging` and enroll `ADMIN_TOTP_SECRET` from `.env.mfa` in an authenticator. Keep secrets out of terminals, chats and screenshots.
+2. Follow [local TLS](#local-tls) for the self-signed certificate. Open [the dashboard](https://127.0.0.1:18081/ui) and sign in with the password and a fresh code.
+3. Stop the watcher with Ctrl+C. Run `python3 scripts/pilot.py down` to stop the services. Keep all local credentials for the next run. Back up the private files securely alongside a separate tested data backup.
+
+Use `python3 scripts/pilot.py up` for a detached start with a single renewal check, or `python3 scripts/pilot.py status` to inspect the project. The launcher reuses existing files. Never regenerate missing credentials against an existing database without a recovery plan. The automated smoke and load scripts additionally require the Python dependencies from the README. The demo and generated sign-in factors are for one trusted local machine only.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.

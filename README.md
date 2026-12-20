@@ -32,6 +32,18 @@ A Python reverse proxy for studying web traffic. See which rule matched a reques
 
 ## Run locally
 
+### HTTPS pilot
+
+With Docker Compose, Python 3.12 and OpenSSL 3 installed on macOS or Linux, run this from a checkout containing the pilot launcher.
+
+```bash
+python3 scripts/pilot.py run
+```
+
+This starts the isolated stack and watches for local certificate renewal. Open the [operator dashboard](https://127.0.0.1:18081/ui) using the [TLS and authenticator setup](docs/operations.md#quick-start). Stop the watcher with Ctrl+C, then use `python3 scripts/pilot.py down` to stop the services. Data volumes are preserved.
+
+### Single-worker Python lab
+
 Use Python 3.12 and a local test environment. Keep the demo on loopback. SQL records retain IP addresses, paths and user agents. Query strings are omitted from new database entries. Use synthetic traffic.
 
 ```bash
