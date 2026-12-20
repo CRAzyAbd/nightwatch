@@ -36,6 +36,20 @@ Browsers will report an untrusted issuer by default. Use an isolated browser pro
 
 Nginx replaces the client IP and listener headers. Only the operator listener serves management routes. The traffic listener does not serve the dashboard. NIGHTWATCH reserves its own route names, so check for upstream path conflicts before deployment. The WAF container trusts the internal network and must never publish port 8000. The loopback ports are separate web origins. Restrict access to the host.
 
+## Operator access
+
+New staging files include a read-only `viewer`. For existing installations, set a unique 12–72 byte `VIEWER_PASSWORD` and recreate the WAF. Omitting it disables that account. Grafana uses separate credentials.
+
+| Capability | Viewer | Admin |
+| --- | --- | --- |
+| Dashboard, logs, rules, model report, rate settings, blocklist and daily stats | Read | Read |
+| Record analysis, query reputation, block or release sources | Denied | Allowed |
+| Refresh or revoke own token | Allowed | Allowed |
+
+Viewers see IPs, paths, user agents and block reasons. Only grant access to authorized personnel. Use individual identities, MFA and audited access before onboarding customers.
+
+Redis shares session IDs between workers. The lab keeps up to 4,096 in memory. A missing ID requires a new login and a store outage returns 503. Tokens expire after an hour by default. Refresh consumes the previous ID and logout revokes it server-side. Sign in again after upgrading. Rotate the JWT key across workers to end all sessions.
+
 ## Verify a clean deployment
 
 Run once against a **fresh, disposable** stack, before sending other traffic. The smoke test creates 40 requests in one rate window, expects exactly 30 forwards and ten denials, checks persisted totals and query privacy, releases the test source and verifies another forward. It checks the six Grafana panels and reads a Prometheus counter through Grafana. Do not run it against a shared instance. If the source already has traffic, allow the window to expire and check the blocklist first.

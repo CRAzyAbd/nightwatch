@@ -627,6 +627,7 @@
     ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
     ::view-transition-old(root) { z-index:1; } ::view-transition-new(root) { z-index:9999; }
 
+      body.viewer .block-form, body.viewer .btn-unblock, body.viewer .admin-only { display:none !important; }
   </style>
 </head>
 <body data-threat="calm" class="pre-data">
@@ -696,7 +697,7 @@
     <button class="btn-ico" id="btn-theme" onclick="toggleTheme()" title="Toggle Daywatch / Nightwatch">☀</button>
     <button class="btn-ico" id="btn-sfx" onclick="toggleSfx()" title="Sound FX">♪</button>
     <button class="btn-ico" onclick="openCmdk()" title="Command palette (Ctrl+K)">⌘</button>
-    <button class="btn-logout" onclick="doLogout()">Sign out</button>
+    <button id="signout" class="btn-logout" onclick="doLogout()">Sign out</button>
   </div>
 </div>
 
@@ -995,7 +996,7 @@
     <div class="card glass glass-edge">
       <div class="card-head"><h3>Rate Limit Config</h3></div>
       <div id="rl-config"><div class="empty">Loading…</div></div>
-      <div style="margin-top:16px">
+      <div class="admin-only" style="margin-top:16px">
         <div class="card-head"><h3 style="margin:0">IP Reputation Check</h3></div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <input id="check-ip-input" placeholder="Enter IP to check…" class="search-input" style="flex:1"/>
@@ -1160,6 +1161,7 @@ async function doLogin() {
     const d = await r.json();
     if (r.ok) {
       document.getElementById('lp').value = '';
+      showRole(d.role);
       _token = d.token;
       sessionStorage.setItem('nw_token', _token);
       const fl = document.getElementById('access-flash');
@@ -1188,12 +1190,20 @@ document.addEventListener('keydown', e => {
     doLogin();
 });
 
-function doLogout() {
+function showRole(role) {
+  document.body.classList.toggle('viewer', role !== 'admin');
+  document.getElementById('signout').textContent = role === 'admin' ? 'Sign out' : 'Read only · Sign out';
+}
+
+async function doLogout() {
+  const revoke = fetch('/auth/logout', {method:'POST', headers:ah(), keepalive:true})
+    .then(r => r.ok || r.status === 401).catch(() => false);
   _token = ''; sessionStorage.removeItem('nw_token');
   if (_pollId) { clearInterval(_pollId); _pollId = null; }
   document.getElementById('login-page').classList.remove('hidden');
   startBootSeq();
-  toast('Session terminated', 'info');
+  if (await revoke) toast('Session terminated', 'info');
+  else toast('Signed out locally. Server revocation could not be confirmed.', 'err');
 }
 function ah() { return _token ? {'Authorization':'Bearer '+_token} : {}; }
 function handleUnauth() {
@@ -1793,7 +1803,7 @@ function ckCommands(q) {
     {l:'Sign out',        k:'auth', run:doLogout},
   ];
   const ipLike = /^\d{1,3}(\.\d{1,3}){3}$/.test(q.trim());
-  if (ipLike) {
+  if (ipLike && !document.body.classList.contains('viewer')) {
     base.unshift(
       {l:`Scan IP ${q.trim()}`,  k:'intel', run:()=>{ switchTab('blocklist'); document.getElementById('check-ip-input').value=q.trim(); checkIP(); }},
       {l:`Block IP ${q.trim()}`, k:'kill',  run:()=>{ switchTab('blocklist'); document.getElementById('bl-ip-input').value=q.trim(); manualBlock(); }},
@@ -1908,6 +1918,7 @@ if (_token) {
     .then(r=>r.json())
     .then(d => {
       if (d.authenticated) {
+        showRole(d.role);
         document.getElementById('login-page').classList.add('hidden');
         boot();
       } else {

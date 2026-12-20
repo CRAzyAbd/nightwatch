@@ -6,7 +6,7 @@ Endpoints:
   POST /auth/login    — username + password → JWT token
   POST /auth/refresh  — valid token → new token
   GET  /auth/status   — check if token is valid
-  POST /auth/logout   — client-side (token just gets discarded)
+  POST /auth/logout   — revoke the current session
 
 Usage (protect a route):
   from api.auth import jwt_required
@@ -25,6 +25,7 @@ from functools import wraps
 from flask import Blueprint, request, jsonify, g
 from dotenv import load_dotenv
 from core.limits import count_attempt
+from core import sessions
 
 load_dotenv()
 
@@ -38,7 +39,15 @@ ADMIN_PASS  = os.environ["ADMIN_PASSWORD"]
 ALGORITHM   = "HS256"
 
 # Hash the password at startup (bcrypt is slow by design — do it once)
-_ADMIN_PASS_HASH = bcrypt.hashpw(ADMIN_PASS.encode(), bcrypt.gensalt())
+if not 1 <= JWT_EXPIRY <= 24:
+    raise RuntimeError("Set JWT_EXPIRY_HOURS between 1 and 24")
+_ACCOUNTS = {ADMIN_USER: ("admin", bcrypt.hashpw(ADMIN_PASS.encode(), bcrypt.gensalt()))}
+viewer_password = os.getenv("VIEWER_PASSWORD", "")
+if viewer_password:
+    if (ADMIN_USER == "viewer" or viewer_password == ADMIN_PASS
+            or not 12 <= len(viewer_password.encode()) <= 72):
+        raise RuntimeError("Use distinct operator accounts and a unique 12–72 byte viewer password")
+    _ACCOUNTS["viewer"] = ("viewer", bcrypt.hashpw(viewer_password.encode(), bcrypt.gensalt()))
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -52,10 +61,12 @@ def _generate_token(username: str) -> str:
         "sub":  username,
         "iat":  datetime.datetime.now(datetime.timezone.utc),
         "exp":  datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=JWT_EXPIRY),
-        "role": "admin",
+        "role": _ACCOUNTS[username][0],
         "jti":  str(uuid.uuid4()),
     }
-    return jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
+    token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
+    sessions.register(payload["jti"], JWT_EXPIRY * 3600)
+    return token
 
 
 def _verify_token(token: str) -> dict:
@@ -64,8 +75,9 @@ def _verify_token(token: str) -> dict:
     Returns the decoded payload or raises jwt.InvalidTokenError.
     """
     payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM],
-                         options={"require": ["exp", "sub", "iat"]})
-    if payload["sub"] != ADMIN_USER or payload.get("role") != "admin":
+                         options={"require": ["exp", "sub", "iat", "jti", "role"]})
+    account = _ACCOUNTS.get(payload["sub"])
+    if not account or payload["role"] != account[0] or not sessions.active(payload["jti"]):
         raise jwt.InvalidTokenError("Invalid operator")
     return payload
 
@@ -133,7 +145,8 @@ def login():
         return jsonify({"error": "Invalid credentials"}), 401
 
     # bcrypt password verification (timing-safe)
-    if not bcrypt.checkpw(password.encode(), _ADMIN_PASS_HASH) or username != ADMIN_USER:
+    role, hashed = _ACCOUNTS.get(username, _ACCOUNTS[ADMIN_USER])
+    if not bcrypt.checkpw(password.encode(), hashed) or username not in _ACCOUNTS:
         return jsonify({"error": "Invalid credentials"}), 401
 
     token = _generate_token(username)
@@ -143,6 +156,7 @@ def login():
         "expires_in": JWT_EXPIRY * 3600,
         "token_type": "Bearer",
         "username":   username,
+        "role":       role,
     })
 
 
@@ -150,6 +164,8 @@ def login():
 @jwt_required
 def refresh():
     """Exchange a valid (non-expired) token for a new one."""
+    if not sessions.active(g.token_payload["jti"], consume=True):
+        return jsonify(error="Session expired"), 401
     new_token = _generate_token(g.current_user)
     return jsonify({
         "token":      new_token,
@@ -169,6 +185,7 @@ def status():
         payload = _verify_token(token)
         return jsonify({
             "authenticated": True,
+            "role":          payload["role"],
             "username":      payload.get("sub"),
             "expires_at":    payload.get("exp"),
         })
@@ -179,9 +196,7 @@ def status():
 
 
 @auth_bp.route("/logout", methods=["POST"])
+@jwt_required
 def logout():
-    """
-    Logout — JWT is stateless so we just tell the client to discard the token.
-    
-    """
+    sessions.active(g.token_payload["jti"], consume=True)
     return jsonify({"message": "Logged out successfully"})

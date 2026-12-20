@@ -26,6 +26,7 @@ services:
       API_SECRET_KEY: ${API_SECRET_KEY:?Run scripts/setup_staging.py}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-}
       METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN}
       DATABASE_URL: postgresql+psycopg://nightwatch:${PG_PASSWORD:?Set PG_PASSWORD}@db:5432/nightwatch
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0

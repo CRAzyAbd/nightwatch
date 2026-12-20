@@ -11,6 +11,6 @@ if __name__ == "__main__":
         raise SystemExit(".env.staging already exists. Reusing it requires no setup.") from None
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         for key in ("API_SECRET_KEY", "JWT_SECRET_KEY", "ADMIN_PASSWORD", "PG_PASSWORD",
-                    "REDIS_PASSWORD", "METRICS_TOKEN", "GRAFANA_PASSWORD"):
+                    "VIEWER_PASSWORD", "REDIS_PASSWORD", "METRICS_TOKEN", "GRAFANA_PASSWORD"):
             f.write(f"{key}={secrets.token_hex(24)}\n")
     print("Created .env.staging with independent local credentials.")

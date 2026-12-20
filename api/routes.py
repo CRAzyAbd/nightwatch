@@ -21,7 +21,7 @@ from storage.db import (
     get_recent_logs, get_stats_last_n_days,
     get_top_attacking_ips, log_request
 )
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from core.engine import analyze, ML_AVAILABLE
 from core.regex_rules import RULES, list_attack_types
 from core.threat_intel import block_ip, unblock_ip, get_blocked_ips
@@ -29,10 +29,22 @@ from core.threat_intel import block_ip, unblock_ip, get_blocked_ips
 # ── Blueprint ─────────────────────────────────────────────────────────
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
+VIEWER_ENDPOINTS = frozenset({
+    "api.dashboard_data", "api.stats", "api.daily_stats", "api.get_logs",
+    "api.list_rules", "api.list_blocklist", "api.top_attackers", "api.model_report",
+    "api.drift_status", "api.rate_limit_status",
+})
+
+
 @api_bp.before_request
 def protect_management_api():
     if request.endpoint != "api.health" and request.method != "OPTIONS":
-        return require_operator()
+        error = require_operator()
+        if error is not None:
+            return error
+        if g.token_payload["role"] != "admin" and (
+                request.endpoint not in VIEWER_ENDPOINTS or request.method not in ("GET", "HEAD")):
+            return jsonify(error="Administrator access required"), 403
 
 
 @api_bp.after_request

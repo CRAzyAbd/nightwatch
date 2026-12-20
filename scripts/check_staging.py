@@ -34,6 +34,17 @@ def main():
     def dashboard():
         return call(OPERATOR + "/api/dashboard/data", headers=auth).json()
 
+    if env.get("VIEWER_PASSWORD"):
+        viewer = call(OPERATOR + "/auth/login", "POST",
+                      json={"username": "viewer", "password": env["VIEWER_PASSWORD"]})
+        token = {"Authorization": "Bearer " + viewer.json()["token"]}
+        assert call(OPERATOR + "/api/dashboard/data", headers=token).status_code == 200
+        assert call(OPERATOR + "/api/blocklist/add", "POST", headers=token).status_code == 403
+        assert call(OPERATOR + "/auth/logout", "POST", headers=token).status_code == 200
+        for _ in range(4):
+            assert call(OPERATOR + "/api/stats", headers=token).status_code == 401
+        print("Viewer permissions and server-side logout verified.")
+
     before = dashboard()["stats"]["total_requests"]
     # A fresh Redis window must admit exactly 30 of 40 concurrent demo requests.
     with ThreadPoolExecutor(max_workers=6) as pool:

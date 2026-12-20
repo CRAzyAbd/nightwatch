@@ -1,0 +1,51 @@
+"""Server-side permissions and token lifecycle."""
+import os
+import unittest
+from unittest.mock import patch
+
+from redis.exceptions import ConnectionError
+from app import create_app
+
+
+class RoleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client = create_app().test_client()
+
+    def login(self, role="viewer"):
+        response = self.client.post("/auth/login", json={
+            "username": role, "password": os.environ[role.upper() + "_PASSWORD"]})
+        self.assertEqual(response.get_json()["role"], role)
+        return {"Authorization": "Bearer " + response.get_json()["token"]}
+
+    def test_viewer_access(self):
+        headers = self.login()
+        for path in ("dashboard/data", "logs", "rules", "stats", "blocklist"):
+            self.assertEqual(self.client.get("/api/" + path, headers=headers).status_code, 200)
+        for path in ("analyze", "blocklist/add", "blocklist/remove"):
+            self.assertEqual(self.client.post("/api/" + path, headers=headers).status_code, 403)
+        self.assertEqual(self.client.get("/api/threat/check/192.0.2.1", headers=headers).status_code, 403)
+
+    def test_logout_invalidates_existing_tokens(self):
+        for role in ("admin", "viewer"):
+            headers = self.login(role)
+            self.assertEqual(self.client.post("/auth/logout", headers=headers).status_code, 200)
+            self.assertEqual(self.client.get("/api/stats", headers=headers).status_code, 401)
+            self.assertFalse(self.client.get("/auth/status", headers=headers).json["authenticated"])
+
+    def test_refresh_rotates_without_escalation(self):
+        old = self.login()
+        result = self.client.post("/auth/refresh", headers=old)
+        fresh = {"Authorization": "Bearer " + result.json["token"]}
+        self.assertEqual(self.client.post("/auth/refresh", headers=old).status_code, 401)
+        self.assertEqual(self.client.get("/api/logs", headers=fresh).status_code, 200)
+        self.assertEqual(self.client.post("/api/analyze", headers=fresh).status_code, 403)
+
+    def test_session_store_outage(self):
+        headers = self.login("admin")
+        with patch("core.sessions.backend", side_effect=ConnectionError()):
+            self.assertEqual(self.client.get("/api/logs", headers=headers).status_code, 503)
+
+
+if __name__ == "__main__":
+    unittest.main()
