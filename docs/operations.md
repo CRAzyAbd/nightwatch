@@ -1,0 +1,72 @@
+# NIGHTWATCH operations guide
+
+**Release decision · staging only.** This profile is an isolated, single-host exercise. It runs with rule enforcement, a local echo service and generated credentials. Keep it on loopback. Do not point real traffic at the demo backend.
+
+## Run an isolated stack
+
+Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.
+
+```bash
+python scripts/setup_staging.py
+docker compose --env-file .env.staging -f compose.staging.yml config --quiet
+docker compose --env-file .env.staging -f compose.staging.yml up --build -d --wait
+docker compose --env-file .env.staging -f compose.staging.yml ps
+```
+
+The first command creates a private file and refuses to overwrite it. Reuse the same file after restarting the stack. The database volume retains its initial credentials. Keep the file out of Git, images, logs, screenshots and support messages. A shell environment variable can override the file. Use a clean shell and leave `TARGET_URL` unset for these tests.
+
+| Interface | Address | Use |
+| --- | --- | --- |
+| Traffic | [Search demo](http://127.0.0.1:18080/search?q=books) | Nginx forwards to a two-worker Gunicorn service |
+| Operator | [NIGHTWATCH](http://127.0.0.1:18081/ui) | Sign in as admin with ADMIN_PASSWORD |
+| Metrics UI | [Grafana](http://127.0.0.1:13000/d/nightwatch) | Sign in as admin with GRAFANA_PASSWORD |
+| Process check | [Health](http://127.0.0.1:18080/api/health) | A worker is answering |
+| Dependency check | [Readiness](http://127.0.0.1:18080/readyz) | SQL blocklist read and Redis ping succeed |
+
+Nginx replaces the client IP and listener headers. Only the operator listener serves management routes. The traffic listener does not serve the dashboard. NIGHTWATCH reserves its own route names, so check for upstream path conflicts before deployment. The WAF container trusts the internal network and must never publish port 8000. The two loopback ports are separate web origins, not an enterprise access boundary.
+
+## Verify a clean deployment
+
+Run once against a **fresh, disposable** stack, before sending other traffic. The smoke test creates 40 requests in one rate window, expects exactly 30 forwards and ten denials, checks persisted totals and query privacy, releases the test source and verifies another forward. It checks the six Grafana panels and reads a Prometheus counter through Grafana. Do not run it against a shared instance. If the source already has traffic, allow the window to expire and check the blocklist first.
+
+```bash
+python scripts/check_staging.py
+```
+
+PostgreSQL holds the logs, UTC-day summaries and active IP blocks. The API analysis endpoint also writes to these summaries. The Prometheus request counter covers proxy traffic only. Redis runs an atomic per-source rolling window on its own clock. A separate budget allows 12 login attempts per source per minute. Redis restart resets those windows. An active SQL block survives. Operator lookups leave quotas unchanged. An operator release clears the matching proxy window.
+
+### Failure behavior
+
+- When Redis or SQL is unavailable during enforcement, NIGHTWATCH responds with 503. There is no per-worker fallback. Check container health, connection limits, storage and credentials, then recheck readiness and the demo route.
+- Readiness does not check upstream reachability or prove that the database is writable. Investigate 502 and 504 responses at the upstream. Health probes do not consume the traffic budget.
+- A missing ML bundle leaves the lab in rules-only mode. Prediction errors preserve rule scores. Staging deliberately disables ML. The synthetic model has not met the [promotion criteria](evaluation.md).
+- Prometheus uses its own token on the internal network. The edge does not expose `/metrics`. The [rules](../monitoring/alerts.yml) cover scrape failures, dependency errors and sustained 5xx rates. Connect an alert receiver before relying on notifications. Metric labels exclude paths, IPs and payloads.
+- Logs still contain IPs, request paths and user agents. The SQL request log drops query strings. Developer tools and upstream services may retain their own logs. Set retention and redaction policies before collecting sensitive traffic.
+
+## Measure throughput locally
+
+Use a fresh test window and the disposable backend. The temporary quota below is specific to this capacity test. Restore the default immediately afterward. The script accepts no custom destination and verifies the verdict and returned search value for each request.
+
+```bash
+RATE_LIMIT_REQUESTS=1500 docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf
+python -m benchmark.local_capacity
+docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf
+```
+
+Wait for the one-minute test window to expire before sending normal traffic. The result includes both network hops and database writes. Compare runs on the same host using the same worker count, policy, payload and database size.
+
+## Stop or roll back
+
+```bash
+docker compose --env-file .env.staging -f compose.staging.yml down
+```
+
+This preserves the database volume. Reverting a Git commit changes tracked files only. Before any real rollout, retain a known-good image digest, deployment settings and a tested data backup. To roll back, drain traffic, restore the previous image and compatible configuration, check schema compatibility, then repeat health and proxy checks before resuming traffic.
+
+## Production gates still open
+
+1. Define the upstream application, request sizes, acceptable false-block rate, latency target, traffic mix and tolerated downtime. Use representative labeled traffic collected with permission. Validate out of band before allowing enforcement.
+2. Terminate TLS at a managed edge and isolate the operator plane behind identity-based access controls. Store secrets in a managed vault. Replace the development DB role with a least-privilege runtime role and a separate migrator.
+3. Validate backups, data expiry, rotation, failover and recovery. This stack has a single database, Redis service and host. The daily aggregate row can become a write bottleneck. Test realistic concurrency and sustained loads before scaling it.
+4. Verify readiness against application-specific needs, route compatibility, upstream timeouts and buffered responses. This implementation is for bounded HTTP requests. It has no WebSocket or streaming guarantee.
+5. Pin and scan release artifacts, review the dependency inventory, connect alerts to on-call responders and exercise a canary rollback. Treat the included performance numbers as local evidence only.

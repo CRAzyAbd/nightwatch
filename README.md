@@ -4,6 +4,7 @@
   <a href="#run-locally"><strong>Quick start</strong></a> &nbsp; · &nbsp;
   <a href="#follow-a-request"><strong>How it works</strong></a> &nbsp; · &nbsp;
   <a href="#inspect-the-models"><strong>Model results</strong></a> &nbsp; · &nbsp;
+  <a href="#multi-worker-staging"><strong>Staging</strong></a> &nbsp; · &nbsp;
   <a href="#operator-api"><strong>API</strong></a> &nbsp; · &nbsp;
   <a href="#verify-a-change"><strong>Tests</strong></a>
 </p>
@@ -11,6 +12,8 @@
 # NIGHTWATCH
 
 A Python reverse proxy for studying web traffic. See which rule matched a request, compare the verdict with three model predictions, and inspect the evidence in a live Flask dashboard.
+
+> **Staging status** · The lab includes optional ML. The two-worker staging stack uses rules only. [Independent evaluation](docs/evaluation.md) found low anomaly coverage, so keep this build off public production traffic.
 
 ![NIGHTWATCH traffic dashboard with one allowed request selected by the ML review filter](screenshots/10-ml-review.png)
 
@@ -29,7 +32,7 @@ A Python reverse proxy for studying web traffic. See which rule matched a reques
 
 ## Run locally
 
-Use Python 3.12 and a local test environment. The included backend is a demo. Keep it on loopback and use synthetic traffic, since logs include URLs, IP addresses and user agents.
+Use Python 3.12 and a local test environment. Keep the demo on loopback. SQL records retain IP addresses, paths and user agents. Query strings are omitted from new database entries. Use synthetic traffic.
 
 ```bash
 git clone https://github.com/CRAzyAbd/nightwatch.git
@@ -117,9 +120,25 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **What the scores mean.** The bundled generator produces 406 synthetic examples, split evenly between benign and attack labels. The [saved report](ml/saved_models/training_report.json) shows F1 of 1.00 for each model on 82 held-out examples after training on 324. The scaler is fitted separately for each training fold. These results describe one small synthetic dataset. The book search above illustrates why real traffic needs separate evaluation.
 
+## Multi-worker staging
+
+[Launch the seven-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. The demo uses two Gunicorn workers, Nginx, PostgreSQL and Redis. Traffic and operator requests arrive on different loopback ports.
+
+![Grafana during local traffic and rate limit checks](screenshots/12-grafana.png)
+
+**Local capacity test** · Six clients sent 1,000 measured book searches after 20 warmups. All 1,000 succeeded. On this Docker Desktop ARM64 run the stack handled **739 requests/second**, with **7.59 / 10.08 / 14.07 ms** at p50 / p95 / p99. This short, single-route exercise used a temporary higher quota. [Reproduce the measurement](docs/operations.md#measure-throughput-locally).
+
+| Offline test · CSIC | Normal requests blocked | Labeled anomalies blocked | Engine p95 |
+| --- | ---: | ---: | ---: |
+| Rules only | 0 / 1,000 | 147 / 1,000 | 0.265 ms |
+| Rules + bundled ensemble | 0 / 1,000 | 101 / 1,000 | 3.331 ms |
+| Rules + research ensemble | 0 / 1,000 | 147 / 1,000 | 3.430 ms |
+
+CSIC uses generated traffic and includes harmless anomalies. The research model also tagged 718 normal examples for review. [Read the evaluation record](docs/evaluation.md) for precision, recall, the historical NASA trace and the promotion decision.
+
 ## Operator API
 
-`GET /api/health` is public. Sign in with `POST /auth/login` using JSON fields `username` and `password`. Send `Authorization: Bearer <token>` on all other management API requests.
+`GET /api/health` checks process health and `GET /readyz` checks dependencies. Sign in with `POST /auth/login` using JSON fields `username` and `password`. Send `Authorization: Bearer <token>` on all other management API requests.
 
 | Task | Endpoints |
 | --- | --- |
@@ -140,7 +159,7 @@ EXPECT_ML=1 python scripts/check.py
 
 The [test runner](scripts/check.py) uses temporary databases and credentials, with external reputation checks disabled. [GitHub Actions](.github/workflows/checks.yml) runs both modes on pushes and pull requests.
 
-**Lab limits** · SQLite retains logs and restores active blocks on restart. Runtime counters, rate windows and changes to the active blocklist are process-local, so the lab uses one worker. The [dashboard](dashboard/index.html) loads charts from cdnjs and fonts from Google Fonts.
+**Lab limits** · The single-worker lab uses SQLite and process-local rate windows. The [staging profile](compose.staging.yml) shares windows through Redis. Both profiles use SQL for active blocks and UTC-day totals. The dashboard loads charts from cdnjs and fonts from Google Fonts.
 
 ---
 
