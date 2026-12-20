@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from zipfile import ZipFile
 
-from core import engine, profile
+from core import contracts, engine, profile
 from benchmark.metrics import Decisions, assess
 
 DIGEST = "3c4c976f58cd2da61a543a237ede770529ceee59cdb09295a5998d420a8b30b8"
@@ -69,11 +69,11 @@ def public(path):
     return {"counts": dict(counts), "scored": scored, "block_agreement": counts["BLOCK"] / scored}
 
 
-def labelled(lines, routes=None, budgets=None):
-    baseline, candidate = Decisions(), Decisions()
+def records(lines):
+    """Validate one minimized application dataset without echoing request values."""
     for index, line in enumerate(lines, 1):
         try:
-            row = json.loads(line)
+            row = json.loads(line, object_pairs_hook=contracts.unique_object)
             label = row.pop("label")
             if (label not in ("benign", "malicious") or not isinstance(row["url"], str)
                     or not row["url"].startswith("/") or set(row) - {"method", "url", "body", "headers"}
@@ -82,17 +82,29 @@ def labelled(lines, routes=None, budgets=None):
                     or not all(k.lower() in SELECTED and isinstance(v, str)
                                for k, v in row.get("headers", {}).items())):
                 raise ValueError()
-        except (KeyError, AttributeError, ValueError, TypeError):
+        except (KeyError, AttributeError, ValueError, TypeError, RecursionError):
             raise ValueError(f"Invalid record at line {index}") from None
-        baseline.add(label, decide(row, (None, "monitor")))
+        yield label, row
+
+
+def labelled(lines, routes=None, budgets=None):
+    baseline, candidate = Decisions(), Decisions()
+    changes = Counter()
+    for label, row in records(lines):
+        original = decide(row, (None, "monitor"))
+        baseline.add(label, original)
         if routes:
-            candidate.add(label, decide(row, (routes, "block")))
+            proposed = decide(row, (routes, "block"))
+            candidate.add(label, proposed)
+            if original != proposed:
+                changes[label + "_" + original + "_to_" + proposed] += 1
     reference = baseline.report()
     if not routes:
         return reference
     result = candidate.report()
     if budgets is not None:
         result["screen"] = assess(reference, result, *budgets)
+    result["decision_changes"] = dict(changes)
     result["baseline"] = reference
     return result
 

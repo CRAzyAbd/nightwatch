@@ -2,6 +2,8 @@
 
 **Decision** · Keep the staging stack in rules-only mode. The research ensemble did not improve block recall over the revised rules. Its review load was too high. After the rule floor change, the bundled models match the default rules on both samples but add latency.
 
+See [labelled results by application](public-apps.md) for the WordPress, crAPI and VAmPI comparisons. Those captures have their own labels and limitations. The production trace below measures a different outcome.
+
 ## Production trace and pilot decision
 
 **Hold enforcement.** On the [Lucz production archive](https://doi.org/10.5281/zenodo.17178461) (Géza Lucz, CC BY 4.0), the default rules blocked 20 and allowed 47,541 of 47,561 transactions with an explicit ModSecurity intervention. This is 0.042% block agreement. All 30 files were processed offline. Selection used the intervention marker in audit section H from 142,705 total transactions. Every selected request line parsed. The detector saw only the method, request target, available section C body, Accept, Content-Type and User-Agent. Responses, rule findings, IP history and labels were excluded. No profile or ML model was fitted or used.
@@ -18,11 +20,12 @@ ML_ENABLED=false python -m benchmark.field_validation --archive ../owasp.zip
 
 For a real pilot, freeze the policy and reserve a subsequent time interval from the intended app. Have reviewers label both allowed and denied traffic independently of NIGHTWATCH. Retain the natural class balance for precision, document sampling and redaction effects, and agree on acceptable false blocks and missed cases in advance. Never submit production secrets, personal identifiers or raw logs to GitHub.
 
-Prepare an authorized, minimized UTF-8 JSON Lines file outside the repository with `label` (benign or malicious), `url` (relative path and optional query), and optional `method`, `body`, `headers`. Only the three header names above are accepted. The operator must remove sensitive values before evaluation. A monitor verdict counts as forwarded. Run once without and once with the previously frozen application profile. The latter simulates block mode offline.
+Prepare an authorized, minimized UTF-8 JSON Lines file outside the repository with `label` (benign or malicious), `url` (relative path and optional query), and optional `method`, `body`, `headers`. Only the three header names above are accepted. The operator must remove sensitive values before evaluation. A monitor verdict counts as forwarded. Use separate files for earlier benign examples and the later mixed holdout. The draft command rejects positive labels, never overwrites an existing file and creates a private file on Unix. Paths and field names can contain identifiers. Inspect the draft privately against the actual API specification. The evaluator simulates block mode offline and reports the default rules on the same requests. Replace the example budgets with thresholds chosen in advance.
 
 ```bash
-ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.jsonl
-ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.jsonl --profile ../approved.json
+ML_ENABLED=false python -m benchmark.draft_profile ../trusted.jsonl ../draft.json --structured
+# Review and freeze the draft before examining the holdout.
+ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.jsonl --profile ../draft.json --max-false-rate 0.01 --min-recall 0.50
 ```
 
 ### Measuring false blocks
@@ -50,7 +53,7 @@ Set `ROUTE_PROFILE` to a private read-only JSON file in the WAF process and rest
 }
 ```
 
-Start with `PROFILE_MODE=monitor`. Unknown method/path pairs, unknown keys, excess occurrences and non-decimal values for numeric keys produce PROFILE findings. Independent rule blocks remain active. Only use `PROFILE_MODE=block` with an approved complete contract and measured review volume. Revert to monitor and restart to disable profile enforcement. Inputs are limited to 128 fields per query or URL-encoded form. Use the prefix `form.` for form fields. JSON bodies, required fields and dynamic path templates are outside this schema.
+Start with `PROFILE_MODE=monitor`. Unknown method/path pairs, unknown keys, excess occurrences and non-decimal values for numeric keys produce PROFILE findings. Independent rule blocks remain active. Only use `PROFILE_MODE=block` with an approved complete contract and measured review volume. Revert to monitor and restart to disable profile enforcement. Inputs are limited to 128 fields per query or URL-encoded form. Use the prefix `form.` for form fields. For opt-in identifier slots and required top-level JSON fields, see [structured profiles](public-apps.md#structured-profiles).
 
 To draft a profile offline, call `core.profile.learn(trusted_requests)` with known-good request dictionaries and serialize its return value as JSON. It stores exact paths, names, repetition limits and numeric constraints for fields with at least 50 all-digit observations. Review the file privately because paths can contain identifiers. Production traffic never updates a running policy.
 

@@ -4,6 +4,7 @@
   <a href="#run-locally"><strong>Quick start</strong></a> &nbsp; · &nbsp;
   <a href="#follow-a-request"><strong>How it works</strong></a> &nbsp; · &nbsp;
   <a href="#inspect-the-models"><strong>Model results</strong></a> &nbsp; · &nbsp;
+  <a href="#detection-validation"><strong>Detection</strong></a> &nbsp; · &nbsp;
   <a href="#multi-worker-staging"><strong>Staging</strong></a> &nbsp; · &nbsp;
   <a href="#operator-api"><strong>API</strong></a> &nbsp; · &nbsp;
   <a href="#verify-a-change"><strong>Tests</strong></a>
@@ -140,6 +141,18 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Sustained HTTPS test](docs/operations.md#sustained-https-check)** · 9,000 requests over three minutes at 50 requests/second across four routes. All 9,000 returned the expected result and were recorded in PostgreSQL. No missed slots or response errors. The p50 / p95 / p99 latencies were **7.75 / 9.73 / 11.60 ms** on this local Docker Desktop ARM64 run. This measurement predates the second replica. Two workers ran the rules-only policy with a temporary higher quota. This measures one load level. Maximum capacity and long-term stability remain untested.
 
+## Detection validation
+
+[Two new labelled datasets](docs/public-apps.md) show why each application needs a separate policy. The candidate adds identifier slots and JSON field checks to existing rules. These are offline simulations. All new features are opt-in.
+
+| Application | Default recall | Structured recall | Structured false blocks | Decision |
+| --- | ---: | ---: | ---: | --- |
+| VAmPI lab | 39.55% | 74.33% | 0 / 2,002 | Review |
+| crAPI lab | 0.00% | 47.81% | 0 / 180 | Hold |
+| WordPress honeypot | 54.07% | 96.29% | 15,078 / 21,309 | Hold |
+
+On VAmPI, exact paths blocked 824 legitimate requests that the structured profile forwarded. For WordPress, the structured profile still blocked 70.76% of requests labelled normal. Keep it off live traffic. [Draft and evaluate an application policy](docs/evaluation.md#private-holdout) using separate fit and holdout data.
+
 **[Real traffic check](docs/evaluation.md#production-trace-and-pilot-decision)** · On an anonymized production archive, default rules agreed with 20 of 47,561 recorded ModSecurity interventions. Masked paths and incomplete request data limit interpretation. Hold live enforcement until independently reviewed traffic from the intended application passes its release criteria.
 
 | Offline test · CSIC | Normal requests blocked | Labeled anomalies blocked | Engine p95 |
@@ -148,7 +161,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 | Rules + bundled ensemble | 0 / 5,000 | 762 / 5,000 (15.24%) | 3.273 ms |
 | Rules + application profile in block mode | 0 / 5,000 | 3,721 / 5,000 (74.42%) | 0.265 ms |
 
-The [optional application profile](docs/evaluation.md#application-profile) models exact routes and query or form fields from trusted normal training traffic. Its first deployment should be in monitor mode. The application owner must review new routes and field changes before enforcement.
+The [original CSIC profile](docs/evaluation.md#application-profile) models exact routes and query or form fields from trusted normal training traffic. Its first deployment should be in monitor mode. The application owner must review new routes and field changes before enforcement.
 
 CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,000-normal evaluation, the research model tagged 718 for review. [Read the evaluation record](docs/evaluation.md) for precision, recall, the historical NASA trace and the promotion decision.
 
