@@ -23,6 +23,14 @@ ML_ENABLED=false python -m benchmark.public_apps ../evaluation --split test
 - Score identical requests once per label and weight by frequency. Preserve conflicting labels. Count input pairs with both labels and report how many occurrences repeat benign training inputs. These are request-weighted estimates with repeated templates. Confidence intervals are descriptive and cannot correct systematic labeling errors.
 - For an illustrative offline screen, require the upper 95% Wilson bound on false blocks to be at most 1%, the lower bound on recall to reach 50%, and recall to increase over the default rules. These thresholds were chosen before the final test. Replace them with an application owner's operational requirements for any real release. A passing screen still requires manual review.
 
+## Structured profiles
+
+The candidate checks a new identifier against a route template and validates the top-level JSON object on sufficiently consistent routes. It never lowers a rule score. Exact matching remains the default when drafting a profile with `core.profile.learn`. Pass `structured=True` only when preparing an API contract for review.
+
+- A template is proposed after at least 50 benign observations and 20 distinct paths differing in one segment. The reserved key prefix is `@`. An example is `@PUT /catalog/{id}/price`. The slot accepts 1–64 ASCII letters, digits, underscores or hyphens, with at least one digit. Exact routes take precedence. Ambiguous template matches fall back to an unknown route. Templates apply only to keys of at most 2,048 characters and 16 path segments.
+- For a route with at least 30 observations, every training body must be a JSON object with the matching media type. The draft keeps field names, permitted types and the intersection of required names. Review these fields against the actual API specification. Nested contents, business rules and authorization are outside its scope.
+- Review every proposed slot. A slot can accept unobserved identifiers and an unseen field can be legitimate. Leave `PROFILE_MODE=monitor` during evaluation. Existing independent rules still enforce blocks.
+
 ## Development findings
 
 Exact matching blocked 75,708 of 100,197 normal-labelled WordPress requests, 845 of 2,002 benign VAmPI requests and none of 180 benign crAPI requests. Rules alone blocked 34,926, zero and zero respectively. The two API results make it important to distinguish stable endpoints from paths containing variable identifiers. Do not suppress a rule simply because a honeypot label disagrees.

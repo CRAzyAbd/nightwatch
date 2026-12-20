@@ -1,5 +1,6 @@
 """Optional exact-route profile for stable form and query APIs."""
-from collections import Counter
+from collections import Counter, defaultdict
+from core import contracts
 from functools import lru_cache
 import json
 import os
@@ -24,12 +25,19 @@ def numeric(value):
     return value.isascii() and value.isdecimal()
 
 
-def learn(trusted):
+def learn(trusted, *, structured=False):
     """Build a draft offline. Do not retain observed parameter values."""
     routes = {}
     seen, digits = Counter(), Counter()
+    grouped = defaultdict(list)
+    if structured:
+        trusted = list(trusted)
+        patterns = contracts.draft_templates(fields(req)[0] for req in trusted)
     for req in trusted:
         key, pairs = fields(req)
+        if structured:
+            key = contracts.resolve(patterns, key)
+            grouped[key].append(req)
         spec = routes.setdefault(key, {"limits": {}, "numeric": []})
         for name, count in Counter(n for n, _ in pairs).items():
             spec["limits"][name] = max(count, spec["limits"].get(name, 0))
@@ -39,6 +47,10 @@ def learn(trusted):
     for (key, name), count in seen.items():
         if count >= 50 and count == digits[key, name]:
             routes[key]["numeric"].append(name)
+    for key, rows in grouped.items():
+        schema = contracts.draft_json(rows)
+        if schema is not None:
+            routes[key]["json"] = schema
     if not routes:
         raise ValueError("No trusted routes")
     return routes
@@ -46,11 +58,14 @@ def learn(trusted):
 
 @lru_cache(maxsize=2)
 def load(path):
-    routes = json.loads(Path(path).read_text(encoding="utf-8"))
+    routes = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=contracts.unique_object)
     if not isinstance(routes, dict) or not routes:
         raise ValueError("Expected a non-empty route map")
     for key, spec in routes.items():
-        if (" /" not in key or not isinstance(spec, dict) or set(spec) != {"limits", "numeric"}
+        if (" /" not in key or not isinstance(spec, dict) or set(spec) not in ({"limits", "numeric"}, {"limits", "numeric", "json"})
+                or ("json" in spec and not contracts.valid(spec["json"]))
+                or (key.startswith("@") and (key.count(contracts.SLOT) != 1
+                    or contracts.SLOT not in key.split("/")))
                 or not isinstance(spec["limits"], dict) or not isinstance(spec["numeric"], list)
                 or any(type(v) is not int or not 1 <= v <= 128 for v in spec["limits"].values())
                 or any(not isinstance(n, str) or n not in spec["limits"] for n in spec["numeric"])):
@@ -71,7 +86,9 @@ def deviation(routes, req):
         key, pairs = fields(req)
     except ValueError:
         return "FIELD_COUNT"
-    spec = routes.get(key)
+    if key.startswith("@"):
+        return "ROUTE"
+    spec = routes.get(contracts.resolve(routes, key))
     if spec is None:
         return "ROUTE"
     for name, count in Counter(n for n, _ in pairs).items():
@@ -81,4 +98,6 @@ def deviation(routes, req):
             return "MULTIPLICITY"
     if any(n in spec["numeric"] and not numeric(v) for n, v in pairs):
         return "TYPE"
+    if "json" in spec:
+        return contracts.check(spec["json"], req)
     return None

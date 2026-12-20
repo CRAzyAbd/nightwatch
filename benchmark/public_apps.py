@@ -144,7 +144,8 @@ def compare(rows):
     for app in sorted({app for app, _ in groups}):
         training = groups[app, "fit"]
         known = {key for _, key in training}
-        policies = {"exact": profile.learn(request(key) for _, key in training.elements())}
+        policies = {name: profile.learn((request(key) for _, key in training.elements()), structured=enabled)
+                    for name, enabled in (("exact", False), ("structured", True))}
         report = {"training_benign": training.total(), "training_distinct": len(known),
                   "holdout": score(known, groups[app, "score"], policies)}
         if (app, "drift") in groups:
