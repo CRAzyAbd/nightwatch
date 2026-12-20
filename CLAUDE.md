@@ -17,7 +17,7 @@ NIGHTWATCH is a Flask reverse proxy with 30 detection rules, 30 numeric features
 | M5 · Model evaluation | Repaired training, training-only scaling and independent evaluation. High scores without a matching rule are review signals. | Gather application-specific labels and test on unseen time periods. Keep the candidate offline. |
 | M6 · Measurements | Reproducible offline classification and engine timings, plus a bounded local capacity test. | Define an operating budget and repeat with realistic request mixes, duration and database size. |
 | M7 · Defensive regressions | Normal media types, form parameters, API boundaries, service failure, privacy, session and quota regressions. | Expand reviewed fixtures for the intended backend and track regressions on each release. |
-| M8 · Operations | Automated checks, two-worker staging, shared SQL blocks and counters, a same-server restore drill, Redis windows, Prometheus metrics, alerts and Grafana. | Exercise high availability, clean-host recovery, identity controls, TLS and a rollback rehearsal. Connect an alert receiver. |
+| M8 · Operations | Automated checks, two-worker staging, shared SQL blocks and counters, a same-server restore drill, Redis windows, loopback TLS, Prometheus metrics, alerts and Grafana. | Exercise high availability, clean-host recovery, identity controls, managed TLS renewal and a rollback rehearsal. Connect an alert receiver. |
 
 ## Decisions to preserve
 

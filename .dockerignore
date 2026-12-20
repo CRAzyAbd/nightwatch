@@ -4,6 +4,8 @@
 **/*.key
 **/*.log
 .git
+.tls*
+**/*.crt
 **/.venv
 venv
 **/__pycache__

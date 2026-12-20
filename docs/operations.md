@@ -8,6 +8,7 @@ Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtu
 
 ```bash
 python scripts/setup_staging.py
+python scripts/setup_tls.py
 docker compose --env-file .env.staging -f compose.staging.yml config --quiet
 docker compose --env-file .env.staging -f compose.staging.yml up --build -d --wait
 docker compose --env-file .env.staging -f compose.staging.yml ps
@@ -15,15 +16,25 @@ docker compose --env-file .env.staging -f compose.staging.yml ps
 
 The first command creates a private file and refuses to overwrite it. Reuse the same file after restarting the stack. The database volume retains its initial credentials. Keep the file out of Git, images, logs, screenshots and support messages. A shell environment variable can override the file. Use a clean shell and leave `TARGET_URL` unset for these tests.
 
+### Local TLS
+
+The second setup command requires OpenSSL 3 or newer. It generates a private 30-day certificate for localhost and 127.0.0.1 without modifying system trust. The three published staging ports require HTTPS. Nginx terminates TLS 1.2 or 1.3. Connections inside the isolated Docker network use HTTP. Staging tests trust the local certificate explicitly.
+
+```bash
+curl --cacert .tls/server.crt https://127.0.0.1:18080/readyz
+```
+
+Browsers will report an untrusted issuer by default. Use an isolated browser profile with the local certificate trusted for testing, or supply an appropriate trusted certificate chain and private key at `.tls/server.crt` and `.tls/server.key`. Keep keys private. For rotation, stop the stack, move the old directory to secure storage outside the repository, repeat the TLS setup step and recreate the edge. Update the client trust file. Plan managed issuance and renewal for a real domain before any rollout.
+
 | Interface | Address | Use |
 | --- | --- | --- |
-| Traffic | [Search demo](http://127.0.0.1:18080/search?q=books) | Nginx forwards to a two-worker Gunicorn service |
-| Operator | [NIGHTWATCH](http://127.0.0.1:18081/ui) | Sign in as admin with ADMIN_PASSWORD |
-| Metrics UI | [Grafana](http://127.0.0.1:13000/d/nightwatch) | Sign in as admin with GRAFANA_PASSWORD |
-| Process check | [Health](http://127.0.0.1:18080/api/health) | A worker is answering |
-| Dependency check | [Readiness](http://127.0.0.1:18080/readyz) | SQL blocklist read and Redis ping succeed |
+| Traffic | [Search demo](https://127.0.0.1:18080/search?q=books) | Nginx forwards to a two-worker Gunicorn service |
+| Operator | [NIGHTWATCH](https://127.0.0.1:18081/ui) | Sign in as admin with ADMIN_PASSWORD |
+| Metrics UI | [Grafana](https://127.0.0.1:13000/d/nightwatch) | Sign in as admin with GRAFANA_PASSWORD |
+| Process check | [Health](https://127.0.0.1:18080/api/health) | A worker is answering |
+| Dependency check | [Readiness](https://127.0.0.1:18080/readyz) | SQL blocklist read and Redis ping succeed |
 
-Nginx replaces the client IP and listener headers. Only the operator listener serves management routes. The traffic listener does not serve the dashboard. NIGHTWATCH reserves its own route names, so check for upstream path conflicts before deployment. The WAF container trusts the internal network and must never publish port 8000. The two loopback ports are separate web origins, not an enterprise access boundary.
+Nginx replaces the client IP and listener headers. Only the operator listener serves management routes. The traffic listener does not serve the dashboard. NIGHTWATCH reserves its own route names, so check for upstream path conflicts before deployment. The WAF container trusts the internal network and must never publish port 8000. The loopback ports are separate web origins. Restrict access to the host.
 
 ## Verify a clean deployment
 

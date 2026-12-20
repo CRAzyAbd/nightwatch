@@ -7,14 +7,15 @@ import requests
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
-TRAFFIC = "http://127.0.0.1:18080"
-OPERATOR = "http://127.0.0.1:18081"
-GRAFANA = "http://127.0.0.1:13000"
+TRAFFIC = "https://127.0.0.1:18080"
+OPERATOR = "https://127.0.0.1:18081"
+GRAFANA = "https://127.0.0.1:13000"
 
 
 def call(url, method="GET", **options):
     with requests.Session() as client:
         client.trust_env = False
+        client.verify = str(ROOT / ".tls/server.crt")
         return client.request(method, url, allow_redirects=False, timeout=5, **options)
 
 

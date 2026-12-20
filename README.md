@@ -122,7 +122,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Multi-worker staging
 
-[Launch the seven-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. The demo uses two Gunicorn workers, Nginx, PostgreSQL and Redis. Traffic and operator requests arrive on different loopback ports.
+[Launch the seven-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. The demo uses two Gunicorn workers, Nginx, PostgreSQL and Redis. Traffic, operator and Grafana listeners use HTTPS on separate loopback ports with a 30-day local certificate.
 
 ![Grafana during local traffic and rate limit checks](screenshots/12-grafana.png)
 

@@ -15,6 +15,10 @@ instance/
 .ruff_cache/
 .env
 .env.*
+.tls*
+*.key
+*.pem
+*.crt
 !.env.example
 
 # IDE
