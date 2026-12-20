@@ -1,6 +1,8 @@
 """Smoke test only the disposable staging project on loopback with its default settings."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import argparse
+import subprocess
 from time import monotonic, sleep
 
 import requests
@@ -27,7 +29,36 @@ def credentials(role="admin"):
     return {"username": role, "password": password, "otp": pyotp.TOTP(secret).now()}
 
 
+def failover(auth):
+    """Stop one disposable replica at a time. Restore it even if a check fails."""
+    compose = ["docker", "compose", "--env-file", ".env.staging", "-f", "compose.staging.yml"]
+
+    def run(*args):
+        subprocess.run([*compose, *args], cwd=ROOT, check=True)
+
+    def count():
+        response = call(OPERATOR + "/api/stats", headers=auth)
+        response.raise_for_status()
+        return response.json()["total_requests"]
+
+    for replica in ("waf", "peer"):
+        before = count()
+        try:
+            run("stop", replica)
+            for _ in range(4):
+                response = call(TRAFFIC + "/search?q=books")
+                assert response.status_code == 200 and response.json()["query"] == "books"
+            assert count() == before + 4
+            print(f"Verified traffic, existing session and counters while {replica} was offline.")
+        finally:
+            run("up", "-d", "--no-deps", "--wait", "--wait-timeout", "90", replica)
+        sleep(12)  # Allow internal DNS and the passive failure timer to recover.
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--failover", action="store_true", help="Stop each disposable WAF replica in turn")
+    args = parser.parse_args()
     env = dotenv_values(ROOT / ".env.staging")
     assert call(TRAFFIC + "/readyz").json()["status"] == "ready"
     assert call(TRAFFIC + "/ui").status_code == 404
@@ -88,11 +119,15 @@ def main():
             if (panels.ok and len(panels.json()["dashboard"]["panels"]) == 6 and metric.ok
                     and any(float(row["value"][1]) >= 40 for row in metric.json()["data"]["result"])):
                 print("Grafana loaded six panels. Prometheus collected at least 40 requests.")
+                if args.failover:
+                    break
                 return
         except (requests.RequestException, ValueError):
             pass
         sleep(2)
-    raise SystemExit("Dashboard or metrics data unavailable")
+    else:
+        raise SystemExit("Dashboard or metrics data unavailable")
+    failover(auth)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ Previously generated certificates without a management marker are left alone. Th
 
 | Interface | Address | Use |
 | --- | --- | --- |
-| Traffic | [Search demo](https://127.0.0.1:18080/search?q=books) | Nginx forwards to a two-worker Gunicorn service |
+| Traffic | [Search demo](https://127.0.0.1:18080/search?q=books) | Nginx balances two replicas with two workers each |
 | Operator | [NIGHTWATCH](https://127.0.0.1:18081/ui) | Sign in as admin with ADMIN_PASSWORD |
 | Metrics UI | [Grafana](https://127.0.0.1:13000/d/nightwatch) | Sign in as admin with GRAFANA_PASSWORD |
 | Process check | [Health](https://127.0.0.1:18080/api/health) | A worker is answering |
@@ -75,6 +75,12 @@ python scripts/check_staging.py
 
 PostgreSQL holds the logs, UTC-day summaries and active IP blocks. The API analysis endpoint also writes to these summaries. The Prometheus request counter covers proxy traffic only. Redis runs an atomic per-source rolling window on its own clock. A separate budget allows 12 login attempts per source per minute. Redis restart resets those windows. An active SQL block survives. Operator lookups leave quotas unchanged. An operator release clears the matching proxy window.
 
+### Single-host failover drill
+
+On a fresh disposable stack, substitute `python scripts/check_staging.py --failover` for the normal smoke command. It **stops each firewall replica in turn**, sends four demo requests through the other replica, checks an existing operator session and the exact SQL counter change, then brings the stopped service back. Keep the same Compose project name and environment as the start command. The regular smoke command does not stop containers.
+
+Nginx balances two Gunicorn services and retries eligible connection failures against the other service. It does not opt into resending non-idempotent requests already sent to the first service. Prometheus scrapes both replicas. An in-flight request can still fail. This drill checks the data path after a stop and does not establish zero downtime. The host, edge, Redis, PostgreSQL and demo target remain single points of failure. A redundant hosting platform and independently redundant dependencies are required for a high-availability deployment.
+
 ### Failure behavior
 
 - When Redis or SQL is unavailable during enforcement, NIGHTWATCH responds with 503. There is no per-worker fallback. Check container health, connection limits, storage and credentials, then recheck readiness and the demo route.
@@ -88,23 +94,23 @@ PostgreSQL holds the logs, UTC-day summaries and active IP blocks. The API analy
 Use a fresh test window and the disposable backend. The temporary quota below is specific to this capacity test. Restore the default immediately afterward. The script accepts no custom destination and verifies the verdict and returned search value for each request.
 
 ```bash
-RATE_LIMIT_REQUESTS=1500 docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf
+RATE_LIMIT_REQUESTS=1500 docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf peer
 python -m benchmark.local_capacity
-docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf
+docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf peer
 ```
 
 Wait for the one-minute test window to expire before sending normal traffic. The result includes both network hops and database writes. Compare runs on the same host using the same worker count, policy, payload and database size.
 
 ### Sustained HTTPS check
 
-Use the built-in echo target with no other traffic, the two default workers and the default 60-second window. Leave the upstream URL unset. Wait a minute after other traffic. The command below temporarily raises the single-source quota on the disposable stack and restores it on shell exit. Use a POSIX shell.
+Use the built-in echo target with no other traffic, the two default replicas and the default 60-second window. Leave the upstream URL unset. Wait a minute after other traffic. The command below temporarily raises the single-source quota on the disposable stack and restores it on shell exit. Use a POSIX shell.
 
 ```bash
 (
   set -e
   export COMPOSE_FILE=compose.staging.yml
-  trap 'docker compose --env-file .env.staging up -d --wait waf' EXIT
-  RATE_LIMIT_REQUESTS=4000 docker compose --env-file .env.staging up -d --wait waf
+  trap 'docker compose --env-file .env.staging up -d --wait waf peer' EXIT
+  RATE_LIMIT_REQUESTS=4000 docker compose --env-file .env.staging up -d --wait waf peer
   python -m benchmark.sustained
 )
 ```
@@ -113,7 +119,7 @@ The preflight checks four known demo responses. The test schedules 50 requests p
 
 The process exits unsuccessfully on missed slots, unexpected verdicts, incorrect responses, request errors or a mismatch between the day's SQL counter change and the number of completed attempts. It reports per-minute latency percentiles and errors. Latency starts when a worker begins a request. Counters reset at UTC midnight. After the test, wait at least 60 seconds before sending regular traffic so the Redis window clears.
 
-A local Docker Desktop ARM64 run with two workers, rules only and no application profile completed all 9,000 scheduled requests. PostgreSQL recorded exactly 9,000 additional decisions. A subsequent same-server restore matched all three tables.
+Before adding a second replica, a local Docker Desktop ARM64 run with two workers, rules only and no application profile completed all 9,000 scheduled requests. PostgreSQL recorded exactly 9,000 additional decisions. A subsequent same-server restore matched all three tables.
 
 | Minute | Successful requests | Missed slots | p50 | p95 | p99 |
 | --- | ---: | ---: | ---: | ---: | ---: |

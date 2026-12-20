@@ -7,4 +7,4 @@ scrape_configs:
     authorization:
       credentials_file: /run/secrets/metrics_token
     static_configs:
-      - targets: ["waf:8000"]
+      - targets: ["waf:8000", "peer:8000"]

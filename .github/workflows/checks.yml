@@ -46,7 +46,7 @@ jobs:
       - run: docker compose --env-file .env.staging config --quiet
       - run: docker compose --env-file .env.staging up -d --build --wait --wait-timeout 120
       - run: python scripts/renew_tls.py --force
-      - run: python scripts/check_staging.py
+      - run: python scripts/check_staging.py --failover
       - name: Restore PostgreSQL into a temporary database and compare records
         run: docker compose --env-file .env.staging exec -T db sh < scripts/check_restore.sh
       - name: Stop isolated CI services

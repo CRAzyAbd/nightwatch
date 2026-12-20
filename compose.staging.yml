@@ -8,8 +8,9 @@ services:
       - ./.tls:/etc/nightwatch/tls:ro
     depends_on:
       waf: {condition: service_healthy}
+      peer: {condition: service_healthy}
 
-  waf:
+  waf: &firewall
     build: .
     command: ["python", "-m", "scripts.serve"]
     init: true
@@ -49,6 +50,11 @@ services:
       target: {condition: service_started}
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
+
+  peer:
+    <<: *firewall
+    depends_on:
+      waf: {condition: service_healthy}
 
   target:
     build: {context: ., dockerfile: Dockerfile.target}

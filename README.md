@@ -13,7 +13,7 @@
 
 A Python reverse proxy for studying web traffic. See which rule matched a request, compare the verdict with three model predictions, and inspect the evidence in a live Flask dashboard.
 
-> **Staging status** · The lab includes optional ML. The two-worker staging stack uses rules only. [Independent evaluation](docs/evaluation.md) found low anomaly coverage, so keep this build off public production traffic.
+> **Staging status** · The lab includes optional ML. The two-replica staging stack uses rules only. [Independent evaluation](docs/evaluation.md) found low anomaly coverage, so keep this build off public production traffic.
 
 ![NIGHTWATCH traffic dashboard with one allowed request selected by the ML review filter](screenshots/10-ml-review.png)
 
@@ -122,11 +122,11 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Multi-worker staging
 
-[Launch the seven-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. The demo uses two Gunicorn workers, Nginx, PostgreSQL and Redis. Traffic, operator and Grafana listeners use HTTPS on separate loopback ports with a 30-day local certificate.
+[Launch the eight-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. Nginx balances two firewall replicas with two Gunicorn workers each. Both share PostgreSQL and Redis. The [failover drill](docs/operations.md#single-host-failover-drill) stops one replica at a time. Traffic, operator and Grafana listeners use HTTPS on separate loopback ports with a 30-day local certificate.
 
 ![Grafana during local traffic and rate limit checks](screenshots/12-grafana.png)
 
-**[Sustained HTTPS test](docs/operations.md#sustained-https-check)** · 9,000 requests over three minutes at 50 requests/second across four routes. All 9,000 returned the expected result and were recorded in PostgreSQL. No missed slots or response errors. The p50 / p95 / p99 latencies were **7.75 / 9.73 / 11.60 ms** on this local Docker Desktop ARM64 run. Two workers ran the rules-only policy with a temporary higher quota. This measures one load level. Maximum capacity and long-term stability remain untested.
+**[Sustained HTTPS test](docs/operations.md#sustained-https-check)** · 9,000 requests over three minutes at 50 requests/second across four routes. All 9,000 returned the expected result and were recorded in PostgreSQL. No missed slots or response errors. The p50 / p95 / p99 latencies were **7.75 / 9.73 / 11.60 ms** on this local Docker Desktop ARM64 run. This measurement predates the second replica. Two workers ran the rules-only policy with a temporary higher quota. This measures one load level. Maximum capacity and long-term stability remain untested.
 
 **[Real traffic check](docs/evaluation.md#production-trace-and-pilot-decision)** · On an anonymized production archive, default rules agreed with 20 of 47,561 recorded ModSecurity interventions. Masked paths and incomplete request data limit interpretation. Hold live enforcement until independently reviewed traffic from the intended application passes its release criteria.
 
@@ -162,7 +162,7 @@ ML_ENABLED=false EXPECT_ML=0 python scripts/check.py
 EXPECT_ML=1 python scripts/check.py
 ```
 
-The [test runner](scripts/check.py) uses temporary databases and credentials, with external reputation checks disabled. [GitHub Actions](.github/workflows/checks.yml) runs both modes on pushes and pull requests. A separate job checks the two-worker stack and [restores a PostgreSQL backup](docs/operations.md#rehearse-a-database-restore) into a temporary database for comparison.
+The [test runner](scripts/check.py) uses temporary databases and credentials, with external reputation checks disabled. [GitHub Actions](.github/workflows/checks.yml) runs both modes on pushes and pull requests. A separate job checks replica failover and [restores a PostgreSQL backup](docs/operations.md#rehearse-a-database-restore) into a temporary database for comparison.
 
 **Lab limits** · The single-worker lab uses SQLite and process-local rate windows. The [staging profile](compose.staging.yml) shares windows through Redis. Both profiles use SQL for active blocks and UTC-day totals. The dashboard loads charts from cdnjs and fonts from Google Fonts.
 
