@@ -72,6 +72,10 @@ def main():
                 json={"ip": source}, headers=auth).status_code == 200
     assert all(row["ip"] != source for row in dashboard()["blocked_ips"])
     assert call(TRAFFIC + "/search?q=books").status_code == 200
+    events = call(OPERATOR + "/api/audit", headers=auth).json()["events"]
+    assert any(e["action"] == "api.remove_from_blocklist" and e["role"] == "admin"
+               and e["target_ip"] == source for e in events)
+    assert any(e["action"] == "auth.login" and e["status"] == 401 for e in events)
     print("Ingress isolation, shared limit, block removal and all 40 log entries verified.")
 
     deadline = monotonic() + 75

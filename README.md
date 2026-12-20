@@ -150,6 +150,7 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 | Inspect recent activity | `GET /api/dashboard/data` · `GET /api/logs` · `GET /api/logs/attackers` |
 | Review stats and rules | `GET /api/stats` · `GET /api/stats/daily` · `GET /api/rules` |
 | Inspect ML | `GET /api/model-report` · `GET /api/drift` |
+| Review operator events (admin) | `GET /api/audit?limit=50` · [event fields and pagination](docs/operations.md#operator-audit-log) |
 | Manage source IPs | `GET /api/blocklist` · `POST /api/blocklist/add` · `POST /api/blocklist/remove` |
 | Check reputation and limits | `GET /api/threat/check/<ip>` · `GET /api/threat/ratelimit` |
 

@@ -17,6 +17,7 @@ import time
 from ipaddress import ip_address
 
 from api.auth import require_operator
+from api.audit import AuditEvent, record
 from storage.db import (
     get_recent_logs, get_stats_last_n_days,
     get_top_attacking_ips, log_request
@@ -198,6 +199,7 @@ def add_to_blocklist():
 
     if not isinstance(reason, str) or not 1 <= len(reason) <= 200:
         return jsonify({"error": "Use a reason of 1–200 characters"}), 400
+    record(200, ip, commit=False)
     block_ip(ip, reason)
     return jsonify({"message": f"IP {ip} blocked", "reason": reason})
 
@@ -210,8 +212,21 @@ def remove_from_blocklist():
         return jsonify({"error": "Provide an IPv4 or IPv6 address"}), 400
     ip = str(ip_address(data["ip"]))
 
+    record(200, ip, commit=False)
     unblock_ip(ip)
     return jsonify({"message": f"IP {ip} unblocked"})
+
+@api_bp.get("/audit")
+def audit_history():
+    query = AuditEvent.query
+    before = request.args.get("before", type=int)
+    if before is not None:
+        if not 1 <= before <= 2147483647:
+            return jsonify(error="Invalid cursor"), 400
+        query = query.filter(AuditEvent.id < before)
+    rows = query.order_by(AuditEvent.id.desc()).limit(bounded_arg("limit", 50, 200)).all()
+    return jsonify(events=[row.public() for row in rows])
+
 
 @api_bp.route("/logs", methods=["GET"])
 def get_logs():

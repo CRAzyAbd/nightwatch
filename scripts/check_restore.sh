@@ -22,7 +22,7 @@ createdb --template=template0 "$destination"
 created=yes
 pg_restore --exit-on-error --single-transaction --dbname="$destination" "$scratch/backup.dump"
 
-for table in request_logs stats_daily blocked_ips otp_counters; do
+for table in request_logs stats_daily blocked_ips otp_counters operator_events; do
     query="COPY (SELECT * FROM public.$table ORDER BY id) TO STDOUT"
     psql -Xq -v ON_ERROR_STOP=1 -d nightwatch -c "$query" > "$scratch/original"
     psql -Xq -v ON_ERROR_STOP=1 -d "$destination" -c "$query" > "$scratch/restored"

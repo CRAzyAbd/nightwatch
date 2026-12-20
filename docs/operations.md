@@ -55,6 +55,12 @@ Viewers see IPs, paths, user agents and block reasons. Only grant access to auth
 
 Redis shares session IDs between workers. The lab keeps up to 4,096 in memory. A missing ID requires a new login and a store outage returns 503. Tokens expire after an hour by default. Refresh consumes the previous ID and logout revokes it server-side. Sign in again after upgrading. Rotate the JWT key across workers to end all sessions.
 
+### Operator audit log
+
+Administrators can call `GET /api/audit?limit=50` and page back with `before=<oldest returned id>` (maximum 200 records). The table stores UTC time, authenticated account and role when known, action, status and the target IP of successful manual blocklist changes. Those changes share a transaction with their audit entry. Login, refresh, logout and API access denials are also recorded. Failed logins use an anonymous actor. There are no submitted names on failed logins, credentials, tokens, OTPs, request bodies or free-form reasons in these events.
+
+This local log omits routine reads, infrastructure failures and external Grafana activity. It is mutable by database administrators. Define retention and export events to an independently controlled store before relying on them for compliance.
+
 ## Verify a clean deployment
 
 Run once against a **fresh, disposable** stack, before sending other traffic. The smoke test creates 40 requests in one rate window, expects exactly 30 forwards and ten denials, checks persisted totals and query privacy, releases the test source and verifies another forward. It checks the six Grafana panels and reads a Prometheus counter through Grafana. Do not run it against a shared instance. If the source already has traffic, allow the window to expire and check the blocklist first.
@@ -115,7 +121,7 @@ The earlier 739 requests/s figure came from a short HTTP burst on one route befo
 
 ## Rehearse a database restore
 
-After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals, MFA counters and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
+After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals, MFA counters, operator events and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
 
 ```bash
 docker compose --env-file .env.staging -f compose.staging.yml exec -T db sh < scripts/check_restore.sh

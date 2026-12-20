@@ -187,6 +187,8 @@ def login():
     if not valid_code(role, data.get("otp")):
         return jsonify({"error": "Invalid credentials or authenticator code"}), 401
     token = _generate_token(username)
+    g.current_user = username
+    g.token_payload = {"role": role}
 
     return jsonify({
         "token":      token,
