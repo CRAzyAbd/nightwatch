@@ -5,6 +5,8 @@
 **/*.log
 **/*.jsonl
 **/*.zip
+**/*.csv
+**/*.tar.gz
 .git
 .tls*
 **/*.crt

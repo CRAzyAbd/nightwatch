@@ -31,6 +31,9 @@ instance/
 *.model
 *.jsonl
 owasp.zip
+srbh.csv
+data_capec_multilabel.csv
+testbed_corpus.tar.gz
 data/
 logs/
 

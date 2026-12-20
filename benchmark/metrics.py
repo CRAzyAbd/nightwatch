@@ -19,11 +19,13 @@ class Decisions:
     def __init__(self):
         self.counts = Counter()
 
-    def add(self, label, verdict):
+    def add(self, label, verdict, weight=1):
+        if type(weight) is not int or weight < 1:
+            raise ValueError("Expected a positive record count")
         if label not in ("benign", "malicious") or verdict not in ("ALLOW", "BLOCK", "MONITOR"):
             raise ValueError("Unexpected label or verdict")
-        self.counts[label] += 1
-        self.counts[label + "_" + verdict] += 1
+        self.counts[label] += weight
+        self.counts[label + "_" + verdict] += weight
 
     def report(self):
         c = self.counts
