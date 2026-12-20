@@ -39,6 +39,18 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(result["b"]["holdout"]["exact"]["screen"]["status"], "hold")
         self.assertNotIn("/unknown", str(result))
 
+    def test_novel_inputs_exclude_repeats_and_conflicts(self):
+        rows = [("demo", "fit", "benign", item("/known"))]
+        for label, paths in [("benign", ["/known", "/new", "/new", "/both"]),
+                             ("malicious", ["/other", "/both"])]:
+            rows.extend(("demo", "score", label, item(path)) for path in paths)
+        with patch.object(engine, "ML_AVAILABLE", False):
+            result = compare(rows)["demo"]["holdout"]
+        self.assertEqual(result["inputs_with_both_labels"], 1)
+        self.assertEqual(result["exact"]["counts"]["benign"], 4)
+        subset = result["distinct_unseen"]["exact"]["counts"]
+        self.assertEqual((subset["benign"], subset["malicious"]), (1, 1))
+
     def test_block_composition_matches_engine(self):
         routes = profile.learn([request(item("/books"))])
         with patch.object(engine, "ML_AVAILABLE", False):

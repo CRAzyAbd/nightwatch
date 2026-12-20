@@ -94,6 +94,7 @@ def lab_rows(path, split):
 
 def score(training, records, policies, *, drift=False):
     metrics = {name: Decisions() for name in ("rules", *policies)}
+    unseen = {name: Decisions() for name in metrics}
     reasons = defaultdict(Counter)
     familiar = Counter()
 
@@ -108,16 +109,26 @@ def score(training, records, policies, *, drift=False):
         verdict, deviations = evaluate(key)
         if key in training:
             familiar[label] += weight
+        other = "benign" if label == "malicious" else "malicious"
+        novel = key not in training and (other, key) not in records
         metrics["rules"].add(label, verdict, weight)
+        if novel:
+            unseen["rules"].add(label, verdict)
         for name, deviation in deviations.items():
             # Enforcing a profile can only add a BLOCK. Existing rule blocks stand.
-            metrics[name].add(label, "BLOCK" if deviation else verdict, weight)
+            action = "BLOCK" if deviation else verdict
+            metrics[name].add(label, action, weight)
+            if novel:
+                unseen[name].add(label, action)
             if label == "benign" and deviation and verdict != "BLOCK":
                 reasons[name][deviation] += weight
     conflicts = sum(1 for label, key in records
                     if label == "benign" and ("malicious", key) in records)
     output = {"same_input_as_fit": dict(familiar), "distinct_label_input_pairs": len(records),
               "inputs_with_both_labels": conflicts}
+    # Sensitivity analysis only. Never use holdout exclusions to select a policy.
+    if unseen["rules"].counts["benign"] and unseen["rules"].counts["malicious"]:
+        output["distinct_unseen"] = {name: metric.report() for name, metric in unseen.items()}
     for name, decisions in metrics.items():
         if drift:
             n, fp = decisions.counts["benign"], decisions.counts["benign_BLOCK"]

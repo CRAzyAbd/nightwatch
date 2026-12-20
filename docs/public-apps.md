@@ -1,5 +1,37 @@
 # Labelled application validation
 
+## Final results
+
+The structured profile qualifies for further review on VAmPI only. Keep live enforcement off. The default policy remains unchanged. These are results for specific public captures and labeling methods. The complete [aggregate JSON](labelled-results.json) includes uncertainty intervals, class counts and reasons for holding each profile.
+
+| Application | Policy | Blocked positives | Recall | Blocked benign | False-block rate | Balanced accuracy |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| VAmPI | Default rules | 1,723 / 4,356 | 39.55% | 0 / 2,002 | 0.00% | 69.78% |
+| VAmPI | Exact profile | 3,017 / 4,356 | 69.26% | 824 / 2,002 | 41.16% | 64.05% |
+| VAmPI | Structured profile | 3,238 / 4,356 | 74.33% | 0 / 2,002 | 0.00% | 87.17% |
+| crAPI | Default rules | 0 / 389 | 0.00% | 0 / 180 | 0.00% | 50.00% |
+| crAPI | Exact profile | 87 / 389 | 22.37% | 0 / 180 | 0.00% | 61.18% |
+| crAPI | Structured profile | 186 / 389 | 47.81% | 0 / 180 | 0.00% | 73.91% |
+| WordPress | Default rules | 18,219 / 33,697 | 54.07% | 1,076 / 21,309 | 5.05% | 74.51% |
+| WordPress | Exact profile | 32,447 / 33,697 | 96.29% | 15,153 / 21,309 | 71.11% | 62.59% |
+| WordPress | Structured profile | 32,447 / 33,697 | 96.29% | 15,078 / 21,309 | 70.76% | 62.77% |
+
+- **VAmPI · review.** Compared with exact matching, the structured profile avoided all 824 observed false blocks and blocked 221 additional positive requests. Its upper false-block bound is 0.19% and lower recall bound is 73.02%. This remains lab evidence.
+- **crAPI · hold.** The structured profile detected 99 more positive requests than exact matching. With just 180 benign requests the upper false-block bound is 2.09% despite zero observed mistakes. The lower recall bound is 42.90%. Two hundred positive occurrences repeat an input seen in benign training.
+- **WordPress · hold.** The default rules had higher balanced accuracy. Of the 15,078 structured-profile false blocks, 1,076 were already blocked by rules, 13,987 came from unknown routes and 15 came from new fields. In a later benign-only window, both profiles blocked 220 of 357,808 requests while rules blocked zero. That window contains only 116 distinct inputs. The changing mix is a reason to keep monitoring over time.
+
+### Repeated requests and conflicting labels
+
+The main results include every scoreable record. A second analysis counts each distinct input once, excluding inputs previously seen during fitting and those assigned both labels in the mixed holdout. There were 520 conflicting inputs on WordPress, one on crAPI and zero on VAmPI. Different labels can reflect original context absent from the four input fields.
+
+| Application | Structured profile positives blocked | Benign blocked |
+| --- | ---: | ---: |
+| VAmPI | 2,098 / 2,707 | 0 / 1,258 |
+| crAPI | 185 / 188 | 0 / 60 |
+| WordPress | 27,413 / 27,737 | 10,928 / 11,156 |
+
+The large change in crAPI recall illustrates sensitivity to repeated traffic. Do not select a deployment policy using this secondary analysis. The scoring policy was frozen at `6ec3d2b` before testing. Repeating the measurement with the distinct-input analysis reproduced all nine primary confusion matrices.
+
 ## Reproduce offline
 
 The evaluator reads two public datasets without executing code from their archives or sending traffic. Keep the files in a private directory outside the repository. Only aggregate results belong in Git.

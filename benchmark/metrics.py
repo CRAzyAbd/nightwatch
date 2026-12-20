@@ -12,7 +12,8 @@ def interval(hits, count):
     denominator = 1 + z*z / count
     center = p + z*z / (2*count)
     margin = z * sqrt((p*(1-p) + z*z/(4*count)) / count)
-    return [max(0., (center-margin)/denominator), min(1., (center+margin)/denominator)]
+    return [0. if hits == 0 else max(0., (center-margin)/denominator),
+            1. if hits == count else min(1., (center+margin)/denominator)]
 
 
 class Decisions:
