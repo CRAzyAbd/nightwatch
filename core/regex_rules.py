@@ -169,11 +169,13 @@ RULES: List[Rule] = [
     # COMMAND INJECTION
     # ═══════════════════════════════════════════════════════════════
 
+    # Command names must be complete tokens. Ampersands also separate
+    # ordinary form fields such as &id=42 and &type=book.
     Rule(
         id="NW-CMD-001",
         name="CMDi Unix Shell Metacharacters",
         pattern=re.compile(
-            r"([;&|`]\s*(ls|cat|id|whoami|uname|pwd|wget|curl|bash|sh|python|perl|nc|ncat|netcat|rm\s+-rf))",
+            r"((?:[;|`]|&(?![a-z_][a-z0-9_]*=))\s*(ls|cat|id|whoami|uname|pwd|wget|curl|bash|sh|python|perl|nc|ncat|netcat|rm\s+-rf))\b",
             re.IGNORECASE
         ),
         attack_type="CMDi",
@@ -184,7 +186,7 @@ RULES: List[Rule] = [
         id="NW-CMD-002",
         name="CMDi Windows Commands",
         pattern=re.compile(
-            r"([;&|`]\s*(dir|type|net\s+user|ipconfig|systeminfo|cmd\.exe|powershell|wscript|cscript))",
+            r"((?:[;|`]|&(?![a-z_][a-z0-9_]*=))\s*(dir|type|net\s+user|ipconfig|systeminfo|cmd\.exe|powershell|wscript|cscript))\b",
             re.IGNORECASE
         ),
         attack_type="CMDi",

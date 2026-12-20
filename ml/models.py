@@ -66,6 +66,9 @@ class NightWatchEnsemble:
             with open(os.path.join(MODELS_DIR, "feature_names.json")) as f:
                 self.feature_names = json.load(f)
 
+            # A WSGI worker scores one row at a time. Do not create a CPU pool per request.
+            for model in (self.rf, self.xgb, self.lgbm):
+                model.set_params(n_jobs=1)
             self.loaded = True
             return True
 
