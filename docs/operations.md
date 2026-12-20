@@ -27,6 +27,10 @@ curl --cacert .tls/server.crt https://127.0.0.1:18080/readyz
 
 Browsers will report an untrusted issuer by default. Use an isolated browser profile with the local certificate trusted for testing, or supply an appropriate trusted certificate chain and private key at `.tls/server.crt` and `.tls/server.key`. Keep keys private. For rotation, stop the stack, move the old directory to secure storage outside the repository, repeat the TLS setup step and recreate the edge. Update the client trust file. Plan managed issuance and renewal for a real domain before any rollout.
 
+For automatically managed loopback certificates on macOS or Linux, run `python scripts/renew_tls.py --watch` alongside the running Compose project. It checks every 12 hours and rotates within seven days of expiration. Use the same `COMPOSE_PROJECT_NAME` for setup and renewal. A single check omits `--watch`. Test rotation with `--force` on a disposable project. Nginx checks its configuration before reloading. The script tests a fresh HTTPS handshake and restores the prior files on failure. Monitor the foreground process for errors.
+
+Previously generated certificates without a management marker are left alone. The watcher refuses changes to a managed pair. Browsers that trusted the old self-signed certificate need the new one. This does not issue publicly trusted certificates or install a background service.
+
 | Interface | Address | Use |
 | --- | --- | --- |
 | Traffic | [Search demo](https://127.0.0.1:18080/search?q=books) | Nginx forwards to a two-worker Gunicorn service |
