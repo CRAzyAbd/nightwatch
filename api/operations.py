@@ -1,0 +1,108 @@
+"""Process-aware instrumentation. Metric labels never include request data."""
+import hmac
+import os
+import time
+
+from flask import Response, g, jsonify, request
+from prometheus_client import (
+    CollectorRegistry, Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest, multiprocess,
+)
+from redis.exceptions import RedisError
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+
+from core.limits import backend
+from core.engine import ML_AVAILABLE
+from core.regex_rules import list_attack_types
+from storage.db import db, BlockedIP
+
+REGISTRY = CollectorRegistry()
+DECISIONS = Counter("nightwatch_decisions", "Proxy decisions", ("verdict", "source"), registry=REGISTRY)
+REQUESTS = Counter("nightwatch_requests", "Completed proxy requests", ("status_class",), registry=REGISTRY)
+DURATION = Histogram("nightwatch_proxy_seconds", "Time through upstream response",
+                     buckets=(.001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5, 10),
+                     registry=REGISTRY)
+CLASSES = Counter("nightwatch_matches", "Requests per matched category", ("category",), registry=REGISTRY)
+REVIEWS = Counter("nightwatch_ml_reviews", "Uncorroborated model alerts", registry=REGISTRY)
+ERRORS = Counter("nightwatch_failures", "Unavailable dependencies", ("dependency",), registry=REGISTRY)
+KNOWN_CLASSES = frozenset(list_attack_types())
+
+# Expose zero-valued time series so increases include the first incident.
+for dependency in ("redis", "database", "prediction"):
+    ERRORS.labels(dependency)
+for category in KNOWN_CLASSES:
+    CLASSES.labels(category)
+for status in ("2xx", "3xx", "4xx", "5xx"):
+    REQUESTS.labels(status)
+for verdict in ("ALLOW", "MONITOR", "BLOCK"):
+    DECISIONS.labels(verdict, "engine")
+for source in ("rate_limit", "local_blocklist", "abuseipdb"):
+    DECISIONS.labels("BLOCK", source)
+
+
+def observe_decision(result, source):
+    DECISIONS.labels(result["verdict"], source).inc()
+    for category in {rule["attack_type"] for rule in result["matched_rules"]} & KNOWN_CLASSES:
+        CLASSES.labels(category).inc()
+    if result.get("ml_review"):
+        REVIEWS.inc()
+    if (result.get("ml_result") or {}).get("error"):
+        ERRORS.labels("prediction").inc()
+
+
+def configure_operations(app):
+    app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_BODY_BYTES", 1048576))
+    secret = os.getenv("METRICS_TOKEN", "")
+    if secret and len(secret.strip()) < 32:
+        raise RuntimeError("METRICS_TOKEN requires at least 32 characters")
+
+    @app.before_request
+    def begin():
+        if os.getenv("SPLIT_INGRESS") == "1" and request.endpoint not in ("metrics", "ready", "api.health"):
+            surface = request.headers.get("X-Nightwatch-Surface")
+            expected = "traffic" if request.blueprint == "proxy" else "operator"
+            if surface != expected:
+                return "", 404
+        if request.blueprint == "proxy":
+            g.proxy_start = time.perf_counter()
+
+    @app.after_request
+    def finish(response):
+        if "proxy_start" in g:
+            DURATION.observe(time.perf_counter() - g.proxy_start)
+            REQUESTS.labels(f"{response.status_code // 100}xx").inc()
+        if request.blueprint == "auth":
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.errorhandler(RedisError)
+    @app.errorhandler(SQLAlchemyError)
+    def unavailable(exc):
+        dependency = "redis" if isinstance(exc, RedisError) else "database"
+        ERRORS.labels(dependency).inc()
+        app.logger.error("Unavailable dependency: %s", dependency)
+        return jsonify(status="unavailable"), 503
+
+    @app.get("/readyz")
+    def ready():
+        db.session.execute(select(BlockedIP.id).limit(1))
+        cache = backend()
+        if cache is not None:
+            cache.ping()
+        if os.getenv("REQUIRE_ML") == "1" and not ML_AVAILABLE:
+            return jsonify(status="unavailable"), 503
+        return jsonify(status="ready")
+
+    @app.get("/metrics")
+    def metrics():
+        if not secret:
+            return "", 404
+        supplied = request.headers.get("Authorization", "")
+        if not hmac.compare_digest(supplied.encode(), ("Bearer " + secret).encode()):
+            return "", 401
+        registry = REGISTRY
+        if os.getenv("PROMETHEUS_MULTIPROC_DIR"):
+            registry = CollectorRegistry()
+            multiprocess.MultiProcessCollector(registry)
+        return Response(generate_latest(registry), content_type=CONTENT_TYPE_LATEST,
+                        headers={"Cache-Control": "no-store"})

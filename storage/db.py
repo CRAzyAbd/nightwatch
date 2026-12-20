@@ -9,7 +9,7 @@ Tables:
 
 Uses SQLite by default (zero setup).
 Switch to PostgreSQL in production by changing DATABASE_URL in .env:
-  DATABASE_URL=postgresql://user:pass@localhost/nightwatch
+  DATABASE_URL=postgresql+psycopg://user:pass@localhost/nightwatch
 """
 
 import os
@@ -19,7 +19,8 @@ from typing import Optional, List, Dict, Any
 
 from flask_sqlalchemy import SQLAlchemy
 from core.engine import needs_ml_review
-from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 db = SQLAlchemy()
 
@@ -151,11 +152,18 @@ def init_db(app):
     app.config["SQLALCHEMY_DATABASE_URI"]        = db_path
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SQLALCHEMY_ENGINE_OPTIONS"]      = {
+        "hide_parameters": True,
         "pool_pre_ping": True,   # auto-reconnect on stale connections
     }
+    if db_path.startswith("postgresql+psycopg://"):
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"].update(
+            pool_timeout=3, connect_args={"connect_timeout": 3, "options": "-c statement_timeout=5000"}
+        )
 
     db.init_app(app)
 
+    if os.getenv("AUTO_CREATE_TABLES", "true").lower() != "true":
+        return
     with app.app_context():
         db.create_all()
         print("[Storage] Database ready")
@@ -179,8 +187,8 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
 
         log = RequestLog(
             ip           = request_data.get("ip", "unknown"),
-            method       = request_data.get("method", "GET"),
-            url          = request_data.get("url", "/")[:500],
+            method       = request_data.get("method", "GET")[:10],
+            url          = request_data.get("url", "/").partition("?")[0][:500],
             user_agent   = str(user_agent)[:300],
             verdict      = result.get("verdict", "ALLOW"),
             risk_score   = result.get("risk_score", 0.0),
@@ -197,189 +205,82 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
 
         db.session.commit()
 
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        print(f"[Storage] Warning: could not log request: {e}")
+        raise
+
+
+def _insert(model):
+    return (pg_insert if db.engine.dialect.name == "postgresql" else sqlite_insert)(model)
 
 
 def _update_daily_stats(result: Dict[str, Any], attack_types: List[str]) -> None:
-    """Upsert today's stats row."""
+    """Serialize the JSON increment behind the same per-day row lock as the counters."""
     today = datetime.now(timezone.utc).date()
-    row   = StatsDaily.query.filter_by(date=today).first()
-
-    if not row:
-        row = StatsDaily(date=today, attack_breakdown="{}")
-        db.session.add(row)
-
-    row.total    = (row.total    or 0) + 1
-    verdict = result.get("verdict", "ALLOW")
-    if verdict == "BLOCK":
-        row.blocked  = (row.blocked  or 0) + 1
-    elif verdict == "MONITOR":
-        row.monitored = (row.monitored or 0) + 1
-    else:
-        row.allowed  = (row.allowed  or 0) + 1
-
-    # Update attack type breakdown
-    breakdown = json.loads(row.attack_breakdown or "{}")
-    for atype in attack_types:
-        breakdown[atype] = breakdown.get(atype, 0) + 1
-    row.attack_breakdown = json.dumps(breakdown)
+    field = {"BLOCK": "blocked", "MONITOR": "monitored", "ALLOW": "allowed"}[result["verdict"]]
+    statement = _insert(StatsDaily).values(date=today, total=1, **{field: 1})
+    statement = statement.on_conflict_do_update(
+        index_elements=["date"],
+        set_={"total": StatsDaily.total + 1, field: getattr(StatsDaily, field) + 1},
+    ).returning(StatsDaily.attack_breakdown)
+    previous = db.session.execute(statement).scalar_one()
+    if attack_types:
+        breakdown = json.loads(previous or "{}")
+        for category in attack_types:
+            breakdown[category] = breakdown.get(category, 0) + 1
+        db.session.execute(db.update(StatsDaily).where(StatsDaily.date == today)
+                           .values(attack_breakdown=json.dumps(breakdown)))
 
 
-# ─────────────────────────────────────────────────────────────────────
-#  IP BLOCKLIST OPERATIONS
-# ─────────────────────────────────────────────────────────────────────
-
-def db_block_ip(ip: str, reason: str = "manual",
-                ttl_minutes: Optional[int] = None,
-                auto: bool = False) -> None:
-    """
-    Add or update an IP in the persistent blocklist.
-
-    Args:
-        ip:          The IP to block
-        reason:      Why it was blocked
-        ttl_minutes: Auto-expiry in minutes (None = permanent)
-        auto:        True if blocked automatically by WAF
-    """
-    try:
-        expires_at = None
-        if ttl_minutes:
-            expires_at = datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes)
-
-        existing = BlockedIP.query.filter_by(ip=ip).first()
-        if existing:
-            existing.reason     = reason
-            existing.blocked_at = datetime.now(timezone.utc)
-            existing.expires_at = expires_at
-            existing.auto_block = auto
-        else:
-            entry = BlockedIP(
-                ip=ip, reason=reason,
-                expires_at=expires_at, auto_block=auto
-            )
-            db.session.add(entry)
-
-        db.session.commit()
-        print(f"[Storage] ⛔ Blocked: {ip} | reason={reason} | ttl={ttl_minutes}min")
-
-    except Exception as e:
-        db.session.rollback()
-        print(f"[Storage] Warning: could not block IP {ip}: {e}")
+def db_block_ip(ip, reason="manual", ttl_minutes=None, auto=False):
+    now = datetime.now(timezone.utc)
+    expires = None if ttl_minutes is None else now + timedelta(minutes=ttl_minutes)
+    values = dict(reason=reason, blocked_at=now, expires_at=expires, auto_block=auto)
+    # An automated decision must never shorten or replace a manual block.
+    statement = _insert(BlockedIP).values(ip=ip, **values).on_conflict_do_update(
+        index_elements=["ip"], set_=values,
+        where=BlockedIP.auto_block.is_(True) if auto else None,
+    )
+    db.session.execute(statement)
+    db.session.commit()
 
 
-def db_unblock_ip(ip: str) -> bool:
-    """Remove an IP from the persistent blocklist. Returns True if found."""
-    try:
-        entry = BlockedIP.query.filter_by(ip=ip).first()
-        if entry:
-            db.session.delete(entry)
-            db.session.commit()
-            print(f"[Storage] ✅ Unblocked: {ip}")
-            return True
-        return False
-    except Exception as e:
-        db.session.rollback()
-        print(f"[Storage] Warning: could not unblock IP {ip}: {e}")
-        return False
+def db_unblock_ip(ip):
+    result = db.session.execute(db.delete(BlockedIP).where(BlockedIP.ip == ip))
+    db.session.commit()
+    return result.rowcount > 0
 
 
-def db_check_ip(ip: str) -> Dict[str, Any]:
-    """
-    Check if an IP is blocked.
-    Automatically removes expired blocks.
-    """
-    try:
-        entry = BlockedIP.query.filter_by(ip=ip).first()
-        if not entry:
-            return {"ip": ip, "is_blocked": False}
-
-        if entry.is_expired():
-            db.session.delete(entry)
-            db.session.commit()
-            return {"ip": ip, "is_blocked": False, "note": "block expired and removed"}
-
-        return {
-            "ip":         ip,
-            "is_blocked": True,
-            "reason":     entry.reason,
-            "blocked_at": entry.blocked_at.isoformat(),
-            "expires_at": entry.expires_at.isoformat() if entry.expires_at else None,
-        }
-    except Exception as e:
-        print(f"[Storage] Warning: IP check failed for {ip}: {e}")
-        return {"ip": ip, "is_blocked": False}
+def _active():
+    return BlockedIP.query.filter(db.or_(BlockedIP.expires_at.is_(None),
+                                         BlockedIP.expires_at > datetime.now(timezone.utc)))
 
 
-def db_get_blocked_ips() -> List[Dict]:
-    """Return all currently active (non-expired) blocked IPs."""
-    try:
-        entries = BlockedIP.query.all()
-        active  = []
-        expired = []
-
-        for e in entries:
-            if e.is_expired():
-                expired.append(e)
-            else:
-                active.append(e.to_dict())
-
-        # Clean up expired entries
-        for e in expired:
-            db.session.delete(e)
-        if expired:
-            db.session.commit()
-
-        return active
-    except Exception as e:
-        print(f"[Storage] Warning: could not fetch blocklist: {e}")
-        return []
+def db_check_ip(ip):
+    row = _active().filter_by(ip=ip).first()
+    return {"ip": ip, "is_blocked": row is not None, "reason": row.reason if row else None}
 
 
-# ─────────────────────────────────────────────────────────────────────
-#  QUERY HELPERS  (used by /api/logs and /api/stats)
-# ─────────────────────────────────────────────────────────────────────
+def db_get_blocked_ips():
+    return [row.to_dict() for row in _active().all()]
+
 
 def get_recent_logs(limit: int = 100, verdict: Optional[str] = None) -> List[Dict]:
     """Return the most recent request logs, optionally filtered by verdict."""
-    try:
-        q = RequestLog.query.order_by(RequestLog.timestamp.desc())
-        if verdict:
-            q = q.filter_by(verdict=verdict.upper())
-        return [row.to_dict() for row in q.limit(limit).all()]
-    except Exception as e:
-        print(f"[Storage] Warning: could not fetch logs: {e}")
-        return []
+    query = RequestLog.query.order_by(RequestLog.timestamp.desc(), RequestLog.id.desc())
+    if verdict:
+        query = query.filter_by(verdict=verdict.upper())
+    return [row.to_dict() for row in query.limit(limit)]
 
 
 def get_stats_last_n_days(n: int = 7) -> List[Dict]:
-    """Return daily stats for the last N days."""
-    try:
-        since = datetime.now(timezone.utc).date() - timedelta(days=n)
-        rows  = (StatsDaily.query
-                 .filter(StatsDaily.date >= since)
-                 .order_by(StatsDaily.date.asc())
-                 .all())
-        return [r.to_dict() for r in rows]
-    except Exception as e:
-        print(f"[Storage] Warning: could not fetch daily stats: {e}")
-        return []
+    since = datetime.now(timezone.utc).date() - timedelta(days=n - 1)
+    query = StatsDaily.query.filter(StatsDaily.date >= since).order_by(StatsDaily.date.asc())
+    return [r.to_dict() for r in query]
 
 
 def get_top_attacking_ips(limit: int = 10) -> List[Dict]:
-    """Return the IPs with the most BLOCK verdicts."""
-    try:
-        rows = (db.session.query(
-                    RequestLog.ip,
-                    db.func.count(RequestLog.id).label("count")
-                )
-                .filter(RequestLog.verdict == "BLOCK")
-                .group_by(RequestLog.ip)
-                .order_by(db.func.count(RequestLog.id).desc())
-                .limit(limit)
-                .all())
-        return [{"ip": r.ip, "blocked_requests": r.count} for r in rows]
-    except Exception as e:
-        print(f"[Storage] Warning: could not fetch top attackers: {e}")
-        return []
+    rows = (db.session.query(RequestLog.ip, db.func.count(RequestLog.id).label("count"))
+            .filter(RequestLog.verdict == "BLOCK")
+            .group_by(RequestLog.ip).order_by(db.func.count(RequestLog.id).desc()).limit(limit))
+    return [{"ip": r.ip, "blocked_requests": r.count} for r in rows]

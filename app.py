@@ -37,11 +37,10 @@ def create_app() -> Flask:
         datefmt="%H:%M:%S",
     )
 
-    from storage.db import init_db, db_get_blocked_ips
-    from core.threat_intel import restore_blocks
+    from storage.db import init_db
     init_db(app)
-    with app.app_context():
-        restore_blocks(db_get_blocked_ips())
+    from api.operations import configure_operations
+    configure_operations(app)
 
     from api.routes import api_bp
     from api.auth import auth_bp

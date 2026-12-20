@@ -61,13 +61,12 @@ def run_tests():
     def t_rate_window_slides():
         """Old requests outside the window should not count."""
         ip = "rate-test-3.0.0.3"
-        from collections import deque
-        from core.threat_intel import _rate_windows
-        # Manually plant old timestamps (outside window)
-        old_time = time.time() - 120   # 2 minutes ago
-        _rate_windows[ip] = deque([old_time] * 5)
-        # One new request should not count the old ones
-        result = check_rate_limit(ip)
+        from unittest.mock import patch
+        with patch("core.limits.time.monotonic", return_value=1):
+            for _ in range(5):
+                check_rate_limit(ip)
+        with patch("core.limits.time.monotonic", return_value=121):
+            result = check_rate_limit(ip)
         assert result["request_count"] == 1   # only the current request
 
     results.append(test("Rate limiter: old requests outside window ignored", t_rate_window_slides))
@@ -88,12 +87,8 @@ def run_tests():
     def t_ttl_expiry():
         """IP block with TTL=0 should expire immediately."""
         ip = "ttl-test-1.0.0.5"
-        from core.threat_intel import _blocklist_expiry, _blocklist
-        _blocklist[ip] = "ttl_test"
-        _blocklist_expiry[ip] = time.time() - 1   # already expired
-        result = check_ip(ip)
-        assert result["is_blocked"] == False, "Expired block should not block"
-        assert ip not in _blocklist, "Expired block should be cleaned up"
+        block_ip(ip, "ttl_test", ttl_minutes=-1)
+        assert not check_ip(ip)["is_blocked"]
 
     results.append(test("TTL-expired block is auto-removed", t_ttl_expiry))
 
@@ -164,5 +159,7 @@ if __name__ == "__main__":
     print(f"{BOLD}{CYAN}  🦉 NIGHTWATCH — Threat Intel Tests{RESET}")
     print(f"{CYAN}  AbuseIPDB: {os.getenv('ABUSEIPDB_ENABLED','false')}{RESET}")
     print(f"{BOLD}{CYAN}{'═'*55}{RESET}\n")
-    success = run_tests()
+    from app import create_app
+    with create_app().app_context():
+        success = run_tests()
     sys.exit(0 if success else 1)

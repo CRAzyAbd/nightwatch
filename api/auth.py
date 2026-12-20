@@ -24,6 +24,7 @@ import datetime
 from functools import wraps
 from flask import Blueprint, request, jsonify, g
 from dotenv import load_dotenv
+from core.limits import count_attempt
 
 load_dotenv()
 
@@ -117,6 +118,8 @@ def login():
 
     Body: {"username": "admin", "password": "..."}
     """
+    if count_attempt("login", request.remote_addr or "unknown", 60, 12) > 12:
+        return jsonify({"error": "Too many login attempts"}), 429, {"Retry-After": "60"}
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("username", "password")):
         return jsonify({"error": "username and password required"}), 400
@@ -126,11 +129,11 @@ def login():
     if not username or not password:
         return jsonify({"error": "username and password required"}), 400
 
-    if username != ADMIN_USER or len(password.encode()) > 72:
+    if len(password.encode()) > 72:
         return jsonify({"error": "Invalid credentials"}), 401
 
     # bcrypt password verification (timing-safe)
-    if not bcrypt.checkpw(password.encode(), _ADMIN_PASS_HASH):
+    if not bcrypt.checkpw(password.encode(), _ADMIN_PASS_HASH) or username != ADMIN_USER:
         return jsonify({"error": "Invalid credentials"}), 401
 
     token = _generate_token(username)

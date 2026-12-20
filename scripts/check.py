@@ -13,12 +13,14 @@ def main():
     failures = []
     for suite in sorted((ROOT / "tests").glob("test_*.py")):
         with TemporaryDirectory() as folder:
-            env = dict(os.environ, ADMIN_USERNAME="admin", ADMIN_PASSWORD=secrets.token_hex(16),
+            env = dict(os.environ, ADMIN_USERNAME="admin", REDIS_URL="", METRICS_TOKEN="", ADMIN_PASSWORD=secrets.token_hex(16),
                        API_SECRET_KEY=secrets.token_hex(32), JWT_SECRET_KEY=secrets.token_hex(32),
                        DATABASE_URL=f"sqlite:///{Path(folder) / 'test.db'}",
                        ABUSEIPDB_ENABLED="false", TRUST_PROXY="0", JWT_EXPIRY_HOURS="1",
                        RATE_LIMIT_REQUESTS="30", RATE_LIMIT_WINDOW_SECONDS="60",
+                       AUTO_CREATE_TABLES="true", SPLIT_INGRESS="0", REQUIRE_ML="0",
                        PYTHON_DOTENV_DISABLED="1")
+            env.pop("PROMETHEUS_MULTIPROC_DIR", None)
             print(f"Running {suite.name}", flush=True)
             result = subprocess.run([sys.executable, "-m", f"tests.{suite.stem}"],
                                     cwd=ROOT, env=env)

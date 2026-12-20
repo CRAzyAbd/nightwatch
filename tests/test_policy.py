@@ -89,16 +89,16 @@ class PolicyTests(unittest.TestCase):
             db_block_ip("192.0.2.19", ttl_minutes=5)
             db_block_ip("192.0.2.20", ttl_minutes=-1)
             db_block_ip("192.0.2.21")
-        create_app()
-        blocks = {row["ip"]: row for row in get_blocked_ips()}
+        with create_app().app_context():
+            blocks = {row["ip"]: row for row in get_blocked_ips()}
         self.assertFalse(blocks["192.0.2.19"]["permanent"])
         self.assertNotIn("192.0.2.20", blocks)
         self.assertTrue(blocks["192.0.2.21"]["permanent"])
         with self.app.app_context():
             for ip in ("192.0.2.19", "192.0.2.21"):
                 db_unblock_ip(ip)
-        create_app()
-        self.assertFalse(get_blocked_ips())
+        with create_app().app_context():
+            self.assertFalse(get_blocked_ips())
 
     def test_runtime_mode(self):
         if os.getenv("EXPECT_ML") is not None:

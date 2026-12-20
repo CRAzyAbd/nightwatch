@@ -19,8 +19,7 @@ from ipaddress import ip_address
 from api.auth import require_operator
 from storage.db import (
     get_recent_logs, get_stats_last_n_days,
-    get_top_attacking_ips, db_block_ip,
-    db_unblock_ip
+    get_top_attacking_ips, log_request
 )
 from flask import Blueprint, request, jsonify
 from core.engine import analyze, ML_AVAILABLE
@@ -57,37 +56,21 @@ def bounded_arg(name, default, maximum):
     return max(1, min(value, maximum))
 
 
-# Runtime counters are local to this process.
-_stats = {
-    "start_time":     time.time(),
-    "total_requests": 0,
-    "blocked":        0,
-    "monitored":      0,
-    "allowed":        0,
-    "attack_types":   {},
-}
+_start = time.monotonic()
 
 
-def record_stats(result: dict):
-    """Update runtime counters after each analysis."""
-    _stats["total_requests"] += 1
-    verdict = result.get("verdict", "ALLOW")
+def summary():
+    """One UTC day across every worker using the same database."""
+    rows = get_stats_last_n_days(1)
+    row = rows[0] if rows else {}
+    total = row.get("total", 0)
+    return {"total_requests": total, "blocked": row.get("blocked", 0),
+            "monitored": row.get("monitored", 0), "allowed": row.get("allowed", 0),
+            "block_rate": round(row.get("blocked", 0) / max(total, 1) * 100, 2),
+            "uptime_sec": round(time.monotonic() - _start, 1),
+            "attack_types": row.get("attack_breakdown", {}),
+            "period": "today_utc", "ml_available": ML_AVAILABLE}
 
-    if verdict == "BLOCK":
-        _stats["blocked"] += 1
-    elif verdict == "MONITOR":
-        _stats["monitored"] += 1
-    else:
-        _stats["allowed"] += 1
-
-    for rule in result.get("matched_rules", []):
-        atype = rule["attack_type"]
-        _stats["attack_types"][atype] = _stats["attack_types"].get(atype, 0) + 1
-
-
-# ─────────────────────────────────────────────────────────────────────
-#  ROUTES
-# ─────────────────────────────────────────────────────────────────────
 
 @api_bp.route("/health", methods=["GET"])
 def health():
@@ -96,7 +79,7 @@ def health():
         "status":       "ok",
         "ml_available": ML_AVAILABLE,
         "rules_loaded": len(RULES),
-        "uptime_sec":   round(time.time() - _stats["start_time"], 1),
+        "uptime_sec":   round(time.monotonic() - _start, 1),
     })
 
 
@@ -144,9 +127,6 @@ def analyze_request():
     }
 
     result = analyze(req)
-    record_stats(result)
-
-    from storage.db import log_request
     log_request(result, req)
 
     result.pop("features", None)
@@ -155,18 +135,7 @@ def analyze_request():
 
 @api_bp.route("/stats", methods=["GET"])
 def stats():
-    """Return runtime statistics."""
-    total = max(_stats["total_requests"], 1)
-    return jsonify({
-        "total_requests": _stats["total_requests"],
-        "blocked":        _stats["blocked"],
-        "monitored":      _stats["monitored"],
-        "allowed":        _stats["allowed"],
-        "block_rate":     round(_stats["blocked"] / total * 100, 2),
-        "uptime_sec":     round(time.time() - _stats["start_time"], 1),
-        "attack_types":   _stats["attack_types"],
-        "ml_available":   ML_AVAILABLE,
-    })
+    return jsonify(summary())
 
 
 @api_bp.route("/rules", methods=["GET"])
@@ -202,10 +171,8 @@ def drift_status():
 @api_bp.route("/blocklist", methods=["GET"])
 def list_blocklist():
     """List all currently blocked IPs."""
-    return jsonify({
-        "blocked_ips": get_blocked_ips(),
-        "total": len(get_blocked_ips()),
-    })
+    entries = get_blocked_ips()
+    return jsonify({"blocked_ips": entries, "total": len(entries)})
 
 
 @api_bp.route("/blocklist/add", methods=["POST"])
@@ -214,13 +181,12 @@ def add_to_blocklist():
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict) or not valid_ip(data.get("ip")):
         return jsonify({"error": "Provide an IPv4 or IPv6 address"}), 400
-    ip = data["ip"]
+    ip = str(ip_address(data["ip"]))
     reason = data.get("reason", "manual")
 
     if not isinstance(reason, str) or not 1 <= len(reason) <= 200:
         return jsonify({"error": "Use a reason of 1–200 characters"}), 400
     block_ip(ip, reason)
-    db_block_ip(ip, reason=reason, auto=False)
     return jsonify({"message": f"IP {ip} blocked", "reason": reason})
 
 
@@ -230,10 +196,9 @@ def remove_from_blocklist():
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict) or not valid_ip(data.get("ip")):
         return jsonify({"error": "Provide an IPv4 or IPv6 address"}), 400
-    ip = data["ip"]
+    ip = str(ip_address(data["ip"]))
 
     unblock_ip(ip)
-    db_unblock_ip(ip)
     return jsonify({"message": f"IP {ip} unblocked"})
 
 @api_bp.route("/logs", methods=["GET"])
@@ -273,7 +238,7 @@ def threat_check(ip):
     if not valid_ip(ip):
         return jsonify({"error": "Invalid IP address"}), 400
     from core.threat_intel import check_ip as ti_check
-    result = ti_check(ip)
+    result = ti_check(str(ip_address(ip)), inspect_only=True)
     return jsonify(result)
 
 
@@ -293,20 +258,10 @@ def dashboard_data():
     Single endpoint that returns everything the dashboard needs in one call.
     Reduces the number of requests the frontend has to make.
     """
-    import time as _time
-    total = max(_stats["total_requests"], 1)
-
+    totals = summary()
     return jsonify({
-        "stats": {
-            "total_requests": _stats["total_requests"],
-            "blocked":        _stats["blocked"],
-            "monitored":      _stats["monitored"],
-            "allowed":        _stats["allowed"],
-            "block_rate":     round(_stats["blocked"] / total * 100, 2),
-            "uptime_sec":     round(_time.time() - _stats["start_time"], 1),
-            "ml_available":   ML_AVAILABLE,
-        },
-        "attack_types":   _stats["attack_types"],
+        "stats": totals,
+        "attack_types": totals["attack_types"],
         "recent_logs":    get_recent_logs(limit=50),
         "top_attackers":  get_top_attacking_ips(limit=10),
         "blocked_ips":    get_blocked_ips(),

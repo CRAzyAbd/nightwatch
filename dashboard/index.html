@@ -711,9 +711,9 @@
 
   <div class="stat-row">
     <div class="scard glass" style="--g1:#7dd3fc;--g2:#60a5fa;--ac:var(--blue);--cardglow:var(--blue-bg)">
-      <div class="lbl">Total Requests</div>
+      <div class="lbl">Requests · UTC day</div>
       <div class="val" id="s-total">—</div>
-      <div class="sub" id="s-uptime">uptime: —</div>
+      <div class="sub" id="s-uptime">worker uptime: —</div>
       <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><path class="sp-fill" id="spf-total" d=""/><polyline class="sp-line" id="spl-total" points=""/></svg>
     </div>
     <div class="scard glass" style="--g1:#fb7185;--g2:#f472b6;--ac:var(--red);--cardglow:var(--red-bg)">
@@ -1382,7 +1382,7 @@ function renderOverview(dash) {
   setStat('s-allowed',   s.allowed);
   setStat('s-rules',     dash.rules_count);
   setStat('s-bips',      (dash.blocked_ips||[]).length);
-  document.getElementById('s-uptime').textContent = 'uptime: '+fmtUptime(s.uptime_sec);
+  document.getElementById('s-uptime').textContent = 'worker uptime: '+fmtUptime(s.uptime_sec);
   document.getElementById('s-brate').textContent  = 'block rate: '+(s.block_rate??0)+'%';
 
   const ds = dash.daily_stats||[];

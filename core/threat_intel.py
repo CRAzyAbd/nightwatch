@@ -1,24 +1,11 @@
-"""
-core/threat_intel.py
-NIGHTWATCH Threat Intelligence Module — 
-
-Features:
-  1. Sliding-window rate limiter (in-memory, per IP)
-  2. AbuseIPDB integration (global IP reputation)
-  3. In-memory blocklist (fast path, backed by SQLite in 
-
-Flow for every request:
-  check_ip(ip)
-    → rate limit check  (too many requests? block)
-    → local blocklist   (already known bad? block)
-    → AbuseIPDB check   (globally known bad? block)
-"""
+"""IP reputation, request limits and the shared SQL blocklist."""
 
 import os
 import time
 import requests
-from collections import defaultdict, deque
-from typing import Dict, Any, Optional
+from core.limits import count_attempt, reset_proxy_window
+from storage.db import db_block_ip, db_check_ip, db_get_blocked_ips, db_unblock_ip
+from typing import Dict, Any
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -31,18 +18,6 @@ ABUSE_BLOCK_THRESH  = int(os.getenv("ABUSEIPDB_BLOCK_THRESHOLD", "50"))
 RATE_LIMIT_MAX      = int(os.getenv("RATE_LIMIT_REQUESTS", "30"))
 RATE_LIMIT_WINDOW   = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 RATE_BLOCK_TTL      = int(os.getenv("RATE_LIMIT_BLOCK_TTL_MINUTES", "60"))
-
-# ── In-memory structures ──────────────────────────────────────────────
-# Fast path — SQLite is the persistent backing store (
-
-# ip → deque of timestamps (sliding window)
-_rate_windows: Dict[str, deque] = defaultdict(deque)
-
-# ip → reason  (in-memory blocklist — fast O(1) lookup)
-_blocklist: Dict[str, str] = {}
-
-# ip → expiry timestamp (unix time, None = permanent)
-_blocklist_expiry: Dict[str, Optional[float]] = {}
 
 # AbuseIPDB cache — avoid re-checking the same IP every request
 # ip → {"score": int, "cached_at": float}
@@ -58,24 +33,10 @@ def check_rate_limit(ip: str) -> Dict[str, Any]:
     """
     Sliding-window rate limiter.
 
-    Keeps a deque of request timestamps for each IP.
-    On each call, drops timestamps older than the window,
-    then checks if the count exceeds the limit.
-
     Returns:
         {"limited": bool, "request_count": int, "limit": int, "window_sec": int}
     """
-    now    = time.time()
-    window = _rate_windows[ip]
-
-    # Drop timestamps outside the window
-    while window and now - window[0] > RATE_LIMIT_WINDOW:
-        window.popleft()
-
-    # Record this request
-    window.append(now)
-    count = len(window)
-
+    count = count_attempt("proxy", ip, RATE_LIMIT_WINDOW, RATE_LIMIT_MAX)
     if count > RATE_LIMIT_MAX:
         return {
             "limited":       True,
@@ -97,88 +58,18 @@ def check_rate_limit(ip: str) -> Dict[str, Any]:
 #  LOCAL BLOCKLIST
 # ─────────────────────────────────────────────────────────────────────
 
-def _is_expired(ip: str) -> bool:
-    """Check if a block has passed its TTL."""
-    expiry = _blocklist_expiry.get(ip)
-    if expiry is None:
-        return False   # permanent
-    return time.time() > expiry
+def block_ip(ip: str, reason="manual", ttl_minutes=None):
+    db_block_ip(ip, reason=reason, ttl_minutes=ttl_minutes, auto=ttl_minutes is not None)
 
 
-def block_ip(ip: str, reason: str = "manual",
-             ttl_minutes: Optional[int] = None) -> None:
-    """
-    Block an IP in memory.
-
-    Args:
-        ip:          IP to block
-        reason:      Human-readable reason
-        ttl_minutes: Auto-expiry (None = permanent)
-    """
-    _blocklist[ip] = reason
-    if ttl_minutes:
-        _blocklist_expiry[ip] = time.time() + ttl_minutes * 60
-    else:
-        _blocklist_expiry[ip] = None
-
-    expiry_str = f"{ttl_minutes}min TTL" if ttl_minutes else "permanent"
-    print(f"[ThreatIntel] ⛔ Blocked  : {ip} | {reason} | {expiry_str}")
-
-
-def unblock_ip(ip: str) -> None:
-    """Remove an IP from the in-memory blocklist."""
-    if ip in _blocklist:
-        del _blocklist[ip]
-        _blocklist_expiry.pop(ip, None)
-        print(f"[ThreatIntel] ✅ Unblocked: {ip}")
-    else:
-        print(f"[ThreatIntel] ℹ  Not in blocklist: {ip}")
-
-
-def restore_blocks(entries):
-    """Replace the process cache with the persisted, still-active blocks."""
-    from datetime import datetime, timezone
-
-    _blocklist.clear()
-    _blocklist_expiry.clear()
-    for entry in entries:
-        expires = entry["expires_at"]
-        if expires is not None:
-            expires = datetime.fromisoformat(expires).replace(tzinfo=timezone.utc).timestamp()
-            if expires <= time.time():
-                continue
-        _blocklist[entry["ip"]] = entry["reason"]
-        _blocklist_expiry[entry["ip"]] = expires
+def unblock_ip(ip: str):
+    reset_proxy_window(ip)
+    db_unblock_ip(ip)
 
 
 def get_blocked_ips():
-    """Return all currently active (non-expired) blocked IPs."""
-    active = []
-    expired_keys = []
+    return db_get_blocked_ips()
 
-    for ip, reason in _blocklist.items():
-        if _is_expired(ip):
-            expired_keys.append(ip)
-        else:
-            active.append({
-                "ip":        ip,
-                "reason":    reason,
-                "permanent": _blocklist_expiry.get(ip) is None,
-                "expires_at": _blocklist_expiry.get(ip),
-            })
-
-    # Clean up expired entries
-    for ip in expired_keys:
-        del _blocklist[ip]
-        _blocklist_expiry.pop(ip, None)
-        print(f"[ThreatIntel] ⏰ Block expired and removed: {ip}")
-
-    return active
-
-
-# ─────────────────────────────────────────────────────────────────────
-#  ABUSEIPDB
-# ─────────────────────────────────────────────────────────────────────
 
 def query_abuseipdb(ip: str) -> Dict[str, Any]:
     """
@@ -251,84 +142,26 @@ def query_abuseipdb(ip: str) -> Dict[str, Any]:
 #  MAIN CHECK — called by proxy.py for every request
 # ─────────────────────────────────────────────────────────────────────
 
-def check_ip(ip: str) -> Dict[str, Any]:
-    """
-    Full IP threat check. Runs three checks in order:
+def check_ip(ip: str, *, inspect_only=False) -> Dict[str, Any]:
+    """An operator lookup must never consume another client's quota or change policy."""
+    status = db_check_ip(ip)
+    if status["is_blocked"]:
+        return {**status, "source": "local_blocklist", "rate_info": None}
 
-    1. Rate limit  — too many requests? block immediately
-    2. Local block — already on our list? block
-    3. AbuseIPDB   — globally known bad? block
-
-    Returns:
-        {
-            "ip":          str,
-            "is_blocked":  bool,
-            "reason":      str | None,
-            "rate_info":   dict,
-            "abuse_info":  dict | None,
-            "source":      str,
-        }
-    """
-    # ── Check 1: Rate limiting ────────────────────────────────────
-    rate = check_rate_limit(ip)
-    if rate["limited"]:
+    rate = None if inspect_only else check_rate_limit(ip)
+    if rate and rate["limited"]:
         block_ip(ip, reason="rate_limit", ttl_minutes=RATE_BLOCK_TTL)
-        # Also persist to DB
-        try:
-            from storage.db import db_block_ip
-            db_block_ip(ip, reason="rate_limit",
-                        ttl_minutes=RATE_BLOCK_TTL, auto=True)
-        except Exception:
-            pass
-        return {
-            "ip":         ip,
-            "is_blocked": True,
-            "reason":     f"rate_limit: {rate['request_count']} requests in {rate['window_sec']}s",
-            "rate_info":  rate,
-            "source":     "rate_limit",
-        }
+        return {"ip": ip, "is_blocked": True, "reason": "rate_limit",
+                "rate_info": rate, "source": "rate_limit"}
 
-    # ── Check 2: Local blocklist ──────────────────────────────────
-    if ip in _blocklist and not _is_expired(ip):
-        return {
-            "ip":         ip,
-            "is_blocked": True,
-            "reason":     _blocklist[ip],
-            "rate_info":  rate,
-            "source":     "local_blocklist",
-        }
-
-    # Clean up if expired
-    if ip in _blocklist and _is_expired(ip):
-        del _blocklist[ip]
-        _blocklist_expiry.pop(ip, None)
-
-    # ── Check 3: AbuseIPDB ────────────────────────────────────────
     abuse = query_abuseipdb(ip)
-    abuse_score = abuse.get("abuse_score", 0)
+    score = abuse.get("abuse_score", 0)
+    if score >= ABUSE_BLOCK_THRESH:
+        reason = f"abuseipdb_score:{score}"
+        if not inspect_only:
+            block_ip(ip, reason=reason, ttl_minutes=RATE_BLOCK_TTL)
+        return {"ip": ip, "is_blocked": True, "reason": reason, "rate_info": rate,
+                "abuse_info": abuse, "source": "abuseipdb"}
 
-    if abuse_score >= ABUSE_BLOCK_THRESH:
-        reason = f"abuseipdb_score:{abuse_score}"
-        block_ip(ip, reason=reason, ttl_minutes=RATE_BLOCK_TTL)
-        try:
-            from storage.db import db_block_ip
-            db_block_ip(ip, reason=reason,
-                        ttl_minutes=RATE_BLOCK_TTL, auto=True)
-        except Exception:
-            pass
-        return {
-            "ip":         ip,
-            "is_blocked": True,
-            "reason":     reason,
-            "rate_info":  rate,
-            "abuse_info": abuse,
-            "source":     "abuseipdb",
-        }
-
-    return {
-        "ip":         ip,
-        "is_blocked": False,
-        "rate_info":  rate,
-        "abuse_info": abuse if ABUSEIPDB_ENABLED else None,
-        "source":     "clean",
-    }
+    return {"ip": ip, "is_blocked": False, "rate_info": rate,
+            "abuse_info": abuse if ABUSEIPDB_ENABLED else None, "source": "clean"}

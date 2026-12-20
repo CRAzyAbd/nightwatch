@@ -30,8 +30,8 @@ from dotenv import load_dotenv
 
 from core.engine import analyze
 from core.threat_intel import check_ip, block_ip
-from api.routes import record_stats
-from storage.db import log_request, db_block_ip, db_check_ip
+from api.operations import observe_decision
+from storage.db import log_request
 
 load_dotenv()
 
@@ -58,7 +58,7 @@ SECURITY_HEADERS = {
 HOP_BY_HOP = {
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailers", "transfer-encoding", "upgrade",
-    "host",   # We set this ourselves when forwarding
+    "host", "x-nightwatch-surface", "forwarded", "x-real-ip", "x-forwarded-host",
 }
 
 
@@ -120,17 +120,17 @@ def _forward_request(ip: str, verdict: str) -> Response:
             url=target_url,
             headers=forward_headers,
             data=request.get_data(),
-            cookies=request.cookies,
             allow_redirects=False,
             timeout=PROXY_TIMEOUT,
         )
 
         # Build Flask response from backend response
         excluded = HOP_BY_HOP | {"content-encoding", "content-length"}
-        response_headers = {
-            k: v for k, v in backend_resp.headers.items()
+        # Preserve repeated fields such as multiple Set-Cookie lines.
+        response_headers = [
+            (k, v) for k, v in backend_resp.raw.headers.items()
             if k.lower() not in excluded
-        }
+        ]
 
         flask_resp = Response(
             response=backend_resp.content,
@@ -138,19 +138,15 @@ def _forward_request(ip: str, verdict: str) -> Response:
             headers=response_headers,
         )
 
-    except req_lib.exceptions.ConnectionError:
+    except req_lib.exceptions.Timeout:
+        flask_resp = jsonify(error="Backend timeout")
+        flask_resp.status_code = 504
+    except req_lib.exceptions.RequestException:
         flask_resp = Response(
             response=json.dumps({
                 "error": "Backend unavailable",
-                "message": f"NIGHTWATCH could not reach {TARGET_URL}. Is the target app running?",
             }),
             status=502,
-            mimetype="application/json",
-        )
-    except req_lib.exceptions.Timeout:
-        flask_resp = Response(
-            response=json.dumps({"error": "Backend timeout"}),
-            status=504,
             mimetype="application/json",
         )
 
@@ -177,9 +173,12 @@ def proxy(path):
     # ── Step 1: IP blocklist check ( ──
     ip_status = check_ip(ip)
     if ip_status["is_blocked"]:
-        logger.warning(f"BLOCKED (IP blocklist) | IP={ip} | reason={ip_status['reason']}")
+        result = {"verdict": "BLOCK", "risk_score": 1.0, "matched_rules": []}
+        log_request(result, {"ip": ip, "method": request.method, "url": request.path})
+        observe_decision(result, ip_status["source"])
+        logger.warning("Request denied by IP policy")
         resp = Response(
-            response=json.dumps({"blocked": True, "message": "Your IP is blocked", "reason": ip_status["reason"]}),
+            response=json.dumps({"blocked": True, "message": "Your IP is blocked"}),
             status=403,
             mimetype="application/json",
         )
@@ -202,8 +201,8 @@ def proxy(path):
     # ── Step 3: Analyze ────────────────────────────────────────────
     result  = analyze(waf_request)
     verdict = result["verdict"]
-    record_stats(result)
-    log_request(result, waf_request)   # 
+    observe_decision(result, "engine")
+    log_request(result, waf_request)
 
     elapsed = round((time.time() - start_time) * 1000, 2)
 
@@ -219,10 +218,6 @@ def proxy(path):
         critical_rules = [r for r in result.get("matched_rules", []) if r["severity"] == "CRITICAL"]
         if critical_rules:
             block_ip(ip, reason=f"auto: {critical_rules[0]['attack_type']}", ttl_minutes=60)
-            db_block_ip(ip,
-                        reason=f"auto: {critical_rules[0]['attack_type']}",
-                        ttl_minutes=60,   # auto-blocks expire after 1 hour
-                        auto=True)
 
         return _block_response(result, ip)
 
