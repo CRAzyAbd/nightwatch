@@ -8,6 +8,7 @@ import re
 from zipfile import ZipFile
 
 from core import engine, profile
+from benchmark.metrics import Decisions, assess
 
 DIGEST = "3c4c976f58cd2da61a543a237ede770529ceee59cdb09295a5998d420a8b30b8"
 SELECTED = {"user-agent", "accept", "content-type"}
@@ -68,8 +69,8 @@ def public(path):
     return {"counts": dict(counts), "scored": scored, "block_agreement": counts["BLOCK"] / scored}
 
 
-def labelled(lines, routes=None):
-    counts = Counter()
+def labelled(lines, routes=None, budgets=None):
+    baseline, candidate = Decisions(), Decisions()
     for index, line in enumerate(lines, 1):
         try:
             row = json.loads(line)
@@ -83,14 +84,17 @@ def labelled(lines, routes=None):
                 raise ValueError()
         except (KeyError, AttributeError, ValueError, TypeError):
             raise ValueError(f"Invalid record at line {index}") from None
-        verdict = decide(row, (routes, "block"))
-        counts[label] += 1
-        counts[label + "_" + verdict] += 1
-    if not counts["benign"] or not counts["malicious"]:
-        raise ValueError("Both independently reviewed classes are required")
-    tp, fp = counts["malicious_BLOCK"], counts["benign_BLOCK"]
-    return {"counts": dict(counts), "recall": tp / counts["malicious"],
-            "false_block_rate": fp / counts["benign"], "precision": tp/(tp+fp) if tp+fp else None}
+        baseline.add(label, decide(row, (None, "monitor")))
+        if routes:
+            candidate.add(label, decide(row, (routes, "block")))
+    reference = baseline.report()
+    if not routes:
+        return reference
+    result = candidate.report()
+    if budgets is not None:
+        result["screen"] = assess(reference, result, *budgets)
+    result["baseline"] = reference
+    return result
 
 
 def main():
@@ -99,7 +103,14 @@ def main():
     source.add_argument("--archive", type=Path)
     source.add_argument("--labelled", type=Path)
     parser.add_argument("--profile", type=Path)
+    parser.add_argument("--max-false-rate", type=float)
+    parser.add_argument("--min-recall", type=float)
     args = parser.parse_args()
+    budgets = (args.max_false_rate, args.min_recall)
+    if budgets == (None, None):
+        budgets = None
+    elif None in budgets or not args.profile:
+        parser.error("Supply both thresholds and a profile to screen a policy")
     engine.ML_AVAILABLE = engine.DRIFT_AVAILABLE = False
     if args.archive:
         if args.profile:
@@ -107,7 +118,7 @@ def main():
         result = public(args.archive)
     else:
         with args.labelled.open(encoding="utf-8") as f:
-            result = labelled(f, profile.load(args.profile) if args.profile else None)
+            result = labelled(f, profile.load(args.profile) if args.profile else None, budgets)
     print(json.dumps(result, indent=2))
 
 

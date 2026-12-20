@@ -25,6 +25,12 @@ ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.json
 ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.jsonl --profile ../approved.json
 ```
 
+### Measuring false blocks
+
+With `--profile`, the private evaluator scores both the default rules and the proposed profile on exactly the same records. Its top-level figures describe the profile. The `baseline` section gives the default rules. Only BLOCK counts as positive. Read `confusion.fp` as the number of benign requests blocked. The report also separates benign monitoring volume, false blocks per 10,000 benign requests, precision, recall and balanced accuracy.
+
+To apply an offline screen, pass both `--max-false-rate` and `--min-recall` as fractions chosen before evaluation. A candidate must improve recall, keep the upper false-block bound within budget and meet the minimum lower recall bound. The two-sided 95% Wilson intervals assume independent observations. Repeated requests and common sessions can make them optimistic. A result of `review` invites manual review only. Neither outcome changes the live policy.
+
 ## Application profile
 
 High and critical rule scores now set a floor for ML-assisted decisions. On the earlier test split the bundled models now block 147/1,000 anomalies, up from 101. The rules alone still block 147. Adding the application profile in block mode raises that to 748. Each mode blocked zero of 1,000 normal samples.
