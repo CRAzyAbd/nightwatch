@@ -9,6 +9,10 @@ build/
 
 # Virtual environment
 venv/
+.venv/
+instance/
+.pytest_cache/
+.ruff_cache/
 .env
 
 # IDE

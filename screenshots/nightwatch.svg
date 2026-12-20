@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 286" width="1200" height="286" role="img" aria-labelledby="title">
+  <title id="title">NIGHTWATCH · Web Application Firewall</title>
+  <defs>
+    <radialGradient id="a" cx=".79" cy=".45" r=".84" gradientTransform="translate(0 -.45) scale(1 2)">
+      <stop stop-color="#692576"/><stop offset=".29" stop-color="#311863"/><stop offset=".73" stop-color="#11102b"/><stop offset="1" stop-color="#080b1a"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1=".1" x2="1" y2=".9">
+      <stop stop-color="#75e7ff"/><stop offset=".48" stop-color="#b6a3ff"/><stop offset="1" stop-color="#fe78c4"/>
+    </linearGradient>
+    <linearGradient id="eye" x2="1" y2="1">
+      <stop stop-color="#fff6ce"/><stop offset="1" stop-color="#ff967a"/>
+    </linearGradient>
+    <g id="wing">
+      <path d="M0 121Q-108 84-116-78L-66-52Q-37-78 0-77" fill="#10102a"/>
+      <path d="M-115-80Q-99 67 0 121L-57 47Q-89 10-115-80Z" fill="url(#edge)"/>
+      <path d="M-78-5Q-27-10-12 39L0 72V103Q-67 50-78-5Z" fill="#45216a"/>
+      <path d="M-72-15L-11 13Q-17 48-52 35Q-80 24-72-15Z" fill="url(#eye)"/>
+      <circle cx="-44" cy="10" r="17" fill="#140f27"/>
+      <circle cx="-38" cy="5" r="5" fill="#fff"/>
+      <path d="M-115-80L-21-32 0-7V22L-84-26Z" fill="url(#edge)"/>
+      <path d="M-68-48Q-43-73 0-77V-63Q-27-63-55-42Z" fill="#b49aff"/>
+    </g>
+    <path id="star" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2Z" fill="#e5deff"/>
+  </defs>
+  <rect width="1200" height="286" rx="22" fill="url(#a)"/>
+  <g stroke="url(#edge)" stroke-width="1.1" opacity=".22" fill="none">
+    <path d="M-20 206 Q220 132 450 213 T850 160 T1230 90"/>
+    <path d="M-20 212 Q220 141 450 218 T850 168 T1230 100"/>
+    <path d="M-20 218 Q220 150 450 223 T850 176 T1230 110"/>
+    <path d="M-20 224 Q220 159 450 228 T850 184 T1230 120"/>
+    <path d="M-20 230 Q220 168 450 233 T850 192 T1230 130"/>
+    <path d="M-20 236 Q220 177 450 238 T850 200 T1230 140"/>
+    <path d="M-20 242 Q220 186 450 243 T850 208 T1230 150"/>
+    <path d="M-20 248 Q220 195 450 248 T850 216 T1230 160"/>
+    <path d="M-20 254 Q220 204 450 253 T850 224 T1230 170"/>
+    <path d="M-20 260 Q220 213 450 258 T850 232 T1230 180"/>
+    <path d="M-20 266 Q220 222 450 263 T850 240 T1230 190"/>
+    <path d="M-20 272 Q220 231 450 268 T850 248 T1230 200"/>
+    <path d="M-20 278 Q220 240 450 273 T850 256 T1230 210"/>
+    <path d="M-20 284 Q220 249 450 278 T850 264 T1230 220"/>
+    <path d="M-20 290 Q220 258 450 283 T850 272 T1230 230"/>
+    <path d="M-20 296 Q220 267 450 288 T850 280 T1230 240"/>
+    <path d="M-20 302 Q220 276 450 293 T850 288 T1230 250"/>
+    <path d="M-20 308 Q220 285 450 298 T850 296 T1230 260"/>
+    <path d="M-20 314 Q220 294 450 303 T850 304 T1230 270"/>
+    <path d="M-20 320 Q220 303 450 308 T850 312 T1230 280"/>
+    <path d="M-20 326 Q220 312 450 313 T850 320 T1230 290"/>
+    <path d="M-20 332 Q220 321 450 318 T850 328 T1230 300"/>
+    <path d="M-20 338 Q220 330 450 323 T850 336 T1230 310"/>
+  </g>
+  <g transform="translate(962 130)" fill="none">
+    <circle r="123" stroke="#ddadff" opacity=".43"/>
+    <circle r="135" stroke="#d1adff" stroke-width="3" stroke-dasharray="1 9" opacity=".55"/>
+    <circle r="108" fill="#a987ff" opacity=".18"/>
+    <use xlink:href="#wing"/><use xlink:href="#wing" transform="scale(-1 1)"/>
+    <path d="M0 11 14 26 0 62-14 26Z" fill="url(#eye)"/>
+    <path d="M0 11 14 26 0 62Z" fill="#ff7f86"/>
+  </g>
+  <use xlink:href="#star" x="795" y="73"/><use xlink:href="#star" x="1120" y="201"/>
+  <use xlink:href="#star" x="727" y="191"/><use xlink:href="#star" x="1141" y="52"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="66" y="70" fill="#99dfff" letter-spacing="5" font-size="21" font-weight="bold">WEB APPLICATION FIREWALL</text>
+    <text x="58" y="173" font-size="100" font-weight="900" letter-spacing="-4" fill="#faf7ff">NIGHT<tspan fill="url(#edge)">WATCH</tspan></text>
+    <text x="65" y="229" fill="#d9d6f9" font-size="27">30 rules   ·   10 threat classes   ·   3 models</text>
+  </g>
+</svg>

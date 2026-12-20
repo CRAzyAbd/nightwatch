@@ -8,7 +8,7 @@ import os
 import logging
 import sys
 from flask import Flask, send_from_directory
-from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -17,10 +17,18 @@ load_dotenv()
 def create_app() -> Flask:
     app = Flask(__name__, static_folder="dashboard", static_url_path="/dashboard")
 
-    app.config["SECRET_KEY"]     = os.getenv("API_SECRET_KEY", "nightwatch-dev")
+    for key in ("API_SECRET_KEY", "JWT_SECRET_KEY"):
+        if len(os.getenv(key, "").strip()) < 32:
+            raise RuntimeError(f"Set {key} to a random key of at least 32 characters. See scripts/setup_env.py.")
+    password = os.getenv("ADMIN_PASSWORD", "")
+    if not 12 <= len(password.encode()) <= 72:
+        raise RuntimeError("Set ADMIN_PASSWORD to 12–72 bytes. See scripts/setup_env.py.")
+    app.config["SECRET_KEY"] = os.environ["API_SECRET_KEY"]
     app.config["JSON_SORT_KEYS"] = False
 
-    CORS(app, resources={r"/api/*": {"origins": "*"}})
+    if os.getenv("TRUST_PROXY") == "1":
+        # Only enable behind one trusted proxy that rewrites X-Forwarded-For.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
     logging.basicConfig(
         stream=sys.stdout,
@@ -29,8 +37,11 @@ def create_app() -> Flask:
         datefmt="%H:%M:%S",
     )
 
-    from storage.db import init_db
+    from storage.db import init_db, db_get_blocked_ips
+    from core.threat_intel import restore_blocks
     init_db(app)
+    with app.app_context():
+        restore_blocks(db_get_blocked_ips())
 
     from api.routes import api_bp
     from api.auth import auth_bp
@@ -51,7 +62,7 @@ def create_app() -> Flask:
 
 
 if __name__ == "__main__":
-    host = os.getenv("WAF_HOST", "0.0.0.0")
+    host = os.getenv("WAF_HOST", "127.0.0.1")
     port = int(os.getenv("WAF_PORT", 5000))
 
     print(f"""

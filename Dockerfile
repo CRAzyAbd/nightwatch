@@ -42,9 +42,9 @@ USER nightwatch
 
 EXPOSE 8000
 
-# Gunicorn: 4 workers, bind to 0.0.0.0:8000
+# Keep in-memory rate limits and runtime counters consistent in the lab.
 CMD ["gunicorn", \
-     "--workers", "4", \
+     "--workers", "1", \
      "--worker-class", "sync", \
      "--bind", "0.0.0.0:8000", \
      "--timeout", "60", \

@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 
 from flask_sqlalchemy import SQLAlchemy
+from core.engine import needs_ml_review
 from sqlalchemy import text
 
 db = SQLAlchemy()
@@ -56,9 +57,10 @@ class RequestLog(db.Model):
     ml_agreement  = db.Column(db.String(30), nullable=True)   # "unanimous_attack" etc.
 
     def to_dict(self) -> Dict[str, Any]:
+        rules = json.loads(self.rules_fired) if self.rules_fired else []
         return {
             "id":           self.id,
-            "timestamp":    self.timestamp.isoformat(),
+            "timestamp":    self.timestamp.replace(tzinfo=timezone.utc).isoformat(),
             "ip":           self.ip,
             "method":       self.method,
             "url":          self.url,
@@ -68,7 +70,8 @@ class RequestLog(db.Model):
             "regex_score":  self.regex_score,
             "ml_score":     self.ml_score,
             "attack_types": json.loads(self.attack_types) if self.attack_types else [],
-            "rules_fired":  json.loads(self.rules_fired)  if self.rules_fired  else [],
+            "rules_fired":  rules,
+            "ml_review":    needs_ml_review(rules, self.ml_score),
             "ml_agreement": self.ml_agreement,
         }
 
@@ -155,7 +158,7 @@ def init_db(app):
 
     with app.app_context():
         db.create_all()
-        print(f"[Storage] Database ready: {db_path}")
+        print("[Storage] Database ready")
 
 
 def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:

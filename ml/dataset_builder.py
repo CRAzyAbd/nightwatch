@@ -133,7 +133,7 @@ PATH_TRAVERSAL_PAYLOADS = [
     "../../../win.ini",
     "..%c0%af..%c0%afetc%c0%afpasswd",
     "/%c0%ae%c0%ae/%c0%ae%c0%ae/%c0%ae%c0%ae/etc/passwd",
-    "....\/....\/....\/etc/passwd",
+    r"....\/....\/....\/etc/passwd",
     "..././..././..././etc/passwd",
     "/var/www/html/../../etc/passwd",
     "../../../../.htaccess",

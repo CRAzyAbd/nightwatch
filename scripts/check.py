@@ -1,0 +1,33 @@
+"""Run each existing standalone suite with isolated storage and test credentials."""
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    failures = []
+    for suite in sorted((ROOT / "tests").glob("test_*.py")):
+        with TemporaryDirectory() as folder:
+            env = dict(os.environ, ADMIN_USERNAME="admin", ADMIN_PASSWORD=secrets.token_hex(16),
+                       API_SECRET_KEY=secrets.token_hex(32), JWT_SECRET_KEY=secrets.token_hex(32),
+                       DATABASE_URL=f"sqlite:///{Path(folder) / 'test.db'}",
+                       ABUSEIPDB_ENABLED="false", TRUST_PROXY="0", JWT_EXPIRY_HOURS="1",
+                       RATE_LIMIT_REQUESTS="30", RATE_LIMIT_WINDOW_SECONDS="60",
+                       PYTHON_DOTENV_DISABLED="1")
+            print(f"Running {suite.name}", flush=True)
+            result = subprocess.run([sys.executable, "-m", f"tests.{suite.stem}"],
+                                    cwd=ROOT, env=env)
+            if result.returncode:
+                failures.append(suite.name)
+    if failures:
+        raise SystemExit("Failed suites: " + ", ".join(failures))
+    print("All suites passed.")
+
+
+if __name__ == "__main__":
+    main()

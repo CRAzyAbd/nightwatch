@@ -1,4 +1,3 @@
-import os
 """
 api/routes.py
 NIGHTWATCH Analysis API Routes
@@ -13,23 +12,52 @@ Endpoints:
   POST /api/blocklist/remove — unblock an IP
   GET  /api/blocklist      — list blocked IPs
 """
-from api.auth import jwt_required
-from flask import send_from_directory
+import os
+import time
+from ipaddress import ip_address
+
+from api.auth import require_operator
 from storage.db import (
     get_recent_logs, get_stats_last_n_days,
     get_top_attacking_ips, db_block_ip,
-    db_unblock_ip, db_get_blocked_ips, db_check_ip
+    db_unblock_ip
 )
 from flask import Blueprint, request, jsonify
 from core.engine import analyze, ML_AVAILABLE
 from core.regex_rules import RULES, list_attack_types
-from core.threat_intel import block_ip, unblock_ip, get_blocked_ips, check_ip
-import time
+from core.threat_intel import block_ip, unblock_ip, get_blocked_ips
 
 # ── Blueprint ─────────────────────────────────────────────────────────
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
-# ── Runtime stats (in-memory,  ─────────
+@api_bp.before_request
+def protect_management_api():
+    if request.endpoint != "api.health" and request.method != "OPTIONS":
+        return require_operator()
+
+
+@api_bp.after_request
+def prevent_caching(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def valid_ip(value):
+    if not isinstance(value, str) or "%" in value:
+        return False
+    try:
+        ip_address(value)
+        return True
+    except ValueError:
+        return False
+
+
+def bounded_arg(name, default, maximum):
+    value = request.args.get(name, default, type=int)
+    return max(1, min(value, maximum))
+
+
+# Runtime counters are local to this process.
 _stats = {
     "start_time":     time.time(),
     "total_requests": 0,
@@ -96,8 +124,15 @@ def analyze_request():
         }
     """
     data = request.get_json(silent=True)
-    if not data:
-        return jsonify({"error": "Request body must be JSON"}), 400
+    if not isinstance(data, dict) or not data:
+        return jsonify({"error": "Provide a non-empty JSON object"}), 400
+    if any(not isinstance(data.get(k, ""), str) for k in ("method", "url", "body", "ip")):
+        return jsonify({"error": "method, url, body and ip must be strings"}), 400
+    headers = data.get("headers", {})
+    if not isinstance(headers, dict) or not all(isinstance(v, str) for v in headers.values()):
+        return jsonify({"error": "headers must map names to strings"}), 400
+    if "ip" in data and not valid_ip(data["ip"]):
+        return jsonify({"error": "Invalid IP address"}), 400
 
     # Basic validation
     req = {
@@ -174,37 +209,34 @@ def list_blocklist():
 
 
 @api_bp.route("/blocklist/add", methods=["POST"])
-@jwt_required 
 def add_to_blocklist():
     """Manually block an IP."""
     data = request.get_json(silent=True) or {}
-    ip   = data.get("ip")
+    if not isinstance(data, dict) or not valid_ip(data.get("ip")):
+        return jsonify({"error": "Provide an IPv4 or IPv6 address"}), 400
+    ip = data["ip"]
     reason = data.get("reason", "manual")
 
-    if not ip:
-        return jsonify({"error": "ip field required"}), 400
-
+    if not isinstance(reason, str) or not 1 <= len(reason) <= 200:
+        return jsonify({"error": "Use a reason of 1–200 characters"}), 400
     block_ip(ip, reason)
     db_block_ip(ip, reason=reason, auto=False)
     return jsonify({"message": f"IP {ip} blocked", "reason": reason})
 
 
 @api_bp.route("/blocklist/remove", methods=["POST"])
-@jwt_required 
 def remove_from_blocklist():
     """Unblock an IP."""
     data = request.get_json(silent=True) or {}
-    ip   = data.get("ip")
-
-    if not ip:
-        return jsonify({"error": "ip field required"}), 400
+    if not isinstance(data, dict) or not valid_ip(data.get("ip")):
+        return jsonify({"error": "Provide an IPv4 or IPv6 address"}), 400
+    ip = data["ip"]
 
     unblock_ip(ip)
     db_unblock_ip(ip)
     return jsonify({"message": f"IP {ip} unblocked"})
 
 @api_bp.route("/logs", methods=["GET"])
-@jwt_required 
 def get_logs():
     """
     Return recent request logs from the database.
@@ -212,24 +244,23 @@ def get_logs():
       ?limit=100       — max rows (default 100)
       ?verdict=BLOCK   — filter by verdict
     """
-    limit   = min(int(request.args.get("limit", 100)), 1000)
+    limit   = bounded_arg("limit", 100, 1000)
     verdict = request.args.get("verdict")
     logs    = get_recent_logs(limit=limit, verdict=verdict)
     return jsonify({"logs": logs, "count": len(logs)})
 
 
 @api_bp.route("/logs/attackers", methods=["GET"])
-@jwt_required
 def top_attackers():
     """Return the IPs with the most blocked requests."""
-    limit = int(request.args.get("limit", 10))
+    limit = bounded_arg("limit", 10, 100)
     return jsonify({"top_attackers": get_top_attacking_ips(limit=limit)})
 
 
 @api_bp.route("/stats/daily", methods=["GET"])
 def daily_stats():
     """Return daily stats for the last N days."""
-    days = int(request.args.get("days", 7))
+    days = bounded_arg("days", 7, 365)
     return jsonify({"daily_stats": get_stats_last_n_days(n=days)})
 
 @api_bp.route("/threat/check/<ip>", methods=["GET"])
@@ -239,6 +270,8 @@ def threat_check(ip):
     Queries local blocklist + AbuseIPDB.
     Useful for investigating suspicious IPs from the logs.
     """
+    if not valid_ip(ip):
+        return jsonify({"error": "Invalid IP address"}), 400
     from core.threat_intel import check_ip as ti_check
     result = ti_check(ip)
     return jsonify(result)

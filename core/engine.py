@@ -15,7 +15,10 @@ Detection flow:
 
 """
 
+import logging
+import math
 import re
+import os
 from urllib.parse import unquote_plus
 from typing import Dict, Any, List
 
@@ -25,8 +28,8 @@ from . import feature_extractor
 # ── Try to load ML ensemble (graceful fallback if not trained yet) ────
 try:
     from ml.models import get_ensemble
-    _ensemble = get_ensemble()
-    ML_AVAILABLE = _ensemble.loaded
+    _ensemble = get_ensemble() if os.getenv("ML_ENABLED", "true").lower() == "true" else None
+    ML_AVAILABLE = bool(_ensemble and _ensemble.loaded)
 except Exception:
     _ensemble    = None
     ML_AVAILABLE = False
@@ -56,6 +59,13 @@ ML_WEIGHT    = 0.45
 
 BLOCK_THRESHOLD   = 0.65
 MONITOR_THRESHOLD = 0.30
+ML_REVIEW_THRESHOLD = 0.85
+logger = logging.getLogger(__name__)
+
+
+def needs_ml_review(matched_rules, ml_score):
+    """Surface disagreements separately from the enforcement decision."""
+    return not matched_rules and ml_score is not None and ml_score >= ML_REVIEW_THRESHOLD
 
 
 def _normalize(text: str) -> str:
@@ -80,8 +90,12 @@ def _collect_targets(request: Dict[str, Any]) -> List[str]:
         _normalize(body),
         _normalize(url + " " + body),
     ]
-    for value in headers.values():
-        targets.append(_normalize(str(value)))
+    for name, value in headers.items():
+        header = str(value)
+        if name.lower() == "accept":
+            # Exclude standard wildcard media ranges, preserving parameters.
+            header = re.sub(r"(^|,)\s*(?:\*|[A-Za-z0-9.+-]+)/\*(?=\s*[,;]|\s*$)", r"\1 ", header)
+        targets.append(_normalize(header))
 
     return targets
 
@@ -134,15 +148,21 @@ def analyze(request: Dict[str, Any]) -> Dict[str, Any]:
 
     if ML_AVAILABLE and _ensemble is not None:
         try:
-            ml_result = _ensemble.predict(features)
-            ml_score  = ml_result["attack_probability"]
-
-            # Feed probability into drift detector
+            prediction = _ensemble.predict(features)
+            probability = float(prediction["attack_probability"])
+            if not math.isfinite(probability) or not 0 <= probability <= 1:
+                raise ValueError("Invalid model probability")
+            ml_score = probability
+            ml_result = prediction
+        except Exception:
+            logger.exception("Prediction unavailable. Applying rule scores.")
+            ml_result = {"error": "Prediction unavailable"}
+        else:
             if DRIFT_AVAILABLE and _drift_detector is not None:
-                _drift_detector.record(ml_score)
-
-        except Exception as e:
-            ml_result = {"error": str(e)}
+                try:
+                    _drift_detector.record(ml_score)
+                except Exception:
+                    logger.exception("Could not record drift sample")
 
     # ── Step 4: Combined risk scoring ────────────────────────────
     if matched_rules:
@@ -156,25 +176,16 @@ def analyze(request: Dict[str, Any]) -> Dict[str, Any]:
         if features.get("user_agent_is_scanner", 0) == 1.0:
             regex_score = max(regex_score, 0.35)
 
-    if ML_AVAILABLE:
-        if regex_score > 0:
-            # Regex fired — use weighted combination
-            risk_score = REGEX_WEIGHT * regex_score + ML_WEIGHT * ml_score
-
-            # CRITICAL regex match → always block regardless of ML
-            if regex_score >= 1.0:
-                risk_score = max(risk_score, 0.85)
-
-            # Both layers agree → escalate
-            if regex_score >= 0.7 and ml_score >= 0.7:
-                risk_score = max(risk_score, 0.90)
-        else:
-            # No regex match — ML acts as anomaly detector only.
-            # Require high confidence (>=0.85) to avoid false positives
-            # on normal traffic. Small/synthetic training sets cause
-            # ML to over-predict attacks on clean requests.
-            risk_score = 0.0   # ML alone unreliable on synthetic data
+    used_ml = ml_result is not None and "error" not in ml_result
+    ml_review = used_ml and needs_ml_review(matched_rules, ml_score)
+    if used_ml and matched_rules:
+        risk_score = REGEX_WEIGHT * regex_score + ML_WEIGHT * ml_score
+        if regex_score >= 1.0:
+            risk_score = max(risk_score, 0.85)
+        if regex_score >= 0.7 and ml_score >= 0.7:
+            risk_score = max(risk_score, 0.90)
     else:
+        # Keep the verdict independent of uncorroborated model predictions.
         risk_score = regex_score
 
     # ── Step 5: Verdict ───────────────────────────────────────────
@@ -190,6 +201,8 @@ def analyze(request: Dict[str, Any]) -> Dict[str, Any]:
 
     return {
         "blocked":     blocked,
+        "ml_review":   ml_review,
+        "scoring_mode": "hybrid" if used_ml else "rules_only",
         "verdict":     verdict,
         "risk_score":  round(risk_score, 4),
         "regex_score": round(regex_score, 4),

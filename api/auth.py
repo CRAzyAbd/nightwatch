@@ -30,10 +30,10 @@ load_dotenv()
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 # ── Config ────────────────────────────────────────────────────────────
-JWT_SECRET  = os.getenv("JWT_SECRET_KEY", "nightwatch-jwt-secret-change-this")
+JWT_SECRET  = os.environ["JWT_SECRET_KEY"]
 JWT_EXPIRY  = int(os.getenv("JWT_EXPIRY_HOURS", "1"))
 ADMIN_USER  = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASS  = os.getenv("ADMIN_PASSWORD", "nightwatch2024")
+ADMIN_PASS  = os.environ["ADMIN_PASSWORD"]
 ALGORITHM   = "HS256"
 
 # Hash the password at startup (bcrypt is slow by design — do it once)
@@ -49,8 +49,8 @@ def _generate_token(username: str) -> str:
     import uuid
     payload = {
         "sub":  username,
-        "iat":  datetime.datetime.utcnow(),
-        "exp":  datetime.datetime.utcnow() + datetime.timedelta(hours=JWT_EXPIRY),
+        "iat":  datetime.datetime.now(datetime.timezone.utc),
+        "exp":  datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=JWT_EXPIRY),
         "role": "admin",
         "jti":  str(uuid.uuid4()),
     }
@@ -62,7 +62,11 @@ def _verify_token(token: str) -> dict:
     Verify and decode a JWT token.
     Returns the decoded payload or raises jwt.InvalidTokenError.
     """
-    return jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+    payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM],
+                         options={"require": ["exp", "sub", "iat"]})
+    if payload["sub"] != ADMIN_USER or payload.get("role") != "admin":
+        raise jwt.InvalidTokenError("Invalid operator")
+    return payload
 
 
 def _get_token_from_request() -> str:
@@ -70,44 +74,34 @@ def _get_token_from_request() -> str:
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
         return auth_header[7:]
-    # Also check cookie for dashboard use
-    return request.cookies.get("nw_token", "")
+    return ""
 
 
 # ─────────────────────────────────────────────────────────────────────
 #  DECORATOR
 # ─────────────────────────────────────────────────────────────────────
 
-def jwt_required(f):
-    """
-    Decorator to protect API routes with JWT auth.
+def require_operator():
+    """Authenticate this request or return a Flask error response."""
+    token = _get_token_from_request()
+    if not token:
+        return jsonify({"error": "Authentication required"}), 401
+    try:
+        payload = _verify_token(token)
+    except jwt.ExpiredSignatureError:
+        return jsonify({"error": "Token expired"}), 401
+    except jwt.InvalidTokenError:
+        return jsonify({"error": "Invalid token"}), 401
+    g.current_user = payload["sub"]
+    g.token_payload = payload
+    return None
 
-    Usage:
-        @api_bp.route("/protected")
-        @jwt_required
-        def protected():
-            return jsonify({"user": g.current_user})
-    """
+
+def jwt_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        token = _get_token_from_request()
-
-        if not token:
-            return jsonify({
-                "error":   "Authentication required",
-                "message": "Provide a JWT token in Authorization: Bearer <token> header"
-            }), 401
-
-        try:
-            payload = _verify_token(token)
-            g.current_user = payload.get("sub")
-            g.token_payload = payload
-        except jwt.ExpiredSignatureError:
-            return jsonify({"error": "Token expired", "message": "Please log in again"}), 401
-        except jwt.InvalidTokenError as e:
-            return jsonify({"error": "Invalid token", "message": str(e)}), 401
-
-        return f(*args, **kwargs)
+        error = require_operator()
+        return error if error is not None else f(*args, **kwargs)
     return decorated
 
 
@@ -124,14 +118,15 @@ def login():
     Body: {"username": "admin", "password": "..."}
     """
     data = request.get_json(silent=True) or {}
-    username = data.get("username", "").strip()
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("username", "password")):
+        return jsonify({"error": "username and password required"}), 400
+    username = data["username"].strip()
     password = data.get("password", "")
 
     if not username or not password:
         return jsonify({"error": "username and password required"}), 400
 
-    # Constant-time username check
-    if username != ADMIN_USER:
+    if username != ADMIN_USER or len(password.encode()) > 72:
         return jsonify({"error": "Invalid credentials"}), 401
 
     # bcrypt password verification (timing-safe)

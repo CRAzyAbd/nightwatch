@@ -33,7 +33,7 @@ def test(name, fn):
 
 
 def get_token():
-    r = client.post("/auth/login", json={"username": "admin", "password": "nightwatch2024"})
+    r = client.post("/auth/login", json={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]})
     return r.get_json()["token"]
 
 
@@ -42,6 +42,7 @@ def run_tests():
 
     with app.app_context():
         token   = get_token()
+        client.environ_base["HTTP_AUTHORIZATION"] = "Bearer " + token
         headers = {"Authorization": f"Bearer {token}"}
 
         def t_log_written():
@@ -110,11 +111,8 @@ def run_tests():
         results.append(test("IP blocklist persists to SQLite", t_persistent_blocklist))
 
         def t_db_file_exists():
-            base = os.path.dirname(os.path.dirname(os.path.abspath("tests/test_phase4.py")))
-            for candidate in ["nightwatch.db", "instance/nightwatch.db"]:
-                if os.path.exists(os.path.join(base, candidate)):
-                    return
-            assert False, "nightwatch.db not found"
+            from storage.db import db
+            assert os.path.isfile(db.engine.url.database)
 
         results.append(test("nightwatch.db file created on disk", t_db_file_exists))
 

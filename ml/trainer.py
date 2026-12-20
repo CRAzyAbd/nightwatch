@@ -36,6 +36,7 @@ from sklearn.metrics import (
     classification_report, confusion_matrix,
     roc_auc_score, f1_score, precision_score, recall_score
 )
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 import xgboost as xgb
@@ -115,7 +116,6 @@ def build_models():
         learning_rate=0.1,
         subsample=0.8,
         colsample_bytree=0.8,
-        use_label_encoder=False,
         eval_metric="logloss",
         random_state=42,
         verbosity=0,
@@ -131,7 +131,6 @@ def build_models():
         class_weight="balanced",
         random_state=42,
         verbose=-1,
-        feature_name="auto",
     )
 
     return {
@@ -145,23 +144,24 @@ def build_models():
 #  TRAINING + EVALUATION
 # ─────────────────────────────────────────────────────────────────────
 
-def train_and_evaluate(X_train, X_test, y_train, y_test, models: dict) -> dict:
+def train_and_evaluate(X_train, X_test, y_train, y_test, models: dict) -> tuple[dict, StandardScaler]:
     """
     Train each model, evaluate on test set, cross-validate.
-    Returns a dict of results.
+    Return the results and the scaler fitted only on the training partition.
     """
     results = {}
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
+    scaler = StandardScaler().fit(X_train)
     for name, model in models.items():
         print(f"\n  ── Training {name} ──────────────────")
 
         # Train
-        model.fit(X_train, y_train)
+        model.fit(scaler.transform(X_train), y_train)
 
         # Predict
-        y_pred = model.predict(X_test)
-        y_prob = model.predict_proba(X_test)[:, 1]
+        y_pred = model.predict(scaler.transform(X_test))
+        y_prob = model.predict_proba(scaler.transform(X_test))[:, 1]
 
         # Metrics
         f1        = f1_score(y_test, y_pred)
@@ -170,10 +170,12 @@ def train_and_evaluate(X_train, X_test, y_train, y_test, models: dict) -> dict:
         roc_auc   = roc_auc_score(y_test, y_prob)
 
         # Cross-validation F1 score (5 folds)
-        cv_scores = cross_val_score(model, X_train, y_train, cv=cv, scoring="f1", n_jobs=-1)
+        cv_scores = cross_val_score(
+            make_pipeline(StandardScaler(), model), X_train, y_train, cv=cv, scoring="f1"
+        )
 
         print(f"  F1 Score  : {f1:.4f}")
-        print(f"  Precision : {precision:.4f}  (of blocked requests, how many were real attacks)")
+        print(f"  Precision : {precision:.4f}  (of positive predictions, how many were real attacks)")
         print(f"  Recall    : {recall:.4f}  (of all attacks, how many did we catch)")
         print(f"  ROC-AUC   : {roc_auc:.4f}")
         print(f"  CV F1     : {cv_scores.mean():.4f} ± {cv_scores.std():.4f}")
@@ -190,7 +192,7 @@ def train_and_evaluate(X_train, X_test, y_train, y_test, models: dict) -> dict:
             "y_prob":     y_prob,
         }
 
-    return results
+    return results, scaler
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -240,9 +242,13 @@ def save_models(results: dict, scaler: StandardScaler, feature_names: list):
     with open(os.path.join(MODELS_DIR, "feature_names.json"), "w") as f:
         json.dump(feature_names, f, indent=2)
 
-    # Save training report (for drift detection baseline in 
+    # Use the same weighted predictions as inference for the drift baseline.
+    from ml.models import WEIGHTS
+    probabilities = sum(results[name]["y_prob"] * weight for name, weight in WEIGHTS.items())
     report = {
         "feature_names": feature_names,
+        "training_rows": int(scaler.n_samples_seen_),
+        "test_rows": len(probabilities),
         "models": {
             name: {
                 "f1":         round(res["f1"], 4),
@@ -255,12 +261,8 @@ def save_models(results: dict, scaler: StandardScaler, feature_names: list):
             for name, res in results.items()
         },
         # Baseline confidence distribution (for drift detection)
-        "baseline_prob_mean": float(np.mean([
-            np.mean(res["y_prob"]) for res in results.values()
-        ])),
-        "baseline_prob_std": float(np.std([
-            np.std(res["y_prob"]) for res in results.values()
-        ])),
+        "baseline_prob_mean": float(np.mean(probabilities)),
+        "baseline_prob_std": float(np.std(probabilities)),
     }
 
     with open(os.path.join(MODELS_DIR, "training_report.json"), "w") as f:
@@ -282,23 +284,16 @@ def main():
     _ensure_dirs()
 
     print("=" * 60)
-    print("  NIGHTWATCH — 
+    print("  NIGHTWATCH — model training")
     print("=" * 60)
 
     # ── Load data ─────────────────────────────────────────────────
     X, y, feature_names = load_data()
 
-    # ── Scale features ────────────────────────────────────────────
-    # StandardScaler: makes each feature have mean=0, std=1
-    # This helps XGBoost and LightGBM converge faster.
-    # RF doesn't need scaling but it doesn't hurt.
-    scaler  = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-
     # ── Train/test split (80% train, 20% test) ────────────────────
     # stratify=y ensures both splits have the same attack/benign ratio
     X_train, X_test, y_train, y_test = train_test_split(
-        X_scaled, y,
+        X, y,
         test_size=0.2,
         random_state=42,
         stratify=y,
@@ -307,7 +302,7 @@ def main():
 
     # ── Build + train models ──────────────────────────────────────
     models  = build_models()
-    results = train_and_evaluate(X_train, X_test, y_train, y_test, models)
+    results, scaler = train_and_evaluate(X_train, X_test, y_train, y_test, models)
 
     # ── Summary ───────────────────────────────────────────────────
     print("\n" + "=" * 60)
@@ -325,7 +320,7 @@ def main():
     print("\n  Ensemble voting (soft, weighted):")
     print("    RF 0.30 + XGBoost 0.35 + LightGBM 0.35")
     print("    Attack probability = weighted average of model probabilities")
-    print("    Block threshold: probability >= 0.5")
+    print("    Model label threshold: 0.5 (WAF policy is separate)")
 
     # ── Plots ─────────────────────────────────────────────────────
     plot_confusion_matrices(results, y_test)
@@ -333,7 +328,7 @@ def main():
     # ── Save ──────────────────────────────────────────────────────
     save_models(results, scaler, feature_names)
 
-    print("\n[Trainer] ✅ 
+    print("\n[Trainer] Training complete.")
     print(f"[Trainer] Models saved in: {MODELS_DIR}")
 
 

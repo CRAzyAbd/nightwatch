@@ -63,14 +63,7 @@ HOP_BY_HOP = {
 
 
 def _get_client_ip() -> str:
-    """
-    Get the real client IP.
-    Checks X-Forwarded-For first (set by load balancers/Nginx).
-    Falls back to direct remote address.
-    """
-    forwarded_for = request.headers.get("X-Forwarded-For")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+    """ProxyFix handles the optional trusted Nginx hop."""
     return request.remote_addr or "unknown"
 
 
@@ -225,7 +218,7 @@ def proxy(path):
         # Auto-block IPs that trigger CRITICAL rules
         critical_rules = [r for r in result.get("matched_rules", []) if r["severity"] == "CRITICAL"]
         if critical_rules:
-            block_ip(ip, reason=f"auto: {critical_rules[0]['attack_type']}")
+            block_ip(ip, reason=f"auto: {critical_rules[0]['attack_type']}", ttl_minutes=60)
             db_block_ip(ip,
                         reason=f"auto: {critical_rules[0]['attack_type']}",
                         ttl_minutes=60,   # auto-blocks expire after 1 hour

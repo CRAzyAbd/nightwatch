@@ -35,7 +35,7 @@ def test(name, fn):
 def get_token():
     r = client.post("/auth/login", json={
         "username": os.getenv("ADMIN_USERNAME", "admin"),
-        "password": os.getenv("ADMIN_PASSWORD", "nightwatch2024"),
+        "password": os.environ["ADMIN_PASSWORD"],
     })
     return r.get_json()["token"]
 
@@ -45,7 +45,7 @@ def run_tests():
 
     # ── Login ─────────────────────────────────────────────────────
     def t_login_success():
-        r = client.post("/auth/login", json={"username": "admin", "password": "nightwatch2024"})
+        r = client.post("/auth/login", json={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]})
         assert r.status_code == 200
         data = r.get_json()
         assert "token" in data

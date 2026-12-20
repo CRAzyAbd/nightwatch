@@ -135,7 +135,23 @@ def unblock_ip(ip: str) -> None:
         print(f"[ThreatIntel] ℹ  Not in blocklist: {ip}")
 
 
-def get_blocked_ips(self=None):
+def restore_blocks(entries):
+    """Replace the process cache with the persisted, still-active blocks."""
+    from datetime import datetime, timezone
+
+    _blocklist.clear()
+    _blocklist_expiry.clear()
+    for entry in entries:
+        expires = entry["expires_at"]
+        if expires is not None:
+            expires = datetime.fromisoformat(expires).replace(tzinfo=timezone.utc).timestamp()
+            if expires <= time.time():
+                continue
+        _blocklist[entry["ip"]] = entry["reason"]
+        _blocklist_expiry[entry["ip"]] = expires
+
+
+def get_blocked_ips():
     """Return all currently active (non-expired) blocked IPs."""
     active = []
     expired_keys = []

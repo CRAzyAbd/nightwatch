@@ -38,6 +38,8 @@ def test(name, fn):
 
 def run_tests():
     results = []
+    session = client.post("/auth/login", json={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]})
+    client.environ_base["HTTP_AUTHORIZATION"] = "Bearer " + session.get_json()["token"]
 
     # ── Health check ──────────────────────────────────────────────
     def t_health():
@@ -140,8 +142,8 @@ def run_tests():
 
     # ── Blocklist ─────────────────────────────────────────────────
     def t_blocklist():
-        # Get JWT token first
-        lr = client.post("/auth/login", json={"username": "admin", "password": "nightwatch2024"})
+        # Get JWT token first for explicit write requests
+        lr = client.post("/auth/login", json={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]})
         token = lr.get_json()["token"]
         headers = {"Authorization": f"Bearer {token}"}
 

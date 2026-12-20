@@ -1,228 +1,147 @@
-# 🦉 NIGHTWATCH
+<img src="screenshots/nightwatch.svg" width="100%" alt="NIGHTWATCH · Web application firewall with 30 rules, 10 threat classes and three optional models">
 
-A modular, production-grade Web Application Firewall with an ML-powered detection engine.
-Built from scratch on Ubuntu — combines regex-based rule matching with an ensemble of
-three machine learning models to detect and block web attacks in real time.
+<p align="center">
+  <a href="#run-locally"><strong>Quick start</strong></a> &nbsp; · &nbsp;
+  <a href="#follow-a-request"><strong>How it works</strong></a> &nbsp; · &nbsp;
+  <a href="#inspect-the-models"><strong>Model results</strong></a> &nbsp; · &nbsp;
+  <a href="#operator-api"><strong>API</strong></a> &nbsp; · &nbsp;
+  <a href="#verify-a-change"><strong>Tests</strong></a>
+</p>
 
-## Screenshots
+# NIGHTWATCH
 
-> Real-time WAF dashboard with an animated aurora-glass interface, dark/light themes, and live attack telemetry.
+A Python reverse proxy for studying web traffic. See which rule matched a request, compare the verdict with three model predictions, and inspect the evidence in a live Flask dashboard.
 
-### Command Deck — Overview
-![Overview dashboard, dark mode](screenshots/01-overview-dark.png)
+![NIGHTWATCH traffic dashboard with one allowed request selected by the ML review filter](screenshots/10-ml-review.png)
 
-| Traffic | Threats |
-|:---:|:---:|
-| ![Traffic analytics](screenshots/03-traffic.png) | ![Threat war room with attacker radar](screenshots/04-threats.png) |
+**Why did a normal search get flagged?** In this example, all three models marked a request for books as suspicious. Their combined score was **0.89**. No rule matched, so NIGHTWATCH forwarded the request and tagged it for **ML review**. Use the filter under **Traffic** to find these disagreements in the 50 most recent log entries.
 
-| Rule Engine | ML Ensemble |
-|:---:|:---:|
-| ![Regex rule armory](screenshots/05-rules.png) | ![ML model performance gauges](screenshots/06-ml-models.png) |
+<details>
+<summary><b>Explore the dashboard gallery</b></summary>
 
-| Blocklist | Daywatch (Light Theme) |
-|:---:|:---:|
-| ![Active blocklist / kill list](screenshots/07-blocklist.png) | ![Overview in light mode](screenshots/02-overview-daywatch.png) |
+| Threats | Rule catalog |
+| --- | --- |
+| ![Threats and source addresses](screenshots/04-threats.png) | ![Rule catalog](screenshots/05-rules.png) |
+| **Blocklist** | **Light theme** |
+| ![Active blocks](screenshots/07-blocklist.png) | ![Daywatch overview](screenshots/02-overview-daywatch.png) |
 
-### Secure Access
-| Login | Authenticated |
-|:---:|:---:|
-| ![Login screen](screenshots/09-login.png) | ![Access granted](screenshots/08-access-granted.png) |
+</details>
 
-## What it does
+## Run locally
 
-Every HTTP request passing through NIGHTWATCH goes through four gates:
-
-1. **IP reputation check** — rate limiting, local blocklist, AbuseIPDB cross-reference
-2. **Regex rule engine** — 30 handcrafted rules covering 10 attack classes
-3. **Feature extraction** — 30 numerical features extracted per request
-4. **ML ensemble** — Random Forest + XGBoost + LightGBM weighted soft vote
-
-If the combined risk score exceeds the threshold, the request is blocked and logged.
-Clean traffic is forwarded transparently to the backend.
-
-## Architecture
-
-<pre>
-nightwatch/
-│
-├── core/                        Detection Engine
-│   ├── engine.py                Orchestrator — combines regex + ML into a risk score
-│   ├── regex_rules.py           30 rules across 10 attack types
-│   ├── feature_extractor.py     Extracts 30 numerical features from each request
-│   └── threat_intel.py          Rate limiter, IP blocklist, AbuseIPDB integration
-│
-├── ml/                          Machine Learning
-│   ├── dataset_builder.py       Generates labeled training data from payload library
-│   ├── trainer.py               Trains and evaluates all three models
-│   ├── models.py                Ensemble inference — weighted soft voting
-│   ├── drift_detector.py        Monitors prediction confidence over time
-│   └── saved_models/            Serialized .joblib model files
-│
-├── api/                         Flask API
-│   ├── routes.py                REST endpoints — stats, logs, rules, blocklist
-│   ├── proxy.py                 Reverse proxy — intercepts and inspects all traffic
-│   └── auth.py                  JWT authentication and route protection
-│
-├── storage/                     Persistence
-│   └── db.py                    SQLite — request logs, blocklist, daily stats
-│
-├── dashboard/                   Web Interface
-│   └── index.html               Real-time dashboard — charts, logs, blocklist
-│
-├── nginx/                       Production Server
-│   └── nginx.conf               Network rate limiting, headers, upstream proxy
-│
-├── tests/                       Test suites — one file per phase
-│
-├── app.py                       Flask application factory
-├── target_app.py                Vulnerable test application
-├── wsgi.py                      Gunicorn entry point
-├── Dockerfile
-├── Dockerfile.target
-└── docker-compose.yml
-</pre>
-
-## Traffic Flow
-
-<pre>
-Incoming Request
-    │
-    ▼
-Nginx :80              Network-level rate limit + security headers
-    │
-    ▼
-Gunicorn :8000         4 worker processes
-    │
-    ▼
-threat_intel.py        Rate limit check → blocklist check → AbuseIPDB
-    │
-    ▼
-engine.py
-    ├── regex_rules.py     Pattern match against 30 rules
-    ├── feature_extractor  Build 30-dimensional feature vector
-    └── ml/models.py       RF + XGBoost + LightGBM → weighted probability
-    │
-    ├── score ≥ 0.65  ──►  Block  — 403 response + log + auto-block IP
-    │
-    └── score < 0.65  ──►  Forward to backend :5001
-</pre>
-
-## Attack Classes
-
-<pre>
-Class              Rules   Coverage
-───────────────────────────────────────────────────────────────────
-SQL Injection          5   UNION, boolean blind, time-based, schema enum, comments
-XSS                    5   script tags, event handlers, JS URIs, media tags, CSS
-Path Traversal         2   ../ sequences, sensitive file targeting
-Command Injection      3   Unix/Windows shell metacharacters, subshell substitution
-Shellshock             1   CVE-2014-6271 bash function definition in headers
-Log4Shell              2   CVE-2021-44228 JNDI lookup + obfuscated nested variants
-SSRF                   3   Private IP ranges, cloud metadata endpoints, URI schemes
-XXE                    3   DOCTYPE injection, SYSTEM/PUBLIC entities, blind XXE
-SSTI                   4   Jinja2/Twig, Python dunder access, Java template engines
-HTTP Smuggling         2   CL.TE and TE.CL conflicts, obfuscated Transfer-Encoding
-</pre>
-
-## ML Model Performance
-
-Trained on 560 labeled samples — 280 attack payloads across all 10 classes,
-280 synthetically generated benign requests.
-
-<pre>
-Model            F1      Precision   Recall    ROC-AUC   CV F1 (5-fold)
-───────────────────────────────────────────────────────────────────────
-Random Forest    1.000   1.000       1.000     1.000     1.000 ± 0.000
-XGBoost          1.000   1.000       1.000     1.000     1.000 ± 0.000
-LightGBM         1.000   1.000       1.000     1.000     1.000 ± 0.000
-───────────────────────────────────────────────────────────────────────
-Ensemble         RF × 0.30 + XGBoost × 0.35 + LightGBM × 0.35
-Block threshold  Combined score ≥ 0.65
-</pre>
-
-The 30 input features cover request length, parameter counts, special character
-ratios, Shannon entropy of URL and body, boolean indicators for known-bad patterns
-(JNDI, template expressions, dotdot sequences), and user-agent classification.
-
-> Perfect scores are expected on this clean synthetic dataset. The regex layer
-> handles known patterns with precision. The ML layer targets obfuscated and
-> novel payloads that rules miss. Retrain with real traffic logs to improve
-> real-world generalisation.
-
-## API Reference
-
-<pre>
-Method   Endpoint                  Auth   Description
-────────────────────────────────────────────────────────────────────
-POST     /auth/login               No     Get JWT token
-GET      /auth/status              No     Validate token
-POST     /auth/refresh             Yes    Refresh token
-POST     /api/analyze              No     Analyze a request dict
-GET      /api/health               No     Health check
-GET      /api/stats                No     Runtime statistics
-GET      /api/rules                No     List all WAF rules
-GET      /api/logs                 Yes    Request logs (filterable)
-GET      /api/logs/attackers       Yes    Top attacking IPs
-GET      /api/stats/daily          No     Daily stats — last 7 days
-POST     /api/blocklist/add        Yes    Block an IP
-POST     /api/blocklist/remove     Yes    Unblock an IP
-GET      /api/blocklist            No     List blocked IPs
-GET      /api/drift                No     ML drift status
-GET      /api/threat/check/<ip>    No     IP reputation check
-GET      /api/dashboard/data       No     All dashboard data in one call
-</pre>
-
-## Quick Start
-
-**Development**
+Use Python 3.12 and a local test environment. The included backend is a demo. Keep it on loopback and use synthetic traffic, since logs include URLs, IP addresses and user agents.
 
 ```bash
 git clone https://github.com/CRAzyAbd/nightwatch.git
 cd nightwatch
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python ml/dataset_builder.py
-python ml/trainer.py
-cp .env.example .env   # edit with your settings
-python target_app.py &
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/setup_env.py
 python app.py
 ```
 
-Open http://localhost:5000/ui
+Open [the dashboard](http://127.0.0.1:5000/ui). Find your generated username and password in the root `.env`. The setup script leaves existing files untouched. A fresh checkout starts in **rules-only mode**. The dashboard and analysis API work without a backend.
 
-**Production**
+To try forwarding, start the demo in a second terminal from the repository root.
 
 ```bash
-docker-compose up --build
+.venv/bin/python target_app.py
 ```
 
-Open http://localhost/ui — default login: `admin` / `nightwatch2026`
-Change credentials in `.env` before deploying publicly.
+In a third terminal, send a normal request through the proxy. Look for the `X-Nightwatch-Verdict` response header, then find the request under **Traffic**.
 
-## Configuration
+```bash
+curl -i 'http://127.0.0.1:5000/search?q=books'
+```
 
-All settings are controlled via `.env`:
+<details>
+<summary><b>Docker Compose alternative</b></summary>
 
+From the repository root, generate `.env` once if needed. The Compose stack includes Nginx, a single Gunicorn worker, and a separate demo backend.
 
-TARGET_URL                    Backend app URL (default: http://127.0.0.1:5001)
-API_SECRET_KEY                Flask secret key
-JWT_SECRET_KEY                JWT signing key
-ADMIN_USERNAME                Dashboard login username
-ADMIN_PASSWORD                Dashboard login password
-ABUSEIPDB_API_KEY             AbuseIPDB API key (free tier: 1000 checks/day)
-ABUSEIPDB_ENABLED             true / false
-ABUSEIPDB_BLOCK_THRESHOLD     Score 0–100 above which to block (default: 50)
-RATE_LIMIT_REQUESTS           Max requests per window (default: 30)
-RATE_LIMIT_WINDOW_SECONDS     Window size in seconds (default: 60)
-RATE_LIMIT_BLOCK_TTL_MINUTES  How long to auto-block rate violators (default: 60)
+```bash
+python3 scripts/setup_env.py
+docker compose up --build -d
+docker compose ps
+```
 
-## Tech Stack
+Visit [the Compose dashboard](http://127.0.0.1:8080/ui). To train inside the model volume, run the following commands after the WAF is healthy.
 
-- **Python 3.12** — core language
-- **Flask 3** — API and proxy server
-- **scikit-learn / XGBoost / LightGBM** — ML models
-- **SQLAlchemy + SQLite** — persistent storage
-- **Nginx** — production reverse proxy
-- **Gunicorn** — WSGI server
-- **Docker + Compose** — containerised deployment
-- **PyJWT + bcrypt** — authentication
+```bash
+docker compose exec waf python ml/dataset_builder.py
+docker compose exec waf python ml/trainer.py
+docker compose restart waf
+```
+
+Run `docker compose down` to stop the lab. Named volumes retain the database and trained models.
+
+</details>
+
+<details>
+<summary><b>Upgrading an older checkout</b></summary>
+
+- Set independent random `API_SECRET_KEY` and `JWT_SECRET_KEY` values of at least 32 characters each, plus a unique `ADMIN_PASSWORD` of 12–72 bytes. The [configuration template](docker/.env.example) lists optional settings. Sign in again after rotating keys.
+- Management clients need a Bearer token, including for `POST /api/analyze`. Health checks stay public. The dashboard uses the same origin and keeps its token in tab storage.
+- Compose now binds to `127.0.0.1:8080` and stores SQLite at `/app/data/nightwatch.db`. Back up old data before upgrading. No automatic database migration runs.
+- Keep `TRUST_PROXY` unset for direct connections. The supplied Compose configuration enables it behind a single Nginx hop. Leave AbuseIPDB disabled unless you intend to send IPs to that service.
+
+</details>
+
+## Follow a request
+
+| Stage | What NIGHTWATCH does |
+| --- | --- |
+| 01 · Source | Checks the rate window, active IP blocks and optional AbuseIPDB reputation. A blocked IP stops here. |
+| 02 · Rules | Inspects the URL, body and header values using [30 rules across ten categories](core/regex_rules.py). |
+| 03 · Models | Extracts [30 features](core/feature_extractor.py). If models are loaded, the vote combines Random Forest (30%), XGBoost (35%) and LightGBM (35%). |
+| 04 · Decision | [The engine](core/engine.py) assigns a verdict. The [proxy](api/proxy.py) forwards or rejects the request and records the decision. |
+
+**ALLOW** below 0.30 · **MONITOR** from 0.30 to below 0.65 · **BLOCK** at 0.65 or above. Monitored traffic still reaches the backend. A block returns HTTP 403.
+
+With a rule match and a valid prediction, the starting score is 55% rule severity and 45% model probability. Critical matches always block. Strong agreement raises the minimum score to 0.90. Missing models or failed predictions leave rule scores intact. Without a match, the engine retains its heuristic score and marks model probabilities of 0.85 or higher for review.
+
+## Inspect the models
+
+Stop the local WAF before training. macOS users may need the OpenMP runtime (`brew install libomp`). From the activated environment, run the following.
+
+```bash
+python ml/dataset_builder.py
+python ml/trainer.py
+python app.py
+```
+
+Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set `ML_ENABLED=false` before startup to compare rules-only behavior. Load only trusted model files.
+
+![Model dashboard showing the saved evaluation, voting weights and drift monitor](screenshots/11-training-report.png)
+
+**What the scores mean.** The bundled generator produces 406 synthetic examples, split evenly between benign and attack labels. The [saved report](ml/saved_models/training_report.json) shows F1 of 1.00 for each model on 82 held-out examples after training on 324. The scaler is fitted separately for each training fold. These results describe one small synthetic dataset. The book search above illustrates why real traffic needs separate evaluation.
+
+## Operator API
+
+`GET /api/health` is public. Sign in with `POST /auth/login` using JSON fields `username` and `password`. Send `Authorization: Bearer <token>` on all other management API requests.
+
+| Task | Endpoints |
+| --- | --- |
+| Score and log without forwarding | `POST /api/analyze` |
+| Inspect recent activity | `GET /api/dashboard/data` · `GET /api/logs` · `GET /api/logs/attackers` |
+| Review stats and rules | `GET /api/stats` · `GET /api/stats/daily` · `GET /api/rules` |
+| Inspect ML | `GET /api/model-report` · `GET /api/drift` |
+| Manage source IPs | `GET /api/blocklist` · `POST /api/blocklist/add` · `POST /api/blocklist/remove` |
+| Check reputation and limits | `GET /api/threat/check/<ip>` · `GET /api/threat/ratelimit` |
+
+## Verify a change
+
+```bash
+ML_ENABLED=false EXPECT_ML=0 python scripts/check.py
+# After training
+EXPECT_ML=1 python scripts/check.py
+```
+
+The [test runner](scripts/check.py) uses temporary databases and credentials, with external reputation checks disabled. [GitHub Actions](.github/workflows/checks.yml) runs both modes on pushes and pull requests.
+
+**Lab limits** · SQLite retains logs and restores active blocks on restart. Runtime counters, rate windows and changes to the active blocklist are process-local, so the lab uses one worker. The [dashboard](dashboard/index.html) loads charts from cdnjs and fonts from Google Fonts.
+
+---
+
+Built by [Abdullah Ahsan](https://github.com/CRAzyAbd) · [Portfolio](https://crazyabd.github.io/)

@@ -1,0 +1,25 @@
+name: NIGHTWATCH checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt ruff
+      - run: ruff check --select E9,F63,F7,F82 .
+      - run: python scripts/setup_env.py
+      - run: docker compose config --quiet
+      - name: Check rules-only mode
+        run: EXPECT_ML=0 ML_ENABLED=false python scripts/check.py
+      - run: python ml/dataset_builder.py
+      - run: python ml/trainer.py
+      - name: Check trained models
+        run: EXPECT_ML=1 python scripts/check.py

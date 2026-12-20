@@ -31,6 +31,8 @@
     "body_looks_like_xml",
     "body_looks_like_json"
   ],
+  "training_rows": 324,
+  "test_rows": 82,
   "models": {
     "RandomForest": {
       "f1": 1.0,
@@ -57,6 +59,6 @@
       "cv_f1_std": 0.0
     }
   },
-  "baseline_prob_mean": 0.5062220249288744,
-  "baseline_prob_std": 0.022696925713580136
+  "baseline_prob_mean": 0.5047691608063585,
+  "baseline_prob_std": 0.4803718377996151
 }
