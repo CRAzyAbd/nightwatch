@@ -102,7 +102,7 @@ Run `docker compose down` to stop the lab. Named volumes retain the database and
 
 **ALLOW** below 0.30 · **MONITOR** from 0.30 to below 0.65 · **BLOCK** at 0.65 or above. Monitored traffic still reaches the backend. A block returns HTTP 403.
 
-With a rule match and a valid prediction, the starting score is 55% rule severity and 45% model probability. Critical matches always block. Strong agreement raises the minimum score to 0.90. Missing models or failed predictions leave rule scores intact. Without a match, the engine retains its heuristic score and marks model probabilities of 0.85 or higher for review.
+With a rule match and a valid prediction, the starting score is 55% rule severity and 45% model probability. High and critical matches always retain at least their rule score. Strong agreement raises the minimum score to 0.90. Missing models or failed predictions leave rule scores intact. Without a match, the engine retains its heuristic score and marks model probabilities of 0.85 or higher for review.
 
 ## Inspect the models
 
@@ -130,11 +130,13 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 | Offline test · CSIC | Normal requests blocked | Labeled anomalies blocked | Engine p95 |
 | --- | ---: | ---: | ---: |
-| Rules only | 0 / 1,000 | 147 / 1,000 | 0.265 ms |
-| Rules + bundled ensemble | 0 / 1,000 | 101 / 1,000 | 3.331 ms |
-| Rules + research ensemble | 0 / 1,000 | 147 / 1,000 | 3.430 ms |
+| Rules only | 0 / 5,000 | 762 / 5,000 (15.24%) | 0.251 ms |
+| Rules + bundled ensemble | 0 / 5,000 | 762 / 5,000 (15.24%) | 3.273 ms |
+| Rules + application profile in block mode | 0 / 5,000 | 3,721 / 5,000 (74.42%) | 0.265 ms |
 
-CSIC uses generated traffic and includes harmless anomalies. The research model also tagged 718 normal examples for review. [Read the evaluation record](docs/evaluation.md) for precision, recall, the historical NASA trace and the promotion decision.
+The [optional application profile](docs/evaluation.md#application-profile) models exact routes and query or form fields from trusted normal training traffic. Its first deployment should be in monitor mode. The application owner must review new routes and field changes before enforcement.
+
+CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,000-normal evaluation, the research model tagged 718 for review. [Read the evaluation record](docs/evaluation.md) for precision, recall, the historical NASA trace and the promotion decision.
 
 ## Operator API
 

@@ -1,0 +1,84 @@
+"""Optional exact-route profile for stable form and query APIs."""
+from collections import Counter
+from functools import lru_cache
+import json
+import os
+from pathlib import Path
+from urllib.parse import parse_qsl
+
+
+def fields(req):
+    path, _, query = req.get("url", "/").partition("?")
+    route = req.get("method", "GET").upper() + " " + path
+    headers = req.get("headers") or {}
+    mime = next((v for k, v in headers.items() if k.lower() == "content-type"), "")
+    form = mime.partition(";")[0].strip().lower() == "application/x-www-form-urlencoded"
+    pairs = []
+    for prefix, data in (("query.", query), ("form.", req.get("body") if form else "")):
+        for name, value in parse_qsl(data or "", keep_blank_values=True, max_num_fields=128):
+            pairs.append((prefix + name, value))
+    return route, pairs
+
+
+def numeric(value):
+    return value.isascii() and value.isdecimal()
+
+
+def learn(trusted):
+    """Build a draft offline. Do not retain observed parameter values."""
+    routes = {}
+    seen, digits = Counter(), Counter()
+    for req in trusted:
+        key, pairs = fields(req)
+        spec = routes.setdefault(key, {"limits": {}, "numeric": []})
+        for name, count in Counter(n for n, _ in pairs).items():
+            spec["limits"][name] = max(count, spec["limits"].get(name, 0))
+        for name, value in pairs:
+            seen[key, name] += 1
+            digits[key, name] += int(numeric(value))
+    for (key, name), count in seen.items():
+        if count >= 50 and count == digits[key, name]:
+            routes[key]["numeric"].append(name)
+    if not routes:
+        raise ValueError("No trusted routes")
+    return routes
+
+
+@lru_cache(maxsize=2)
+def load(path):
+    routes = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(routes, dict) or not routes:
+        raise ValueError("Expected a non-empty route map")
+    for key, spec in routes.items():
+        if (" /" not in key or not isinstance(spec, dict) or set(spec) != {"limits", "numeric"}
+                or not isinstance(spec["limits"], dict) or not isinstance(spec["numeric"], list)
+                or any(type(v) is not int or not 1 <= v <= 128 for v in spec["limits"].values())
+                or any(not isinstance(n, str) or n not in spec["limits"] for n in spec["numeric"])):
+            raise ValueError("Invalid route profile")
+    return routes
+
+
+def configured():
+    path = os.getenv("ROUTE_PROFILE")
+    mode = os.getenv("PROFILE_MODE", "monitor")
+    if mode not in ("block", "monitor") or (mode == "block" and not path):
+        raise ValueError("Choose monitor or block and provide ROUTE_PROFILE for enforcement")
+    return (load(path), mode) if path else (None, mode)
+
+
+def deviation(routes, req):
+    try:
+        key, pairs = fields(req)
+    except ValueError:
+        return "FIELD_COUNT"
+    spec = routes.get(key)
+    if spec is None:
+        return "ROUTE"
+    for name, count in Counter(n for n, _ in pairs).items():
+        if name not in spec["limits"]:
+            return "FIELD"
+        if count > spec["limits"][name]:
+            return "MULTIPLICITY"
+    if any(n in spec["numeric"] and not numeric(v) for n, v in pairs):
+        return "TYPE"
+    return None

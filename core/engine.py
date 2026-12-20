@@ -23,7 +23,7 @@ from urllib.parse import unquote_plus
 from typing import Dict, Any, List
 
 from .regex_rules import RULES
-from . import feature_extractor
+from . import feature_extractor, profile
 
 # ── Try to load ML ensemble (graceful fallback if not trained yet) ────
 try:
@@ -100,7 +100,7 @@ def _collect_targets(request: Dict[str, Any]) -> List[str]:
     return targets
 
 
-def analyze(request: Dict[str, Any]) -> Dict[str, Any]:
+def analyze(request: Dict[str, Any], *, route_policy=None) -> Dict[str, Any]:
     """
     Main WAF analysis function.
 
@@ -180,6 +180,8 @@ def analyze(request: Dict[str, Any]) -> Dict[str, Any]:
     ml_review = used_ml and needs_ml_review(matched_rules, ml_score)
     if used_ml and matched_rules:
         risk_score = REGEX_WEIGHT * regex_score + ML_WEIGHT * ml_score
+        if regex_score >= BLOCK_THRESHOLD:
+            risk_score = max(risk_score, regex_score)
         if regex_score >= 1.0:
             risk_score = max(risk_score, 0.85)
         if regex_score >= 0.7 and ml_score >= 0.7:
@@ -187,6 +189,16 @@ def analyze(request: Dict[str, Any]) -> Dict[str, Any]:
     else:
         # Keep the verdict independent of uncorroborated model predictions.
         risk_score = regex_score
+
+    routes, mode = profile.configured() if route_policy is None else route_policy
+    deviation = profile.deviation(routes, request) if routes else None
+    if deviation:
+        enforce = mode == "block"
+        matched_rules.append({"id": "PROFILE_" + deviation, "attack_type": "RouteProfile",
+                              "severity": "HIGH" if enforce else "MEDIUM",
+                              "name": "Route profile mismatch", "description": deviation})
+        risk_score = max(risk_score, 0.7 if enforce else MONITOR_THRESHOLD)
+        ml_review = False
 
     # ── Step 5: Verdict ───────────────────────────────────────────
     if risk_score >= BLOCK_THRESHOLD:

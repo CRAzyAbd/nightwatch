@@ -37,6 +37,8 @@ def create_app() -> Flask:
         datefmt="%H:%M:%S",
     )
 
+    from core.profile import configured
+    configured()
     from storage.db import init_db
     init_db(app)
     from api.operations import configure_operations

@@ -13,11 +13,11 @@ from core import engine
 from core.feature_extractor import extract
 
 
-def measure(examples):
+def measure(examples, *, route_policy=(None, "monitor")):
     durations, counts = [], Counter()
     for req, label in examples:
         start = perf_counter_ns()
-        result = engine.analyze(req)
+        result = engine.analyze(req, route_policy=route_policy)
         durations.append((perf_counter_ns() - start) / 1e6)
         if engine.ML_AVAILABLE and result["scoring_mode"] != "hybrid":
             raise RuntimeError("Prediction failed during evaluation")

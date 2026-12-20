@@ -2,7 +2,30 @@
 
 **Decision** · Keep the staging stack in rules-only mode. The research ensemble did not improve block recall over the revised rules. Its review load was too high. The bundled models also reduced block recall on this sample.
 
-## Classification and cost
+## Application profile
+
+High and critical rule scores now set a floor for ML-assisted decisions. On the earlier test split the bundled models now block 147/1,000 anomalies, up from 101. The rules alone still block 147. Adding the application profile in block mode raises that to 748. Each mode blocked zero of 1,000 normal samples.
+
+Run `python -m benchmark.profile_check data/evaluation` after the setup below. This comparison fits the profile only on the 36,000 normal training rows and freezes it. A further disjoint sample of 5,000 normal and 5,000 anomalous records excludes all three original 1,000-row partitions. Rules alone and rules with the bundled models each blocked 762 anomalies. The rules with a profile blocked 3,721 (74.42%) and forwarded 1,279. All three modes had zero normal blocks. The earlier research candidate is excluded because its training pool included records from the additional sample.
+
+These are generated requests from the same application family. A new route can be a legitimate release. This measures anomaly recall on a known application and says little about a different site. Zero observed false blocks does not guarantee zero in service.
+
+### Configure a profile
+
+Set `ROUTE_PROFILE` to a private read-only JSON file in the WAF process and restart the workers. No profile is active by default. The format for a service with exactly two endpoints looks like this.
+
+```json
+{
+  "GET /": {"limits": {}, "numeric": []},
+  "GET /items": {"limits": {"query.page": 1, "query.category": 3}, "numeric": ["query.page"]}
+}
+```
+
+Start with `PROFILE_MODE=monitor`. Unknown method/path pairs, unknown keys, excess occurrences and non-decimal values for numeric keys produce PROFILE findings. Independent rule blocks remain active. Only use `PROFILE_MODE=block` with an approved complete contract and measured review volume. Revert to monitor and restart to disable profile enforcement. Inputs are limited to 128 fields per query or URL-encoded form. Use the prefix `form.` for form fields. JSON bodies, required fields and dynamic path templates are outside this schema.
+
+To draft a profile offline, call `core.profile.learn(trusted_requests)` with known-good request dictionaries and serialize its return value as JSON. It stores exact paths, names, repetition limits and numeric constraints for fields with at least 50 all-digit observations. Review the file privately because paths can contain identifiers. Production traffic never updates a running policy.
+
+## Historical classification and cost at f2d5c19
 
 Each mode scored the same 1,000 normal and 1,000 anomalous test records. A positive means a **BLOCK** verdict. ALLOW and MONITOR remain negatives, even if a review tag is attached.
 

@@ -25,7 +25,7 @@ DURATION = Histogram("nightwatch_proxy_seconds", "Time through upstream response
 CLASSES = Counter("nightwatch_matches", "Requests per matched category", ("category",), registry=REGISTRY)
 REVIEWS = Counter("nightwatch_ml_reviews", "Uncorroborated model alerts", registry=REGISTRY)
 ERRORS = Counter("nightwatch_failures", "Unavailable dependencies", ("dependency",), registry=REGISTRY)
-KNOWN_CLASSES = frozenset(list_attack_types())
+KNOWN_CLASSES = frozenset(list_attack_types()) | {"RouteProfile"}
 
 # Expose zero-valued time series so increases include the first incident.
 for dependency in ("redis", "database", "prediction"):
