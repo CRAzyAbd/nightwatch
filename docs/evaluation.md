@@ -1,6 +1,6 @@
 # Evaluation record
 
-**Decision** · Keep the staging stack in rules-only mode. The research ensemble did not improve block recall over the revised rules. Its review load was too high. The bundled models also reduced block recall on this sample.
+**Decision** · Keep the staging stack in rules-only mode. The research ensemble did not improve block recall over the revised rules. Its review load was too high. After the rule floor change, the bundled models match the default rules on both samples but add latency.
 
 ## Application profile
 
@@ -65,4 +65,4 @@ python ml/trainer.py
 OMP_NUM_THREADS=2 python -m benchmark.run_benchmark data/evaluation --split test --candidate
 ```
 
-The command prints aggregate JSON after progress messages. The recorded timings came from one local macOS ARM64 run and will vary. Keep the default count and seeds for comparisons. Use the [operations guide](operations.md) for the separate end-to-end proxy measurement.
+The command prints aggregate JSON after progress messages. Use revision `f2d5c19` to reproduce the historical table before the scoring change. The recorded timings came from one local macOS ARM64 run and will vary. Keep the default count and seeds for comparisons. Use the [operations guide](operations.md) for the separate end-to-end proxy measurement.

@@ -80,6 +80,34 @@ docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf
 
 Wait for the one-minute test window to expire before sending normal traffic. The result includes both network hops and database writes. Compare runs on the same host using the same worker count, policy, payload and database size.
 
+### Sustained HTTPS check
+
+Use the built-in echo target with no other traffic, the two default workers and the default 60-second window. Leave the upstream URL unset. Wait a minute after other traffic. The command below temporarily raises the single-source quota on the disposable stack and restores it on shell exit. Use a POSIX shell.
+
+```bash
+(
+  set -e
+  export COMPOSE_FILE=compose.staging.yml
+  trap 'docker compose --env-file .env.staging up -d --wait waf' EXIT
+  RATE_LIMIT_REQUESTS=4000 docker compose --env-file .env.staging up -d --wait waf
+  python -m benchmark.sustained
+)
+```
+
+The preflight checks four known demo responses. The test schedules 50 requests per second for 180 seconds across the home page, search, a data query and a JSON echo with dummy data. Each attempt opens a new HTTPS client with certificate verification. At most six requests can be in flight. Late slots are skipped and counted. There is no configurable destination.
+
+The process exits unsuccessfully on missed slots, unexpected verdicts, incorrect responses, request errors or a mismatch between the day's SQL counter change and the number of completed attempts. It reports per-minute latency percentiles and errors. Latency starts when a worker begins a request. Counters reset at UTC midnight. After the test, wait at least 60 seconds before sending regular traffic so the Redis window clears.
+
+A local Docker Desktop ARM64 run with two workers, rules only and no application profile completed all 9,000 scheduled requests. PostgreSQL recorded exactly 9,000 additional decisions. A subsequent same-server restore matched all three tables.
+
+| Minute | Successful requests | Missed slots | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3,000 | 0 | 7.71 ms | 9.51 ms | 11.54 ms |
+| 2 | 3,000 | 0 | 7.73 ms | 9.62 ms | 11.52 ms |
+| 3 | 3,000 | 0 | 7.85 ms | 9.88 ms | 11.99 ms |
+
+The earlier 739 requests/s figure came from a short HTTP burst on one route before TLS. It cannot be compared directly to this paced HTTPS run. This checks one operating point on a single machine. Select a target based on the intended customer's peak traffic and latency budget, then test long enough to observe saturation, resource growth and recovery.
+
 ## Rehearse a database restore
 
 After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.

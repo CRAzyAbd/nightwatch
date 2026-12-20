@@ -126,7 +126,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ![Grafana during local traffic and rate limit checks](screenshots/12-grafana.png)
 
-**Local capacity test** · Six clients sent 1,000 measured book searches after 20 warmups. All 1,000 succeeded. On this Docker Desktop ARM64 run the stack handled **739 requests/second**, with **7.59 / 10.08 / 14.07 ms** at p50 / p95 / p99. This short, single-route exercise used a temporary higher quota. [Reproduce the measurement](docs/operations.md#measure-throughput-locally).
+**[Sustained HTTPS test](docs/operations.md#sustained-https-check)** · 9,000 requests over three minutes at 50 requests/second across four routes. All 9,000 returned the expected result and were recorded in PostgreSQL. No missed slots or response errors. The p50 / p95 / p99 latencies were **7.75 / 9.73 / 11.60 ms** on this local Docker Desktop ARM64 run. Two workers ran the rules-only policy with a temporary higher quota. This measures one load level. Maximum capacity and long-term stability remain untested.
 
 | Offline test · CSIC | Normal requests blocked | Labeled anomalies blocked | Engine p95 |
 | --- | ---: | ---: | ---: |
