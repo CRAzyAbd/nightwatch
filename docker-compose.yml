@@ -8,7 +8,7 @@ services:
 
   # ── Nginx (public entry point) ──────────────────────────────────
   nginx:
-    image: nginx:1.25-alpine
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     container_name: nightwatch_nginx
     ports:
       - "127.0.0.1:8080:80"

@@ -1,0 +1,17 @@
+groups:
+  - name: nightwatch
+    rules:
+      - alert: NightwatchUnavailable
+        expr: up{job="nightwatch"} == 0
+        for: 1m
+        annotations:
+          summary: "NIGHTWATCH metrics endpoint is unavailable"
+      - alert: NightwatchDependencyFailure
+        expr: sum by (dependency) (increase(nightwatch_failures_total[5m])) > 0
+        annotations:
+          summary: "Check NIGHTWATCH dependencies"
+      - alert: NightwatchProxyErrors
+        expr: sum(rate(nightwatch_requests_total{status_class="5xx"}[5m])) / sum(rate(nightwatch_requests_total[5m])) > 0.01
+        for: 2m
+        annotations:
+          summary: "NIGHTWATCH proxy server errors exceed 1%"

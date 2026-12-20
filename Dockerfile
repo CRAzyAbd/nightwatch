@@ -49,6 +49,7 @@ CMD ["gunicorn", \
      "--bind", "0.0.0.0:8000", \
      "--timeout", "60", \
      "--access-logfile", "-", \
+     "--access-logformat", "%(m)s %(s)s %(D)s", \
      "--error-logfile", "-", \
      "--log-level", "info", \
      "app:create_app()"]

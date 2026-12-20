@@ -1,0 +1,100 @@
+name: nightwatch-staging
+services:
+  edge:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    ports: ["127.0.0.1:18080:80", "127.0.0.1:18081:81"]
+    volumes: ["./nginx/staging.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on:
+      waf: {condition: service_healthy}
+
+  waf:
+    build: .
+    command: ["python", "-m", "scripts.serve"]
+    init: true
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      TARGET_URL: ${TARGET_URL:-http://target:5001}
+      TRUST_PROXY: "1"
+      SPLIT_INGRESS: "1"
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      API_SECRET_KEY: ${API_SECRET_KEY:?Run scripts/setup_staging.py}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN}
+      DATABASE_URL: postgresql+psycopg://nightwatch:${PG_PASSWORD:?Set PG_PASSWORD}@db:5432/nightwatch
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-30}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      RATE_LIMIT_BLOCK_TTL_MINUTES: ${RATE_LIMIT_BLOCK_TTL_MINUTES:-60}
+      ML_ENABLED: "false"
+      ABUSEIPDB_ENABLED: "false"
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+      PYTHONDONTWRITEBYTECODE: 1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
+    depends_on:
+      target: {condition: service_started}
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  target:
+    build: {context: ., dockerfile: Dockerfile.target}
+
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: nightwatch
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?Set PG_PASSWORD}
+    volumes: ["staging_db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nightwatch"]
+      interval: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh", "-ec", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDISCLI_AUTH" --maxmemory 128mb --maxmemory-policy noeviction --save ""']
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    secrets: [metrics_token]
+    depends_on:
+      waf: {condition: service_healthy}
+
+  grafana:
+    image: grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["127.0.0.1:13000:3000"]
+    volumes:
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/var/lib/nightwatch:ro
+    depends_on: [prometheus]
+
+volumes:
+  staging_db:
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
