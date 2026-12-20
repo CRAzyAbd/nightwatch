@@ -13,7 +13,7 @@ def main():
     failures = []
     for suite in sorted((ROOT / "tests").glob("test_*.py")):
         with TemporaryDirectory() as folder:
-            env = dict(os.environ, ROUTE_PROFILE="", PROFILE_MODE="monitor", ADMIN_USERNAME="admin", VIEWER_PASSWORD=secrets.token_hex(16), REDIS_URL="", METRICS_TOKEN="", ADMIN_PASSWORD=secrets.token_hex(16),
+            env = dict(os.environ, REQUIRE_MFA='0', ROUTE_PROFILE="", PROFILE_MODE="monitor", ADMIN_USERNAME="admin", VIEWER_PASSWORD=secrets.token_hex(16), REDIS_URL="", METRICS_TOKEN="", ADMIN_PASSWORD=secrets.token_hex(16),
                        API_SECRET_KEY=secrets.token_hex(32), JWT_SECRET_KEY=secrets.token_hex(32),
                        DATABASE_URL=f"sqlite:///{Path(folder) / 'test.db'}",
                        ABUSEIPDB_ENABLED="false", TRUST_PROXY="0", JWT_EXPIRY_HOURS="1",

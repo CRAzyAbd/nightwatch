@@ -20,6 +20,10 @@ Usage (protect a route):
 import os
 import jwt
 import bcrypt
+import re
+import pyotp
+from pyotp.exceptions import OTPVerificationError
+from storage.db import accept_step
 import datetime
 from functools import wraps
 from flask import Blueprint, request, jsonify, g
@@ -54,6 +58,34 @@ if viewer_password:
 #  TOKEN HELPERS
 # ─────────────────────────────────────────────────────────────────────
 
+def mfa_settings():
+    flag = os.getenv("REQUIRE_MFA", "0")
+    if flag not in ("0", "1"):
+        raise RuntimeError("REQUIRE_MFA must be 0 or 1")
+    if flag == "0":
+        return {}
+    seeds = {role: os.getenv(role.upper() + "_TOTP_SECRET", "") for role, _ in _ACCOUNTS.values()}
+    if (any(not re.fullmatch("[A-Z2-7]{32}", seed) for seed in seeds.values())
+            or len(set(seeds.values())) != len(seeds)):
+        raise RuntimeError("Set unique 32-character Base32 authenticator seeds")
+    return seeds
+
+
+_MFA = mfa_settings()
+
+
+def valid_code(role, code):
+    if not _MFA:
+        return True
+    if not isinstance(code, str) or not re.fullmatch("[0-9]{6}", code):
+        return False
+    try:
+        step = pyotp.TOTP(_MFA[role]).verify_and_get_timecode(code, valid_window=1)
+    except OTPVerificationError:
+        return False
+    return accept_step(role, step)
+
+
 def _generate_token(username: str) -> str:
     """Generate a signed JWT token valid for JWT_EXPIRY hours."""
     import uuid
@@ -62,6 +94,7 @@ def _generate_token(username: str) -> str:
         "iat":  datetime.datetime.now(datetime.timezone.utc),
         "exp":  datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=JWT_EXPIRY),
         "role": _ACCOUNTS[username][0],
+        "mfa": bool(_MFA),
         "jti":  str(uuid.uuid4()),
     }
     token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
@@ -76,6 +109,8 @@ def _verify_token(token: str) -> dict:
     """
     payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM],
                          options={"require": ["exp", "sub", "iat", "jti", "role"]})
+    if _MFA and payload.get("mfa") is not True:
+        raise jwt.InvalidTokenError("Sign in with MFA")
     account = _ACCOUNTS.get(payload["sub"])
     if not account or payload["role"] != account[0] or not sessions.active(payload["jti"]):
         raise jwt.InvalidTokenError("Invalid operator")
@@ -149,6 +184,8 @@ def login():
     if not bcrypt.checkpw(password.encode(), hashed) or username not in _ACCOUNTS:
         return jsonify({"error": "Invalid credentials"}), 401
 
+    if not valid_code(role, data.get("otp")):
+        return jsonify({"error": "Invalid credentials or authenticator code"}), 401
     token = _generate_token(username)
 
     return jsonify({

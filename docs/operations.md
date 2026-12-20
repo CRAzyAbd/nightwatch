@@ -9,6 +9,7 @@ Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtu
 ```bash
 python scripts/setup_staging.py
 python scripts/setup_tls.py
+python scripts/setup_mfa.py
 docker compose --env-file .env.staging -f compose.staging.yml config --quiet
 docker compose --env-file .env.staging -f compose.staging.yml up --build -d --wait
 docker compose --env-file .env.staging -f compose.staging.yml ps
@@ -37,6 +38,10 @@ Browsers will report an untrusted issuer by default. Use an isolated browser pro
 Nginx replaces the client IP and listener headers. Only the operator listener serves management routes. The traffic listener does not serve the dashboard. NIGHTWATCH reserves its own route names, so check for upstream path conflicts before deployment. The WAF container trusts the internal network and must never publish port 8000. The loopback ports are separate web origins. Restrict access to the host.
 
 ## Operator access
+
+Staging requires a password and a six-digit time-based authenticator code. Run `python scripts/setup_mfa.py` once on an existing setup before recreating the stack. In a trusted local environment, import only the matching Base32 value from the private `.env.mfa` into each account's authenticator (30 seconds, six digits, SHA-1). Keep seeds and passwords separate. Do not share either file. The generated staging files and smoke client are for an isolated exercise on a trusted machine.
+
+The server accepts a clock difference of one interval. SQL persists the last accepted time step per role. Wait for a fresh code between logins, smoke tests and benchmarks. To recover a lost factor, rotate its seed and the JWT key, recreate all workers and enroll the replacement privately. After restoring older database state, rotate credentials before resuming operations. The SQLite lab keeps password-only sign-in unless `REQUIRE_MFA=1` and the matching secrets are set.
 
 New staging files include a read-only `viewer`. For existing installations, set a unique 12–72 byte `VIEWER_PASSWORD` and recreate the WAF. Omitting it disables that account. Grafana uses separate credentials.
 
@@ -110,7 +115,7 @@ The earlier 739 requests/s figure came from a short HTTP burst on one route befo
 
 ## Rehearse a database restore
 
-After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
+After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals, MFA counters and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
 
 ```bash
 docker compose --env-file .env.staging -f compose.staging.yml exec -T db sh < scripts/check_restore.sh

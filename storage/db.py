@@ -28,6 +28,21 @@ db = SQLAlchemy()
 #  MODELS (database tables)
 # ─────────────────────────────────────────────────────────────────────
 
+class OtpCounter(db.Model):
+    __tablename__ = "otp_counters"
+    id = db.Column(db.String(16), primary_key=True)
+    step = db.Column(db.BigInteger, nullable=False)
+
+
+def accept_step(role, step):
+    statement = _insert(OtpCounter).values(id=role, step=step).on_conflict_do_update(
+        index_elements=["id"], set_={"step": step}, where=OtpCounter.step < step,
+    ).returning(OtpCounter.id)
+    accepted = db.session.execute(statement).scalar_one_or_none() is not None
+    db.session.commit()
+    return accepted
+
+
 class RequestLog(db.Model):
     """
     One row per HTTP request analyzed by NIGHTWATCH.

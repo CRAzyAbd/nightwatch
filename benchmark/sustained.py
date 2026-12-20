@@ -4,11 +4,10 @@ from datetime import datetime, timezone
 import json
 from time import perf_counter, sleep
 
-from dotenv import dotenv_values
 import numpy as np
 import requests
 
-from scripts.check_staging import ROOT, TRAFFIC, OPERATOR, call
+from scripts.check_staging import credentials, TRAFFIC, OPERATOR, call
 
 SECONDS, RATE, WORKERS = 180, 50, 6
 CASES = (
@@ -62,9 +61,8 @@ def run():
 
 
 def main():
-    env = dotenv_values(ROOT / ".env.staging")
     login = call(OPERATOR + "/auth/login", "POST",
-                 json={"username": "admin", "password": env["ADMIN_PASSWORD"]})
+                 json=credentials())
     login.raise_for_status()
     auth = {"Authorization": "Bearer " + login.json()["token"]}
 

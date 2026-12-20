@@ -1,0 +1,20 @@
+"""Generate independent authenticator seeds for a private staging exercise."""
+import os
+from pathlib import Path
+import pyotp
+
+
+def main():
+    path = Path(__file__).resolve().parents[1] / ".env.mfa"
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        raise SystemExit(".env.mfa already exists. Keep existing enrollments.") from None
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        for role in ("ADMIN", "VIEWER"):
+            f.write(f"{role}_TOTP_SECRET={pyotp.random_base32()}\n")
+    print("Created .env.mfa. Enroll each account privately in its authenticator.")
+
+
+if __name__ == "__main__":
+    main()

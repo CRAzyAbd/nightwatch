@@ -4,6 +4,7 @@ from pathlib import Path
 from time import monotonic, sleep
 
 import requests
+import pyotp
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +20,13 @@ def call(url, method="GET", **options):
         return client.request(method, url, allow_redirects=False, timeout=5, **options)
 
 
+def credentials(role="admin"):
+    key = role.upper()
+    password = dotenv_values(ROOT / ".env.staging")[key + "_PASSWORD"]
+    secret = dotenv_values(ROOT / ".env.mfa")[key + "_TOTP_SECRET"]
+    return {"username": role, "password": password, "otp": pyotp.TOTP(secret).now()}
+
+
 def main():
     env = dotenv_values(ROOT / ".env.staging")
     assert call(TRAFFIC + "/readyz").json()["status"] == "ready"
@@ -27,8 +35,11 @@ def main():
     assert call(OPERATOR + "/api/dashboard/data").status_code == 401
     assert call(OPERATOR + "/search").status_code == 404
     assert call(OPERATOR + "/metrics").status_code == 404
-    session = call(OPERATOR + "/auth/login", "POST",
-                   json={"username": "admin", "password": env["ADMIN_PASSWORD"]})
+    admin = credentials()
+    assert call(OPERATOR + "/auth/login", "POST", json=dict(admin, otp="")).status_code == 401
+    session = call(OPERATOR + "/auth/login", "POST", json=admin)
+    assert session.status_code == 200
+    assert call(OPERATOR + "/auth/login", "POST", json=admin).status_code == 401
     auth = {"Authorization": "Bearer " + session.json()["token"]}
 
     def dashboard():
@@ -36,7 +47,7 @@ def main():
 
     if env.get("VIEWER_PASSWORD"):
         viewer = call(OPERATOR + "/auth/login", "POST",
-                      json={"username": "viewer", "password": env["VIEWER_PASSWORD"]})
+                      json=credentials("viewer"))
         token = {"Authorization": "Bearer " + viewer.json()["token"]}
         assert call(OPERATOR + "/api/dashboard/data", headers=token).status_code == 200
         assert call(OPERATOR + "/api/blocklist/add", "POST", headers=token).status_code == 403
@@ -64,12 +75,12 @@ def main():
     print("Ingress isolation, shared limit, block removal and all 40 log entries verified.")
 
     deadline = monotonic() + 75
-    credentials = ("admin", env["GRAFANA_PASSWORD"])
+    grafana_auth = ("admin", env["GRAFANA_PASSWORD"])
     while monotonic() < deadline:
         try:
-            panels = call(GRAFANA + "/api/dashboards/uid/nightwatch", auth=credentials)
+            panels = call(GRAFANA + "/api/dashboards/uid/nightwatch", auth=grafana_auth)
             metric = call(GRAFANA + "/api/datasources/proxy/uid/nw-prom/api/v1/query",
-                          auth=credentials, params={"query": "sum(nightwatch_requests_total)"})
+                          auth=grafana_auth, params={"query": "sum(nightwatch_requests_total)"})
             if (panels.ok and len(panels.json()["dashboard"]["panels"]) == 6 and metric.ok
                     and any(float(row["value"][1]) >= 40 for row in metric.json()["data"]["result"])):
                 print("Grafana loaded six panels. Prometheus collected at least 40 requests.")

@@ -142,7 +142,7 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 ## Operator API
 
-`GET /api/health` checks process health and `GET /readyz` checks dependencies. Sign in with `POST /auth/login` using JSON fields `username` and `password`. Send `Authorization: Bearer <token>` on all other management API requests. The [viewer role](docs/operations.md#operator-access) can inspect dashboards and logs. Admin access is required for analysis, reputation queries and policy changes. Refresh rotates the token and logout revokes it server-side.
+`GET /api/health` checks process health and `GET /readyz` checks dependencies. Sign in with `POST /auth/login` using JSON fields `username` and `password`. Staging also requires `otp`, a six-digit string from the [enrolled authenticator](docs/operations.md#operator-access). Send `Authorization: Bearer <token>` on all other management API requests. The [viewer role](docs/operations.md#operator-access) can inspect dashboards and logs. Admin access is required for analysis, reputation queries and policy changes. Refresh rotates the token and logout revokes it server-side.
 
 | Task | Endpoints |
 | --- | --- |

@@ -18,7 +18,9 @@ services:
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
+    env_file: .env.mfa
     environment:
+      REQUIRE_MFA: "1"
       TARGET_URL: ${TARGET_URL:-http://target:5001}
       TRUST_PROXY: "1"
       SPLIT_INGRESS: "1"

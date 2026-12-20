@@ -5,8 +5,7 @@ from time import perf_counter
 
 import numpy as np
 
-from scripts.check_staging import TRAFFIC, OPERATOR, ROOT, call
-from dotenv import dotenv_values
+from scripts.check_staging import TRAFFIC, OPERATOR, credentials, call
 
 
 def search(_):
@@ -20,9 +19,8 @@ def search(_):
 
 
 def main():
-    env = dotenv_values(ROOT / ".env.staging")
     session = call(OPERATOR + "/auth/login", "POST",
-                   json={"username": "admin", "password": env["ADMIN_PASSWORD"]})
+                   json=credentials())
     auth = {"Authorization": "Bearer " + session.json()["token"]}
     config = call(OPERATOR + "/api/threat/ratelimit", headers=auth).json()
     if config["max_requests"] < 1100:
