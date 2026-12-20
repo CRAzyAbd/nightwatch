@@ -55,6 +55,16 @@ docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf
 
 Wait for the one-minute test window to expire before sending normal traffic. The result includes both network hops and database writes. Compare runs on the same host using the same worker count, policy, payload and database size.
 
+## Rehearse a database restore
+
+After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
+
+```bash
+docker compose --env-file .env.staging -f compose.staging.yml exec -T db sh < scripts/check_restore.sh
+```
+
+GitHub Actions runs this drill on synthetic data. A production recovery plan still needs independent backup storage, retention, a restore on a clean host and measured recovery targets. Redis quota windows are outside the PostgreSQL archive.
+
 ## Stop or roll back
 
 ```bash

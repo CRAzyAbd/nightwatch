@@ -157,7 +157,7 @@ ML_ENABLED=false EXPECT_ML=0 python scripts/check.py
 EXPECT_ML=1 python scripts/check.py
 ```
 
-The [test runner](scripts/check.py) uses temporary databases and credentials, with external reputation checks disabled. [GitHub Actions](.github/workflows/checks.yml) runs both modes on pushes and pull requests.
+The [test runner](scripts/check.py) uses temporary databases and credentials, with external reputation checks disabled. [GitHub Actions](.github/workflows/checks.yml) runs both modes on pushes and pull requests. A separate job checks the two-worker stack and [restores a PostgreSQL backup](docs/operations.md#rehearse-a-database-restore) into a temporary database for comparison.
 
 **Lab limits** · The single-worker lab uses SQLite and process-local rate windows. The [staging profile](compose.staging.yml) shares windows through Redis. Both profiles use SQL for active blocks and UTC-day totals. The dashboard loads charts from cdnjs and fonts from Google Fonts.
 

@@ -40,6 +40,8 @@ jobs:
       - run: docker compose --env-file .env.staging config --quiet
       - run: docker compose --env-file .env.staging up -d --build --wait --wait-timeout 120
       - run: python scripts/check_staging.py
+      - name: Restore PostgreSQL into a temporary database and compare records
+        run: docker compose --env-file .env.staging exec -T db sh < scripts/check_restore.sh
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: docker compose --env-file .env.staging down
