@@ -3,6 +3,8 @@
 **/*.pem
 **/*.key
 **/*.log
+**/*.jsonl
+**/*.zip
 .git
 .tls*
 **/*.crt

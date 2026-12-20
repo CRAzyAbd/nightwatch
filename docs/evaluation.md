@@ -2,6 +2,29 @@
 
 **Decision** · Keep the staging stack in rules-only mode. The research ensemble did not improve block recall over the revised rules. Its review load was too high. After the rule floor change, the bundled models match the default rules on both samples but add latency.
 
+## Production trace and pilot decision
+
+**Hold enforcement.** On the [Lucz production archive](https://doi.org/10.5281/zenodo.17178461) (Géza Lucz, CC BY 4.0), the default rules blocked 20 and allowed 47,541 of 47,561 transactions with an explicit ModSecurity intervention. This is 0.042% block agreement. All 30 files were processed offline. Selection used the intervention marker in audit section H from 142,705 total transactions. Every selected request line parsed. The detector saw only the method, request target, available section C body, Accept, Content-Type and User-Agent. Responses, rule findings, IP history and labels were excluded. No profile or ML model was fitted or used.
+
+The [publication](https://www.mdpi.com/2306-5729/10/11/186) describes path tokenization and value masking. Only 42 selected requests had a retained nonempty body. The other firewall's interventions can include policy decisions outside these rules. There is no independently reviewed benign control group here. Agreement cannot measure precision, false blocks or attack recall. Avoid tuning to redacted tokens. The synthetic application profile result below cannot be projected onto this site.
+
+Download the original `owasp.zip` separately and keep it outside the repository. The evaluator verifies the SHA-256 digest and reads the archive in memory without extraction or network replay.
+
+```bash
+ML_ENABLED=false python -m benchmark.field_validation --archive ../owasp.zip
+```
+
+### Private holdout
+
+For a real pilot, freeze the policy and reserve a subsequent time interval from the intended app. Have reviewers label both allowed and denied traffic independently of NIGHTWATCH. Retain the natural class balance for precision, document sampling and redaction effects, and agree on acceptable false blocks and missed cases in advance. Never submit production secrets, personal identifiers or raw logs to GitHub.
+
+Prepare an authorized, minimized UTF-8 JSON Lines file outside the repository with `label` (benign or malicious), `url` (relative path and optional query), and optional `method`, `body`, `headers`. Only the three header names above are accepted. The operator must remove sensitive values before evaluation. A monitor verdict counts as forwarded. Run once without and once with the previously frozen application profile. The latter simulates block mode offline.
+
+```bash
+ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.jsonl
+ML_ENABLED=false python -m benchmark.field_validation --labelled ../holdout.jsonl --profile ../approved.json
+```
+
 ## Application profile
 
 High and critical rule scores now set a floor for ML-assisted decisions. On the earlier test split the bundled models now block 147/1,000 anomalies, up from 101. The rules alone still block 147. Adding the application profile in block mode raises that to 748. Each mode blocked zero of 1,000 normal samples.

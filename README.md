@@ -128,6 +128,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Sustained HTTPS test](docs/operations.md#sustained-https-check)** · 9,000 requests over three minutes at 50 requests/second across four routes. All 9,000 returned the expected result and were recorded in PostgreSQL. No missed slots or response errors. The p50 / p95 / p99 latencies were **7.75 / 9.73 / 11.60 ms** on this local Docker Desktop ARM64 run. Two workers ran the rules-only policy with a temporary higher quota. This measures one load level. Maximum capacity and long-term stability remain untested.
 
+**[Real traffic check](docs/evaluation.md#production-trace-and-pilot-decision)** · On an anonymized production archive, default rules agreed with 20 of 47,561 recorded ModSecurity interventions. Masked paths and incomplete request data limit interpretation. Hold live enforcement until independently reviewed traffic from the intended application passes its release criteria.
+
 | Offline test · CSIC | Normal requests blocked | Labeled anomalies blocked | Engine p95 |
 | --- | ---: | ---: | ---: |
 | Rules only | 0 / 5,000 | 762 / 5,000 (15.24%) | 0.251 ms |

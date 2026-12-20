@@ -29,6 +29,8 @@ instance/
 *.pkl
 *.joblib
 *.model
+*.jsonl
+owasp.zip
 data/
 logs/
 
