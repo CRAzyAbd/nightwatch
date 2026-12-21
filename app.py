@@ -37,6 +37,8 @@ def create_app() -> Flask:
         datefmt="%H:%M:%S",
     )
 
+    from core.deployment import origin
+    app.config["TARGET_URL"] = origin(os.getenv("TARGET_URL", "http://127.0.0.1:5001"))
     mode = os.getenv("WAF_MODE", "enforce")
     if mode not in ("enforce", "shadow"):
         raise RuntimeError("WAF_MODE must be enforce or shadow")

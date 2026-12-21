@@ -20,13 +20,11 @@ How it works:
 This is a transparent WAF — the client doesn't need to change anything.
 """
 
-import os
 import time
 import json
 import logging
 import requests as req_lib
 from flask import Blueprint, current_app, request, Response, jsonify
-from dotenv import load_dotenv
 
 from core.engine import analyze
 from core.threat_intel import check_ip, block_ip
@@ -34,10 +32,8 @@ from api.policies import active
 from api.operations import observe_decision
 from storage.db import log_request
 
-load_dotenv()
 
 # ── Config ────────────────────────────────────────────────────────────
-TARGET_URL   = os.getenv("TARGET_URL", "http://127.0.0.1:5001")
 PROXY_TIMEOUT = 10   # seconds to wait for backend response
 
 # ── Logger ────────────────────────────────────────────────────────────
@@ -104,7 +100,8 @@ def _forward_request(ip: str, verdict: str) -> Response:
     Strips hop-by-hop headers, adds X-Forwarded-For.
     """
     # Build forwarded URL
-    target_url = TARGET_URL.rstrip("/") + request.full_path.rstrip("?")
+    upstream = current_app.config["TARGET_URL"]
+    target_url = upstream + request.full_path.rstrip("?")
 
     # Build headers to forward
     forward_headers = {
@@ -113,7 +110,7 @@ def _forward_request(ip: str, verdict: str) -> Response:
     }
     forward_headers["X-Forwarded-For"]   = ip
     forward_headers["X-Nightwatch-Verdict"] = verdict
-    forward_headers["Host"] = TARGET_URL.split("//")[-1]
+    forward_headers["Host"] = upstream.split("//", 1)[1]
 
     try:
         backend_resp = req_lib.request(

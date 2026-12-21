@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from api.audit import record
 from core import profile
+from core.deployment import valid_name
 from storage.db import db
 
 
@@ -27,7 +28,7 @@ class Revision(db.Model):
 
 def configure(app):
     name = os.getenv("POLICY_APP", "")
-    if name and (not re.fullmatch(r"[a-z][a-z0-9-]{0,47}", name) or os.getenv("ROUTE_PROFILE")):
+    if name and (not valid_name(name) or os.getenv("ROUTE_PROFILE")):
         raise RuntimeError("Use one lowercase application slug without a file profile")
     app.config["POLICY_APP"] = name
     app.config["POLICY_ALLOW_BLOCKS"] = os.getenv("POLICY_ALLOW_BLOCKS") == "1"

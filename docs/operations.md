@@ -12,6 +12,21 @@ Use macOS or Linux with Python 3.12, Docker Compose v2 with environment-backed s
 
 Use `python3 scripts/pilot.py up` for a detached start with a single renewal check, or `python3 scripts/pilot.py status` to inspect the project. The launcher reuses existing files. Never regenerate missing credentials against an existing database without a recovery plan. The automated smoke and load scripts additionally require the Python dependencies from the README. The demo and generated sign-in factors are for one trusted local machine only.
 
+## Onboard a backend
+
+Use a fresh staging directory and project with the credentials, factors and TLS files prepared below. Keep loopback ports free. Set up only an isolated backend that can safely receive every request. The helper writes an ignored, owner-only file once and makes no network calls. Example for a disposable copy of a blog reachable from the containers, using your own origin in place of the example domain.
+
+```bash
+python -m scripts.onboard editorial-blog https://blog-staging.example.org
+docker compose --env-file .env.staging --env-file .env.app-editorial-blog -f compose.staging.yml config --quiet
+docker compose --env-file .env.staging --env-file .env.app-editorial-blog -f compose.staging.yml up --build --wait -d
+```
+
+- Use an HTTP(S) origin without credentials, path, query or fragment. The proxy validates this at startup. Migrate any path prefixes to upstream routing. For the bundled demo use `python -m scripts.onboard demo http://target:5001 --private-http` and substitute the generated filename. The normal pilot launcher always selects the demo.
+- Clear shell overrides of `TARGET_URL`, `POLICY_APP`, `WAF_MODE` and `POLICY_ALLOW_BLOCKS` first. Reuse both env files and the same Compose project for later commands. Replace `up --build --wait -d` with `down` to stop. The demo container remains a Compose dependency.
+- Confirm the application name in **Policies** and the shadow warning. Check a harmless read against the expected target. Readiness checks internal services only. Verify the certificate chain, redirects, login cookies, URL generation and any reserved management paths before expanding traffic. Run the smoke/load scripts only with the bundled target.
+- Keep the upstream inaccessible to public clients. This setup still binds a single local host. It does not issue a public certificate or configure DNS.
+
 ## Application policies
 
 Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment. Use lowercase letters, digits and hyphens, starting with a letter, up to 48 characters. Use the same value and shared database across its replicas. One deployment has one upstream. A request header cannot select an application. Leave `ROUTE_PROFILE` unset. Existing file profiles continue to work with management disabled.
