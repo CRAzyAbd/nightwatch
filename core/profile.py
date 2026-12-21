@@ -4,6 +4,7 @@ from core import contracts
 from functools import lru_cache
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import parse_qsl
 
@@ -76,7 +77,10 @@ def parse(raw):
     if not isinstance(routes, dict) or not routes:
         raise ValueError("Expected a non-empty route map")
     for key, spec in routes.items():
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag"}
+                or ("review_bare_flag" in spec and (spec["review_bare_flag"] is not True
+                    or not key.startswith("GET /") or key.endswith("/") or "json" in spec
+                    or "required_form" in spec))
                 or ("json" in spec and not contracts.valid(spec["json"]))
                 or (key.startswith("@") and (key.count(contracts.SLOT) != 1
                     or contracts.SLOT not in key.split("/")))
@@ -97,7 +101,7 @@ MODES = ("monitor", "known_routes", "block")
 
 def enforces(mode, reason):
     """Incomplete inventories may still enforce constraints on listed routes."""
-    return mode == "block" or (mode == "known_routes" and reason != "ROUTE")
+    return mode == "block" or (mode == "known_routes" and reason not in ("ROUTE", "BARE_FLAG"))
 
 
 def configured():
@@ -120,6 +124,10 @@ def deviation(routes, req):
         return "ROUTE"
     for name, count in Counter(n for n, _ in pairs).items():
         if name not in spec["limits"]:
+            # Only an unencoded, single flag on an explicitly reviewed resource.
+            if (spec.get("review_bare_flag") and not req.get("body")
+                    and re.fullmatch(r"[A-Za-z0-9_-]{1,32}", req["url"].partition("?")[2])):
+                return "BARE_FLAG"
             return "FIELD"
         if count > spec["limits"][name]:
             return "MULTIPLICITY"

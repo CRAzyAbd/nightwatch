@@ -33,6 +33,30 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile.configured()
 
+    def test_reviewed_resource_flags(self):
+        spec = {"limits": {"query.page": 1}, "numeric": ["query.page"], "review_bare_flag": True}
+        routes = profile.parse(json.dumps({"GET /catalog": spec}))
+        policy = routes, "known_routes"
+        req = {"url": "/catalog?preview"}
+        with patch.object(engine, "ML_AVAILABLE", False):
+            result = engine.analyze(req, route_policy=policy)
+            self.assertEqual(result["verdict"], "MONITOR")
+            self.assertEqual(result["matched_rules"][-1]["id"], "PROFILE_BARE_FLAG")
+            self.assertTrue(engine.analyze(req, route_policy=(routes, "block"))["blocked"])
+            for query in ("preview=", "preview=true", "preview&page=3", "%70review",
+                          "preview&preview", "page", "x"*33, "page=wrong"):
+                self.assertTrue(engine.analyze({"url": "/catalog?" + query}, route_policy=policy)["blocked"])
+            self.assertTrue(engine.analyze(dict(req, body="data"), route_policy=policy)["blocked"])
+            rule = Mock(id="fixture", attack_type="test", severity="HIGH", description="test")
+            with patch.object(engine, "RULES", [rule]):
+                self.assertTrue(engine.analyze(req, route_policy=policy)["blocked"])
+        for route in ("POST /catalog", "GET /", "@GET /catalog/{id}"):
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps({route: spec}))
+        for bad in (False, "true", 1):
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps({"GET /catalog": dict(spec, review_bare_flag=bad)}))
+
     def test_shapes(self):
         for url, reason in [("/items?page=11", None), ("/items?page=next", "TYPE"),
                             ("/items?page=1&page=2", "MULTIPLICITY"), ("/other", "ROUTE"),

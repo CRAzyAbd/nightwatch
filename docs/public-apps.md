@@ -83,6 +83,19 @@ ML_ENABLED=false python -m benchmark.attribution --labelled ../holdout.jsonl --p
 
 The private command uses the [minimized record format](evaluation.md#private-holdout) and streams counts without storing request contents. It omits cross-label conflict analysis. Omit the profile for rules only. Never commit private input files.
 
+### Reviewing single query flags
+
+On a reviewed read-only resource, a single query flag such as `?preview` can be legitimate. Add `"review_bare_flag": true` only to an exact GET profile on which **any** such flag is acceptable for review. Never enable it on routes where bare keys trigger actions. Drafts and existing policies leave it off.
+
+In partial mode the engine reports `PROFILE_BARE_FLAG` and monitors an unrecognized single flag consisting of 1–32 ASCII letters, digits, underscores or hyphens. Requests with values, encodings, extra keys or bodies retain the normal field checks. Numeric constraints on known fields, independent rules and strict block mode still enforce.
+
+| Retrospective replay | False blocks before → after | Precision before → after | Recall unchanged |
+| --- | ---: | ---: | ---: |
+| July 18 | 35,361 → 35,181 | 83.3203% → 83.3911% | 67.4349% |
+| July 19 | 1,091 → 1,085 | 94.3792% → 94.4084% | 54.3639% |
+
+[Paired results](flag-replay.json) compare the required-form baseline with a hypothetical policy on non-directory GET resources excluding common script extensions. Both days informed this design. The experiment moved 186 benign blocks to monitoring, involving 143 and 6 distinct inputs respectively. It added no false blocks and lost no positive blocks. The remaining false-block rates of 35.11% and 5.09% exceed budget. Resource names alone cannot establish safety. No routes were published. Repeat with `ML_ENABLED=false python -m benchmark.flag_replay ../nw-eval --split test` and substitute `development` for July 18.
+
 ### Repeated requests and conflicting labels
 
 The main results include every scoreable record. A second analysis counts each distinct input once, excluding inputs previously seen during fitting and those assigned both labels in the mixed holdout. There were 520 conflicting inputs on WordPress, one on crAPI and zero on VAmPI. Different labels can reflect original context absent from the four input fields.
