@@ -62,6 +62,27 @@ ML_ENABLED=false python -m benchmark.form_replay ../nw-eval --split development
 ML_ENABLED=false python -m benchmark.form_replay ../nw-eval --split test
 ```
 
+### Which rules blocked legitimate traffic?
+
+The [rule report](rule-attribution.json) groups each blocked request by its full set of independently blocking findings. A three-rule match counts once. Advisory findings such as an unfamiliar route in partial mode do not get credit for the block. The reference is the July 17 structured profile with required form fields in `known_routes` mode.
+
+| July 19 blocking group | Labelled benign | Labelled positive |
+| --- | ---: | ---: |
+| Template expression alone | 584 | 454 |
+| Sensitive path alone | 264 | 171 |
+| SQL comment alone | 109 | 2,051 |
+| SQL comment and timing | 42 | 469 |
+| Unrecognized field alone | 15 | 83 |
+
+The five rows cover 1,014 of 1,091 benign blocks. Of all benign blocks, 135 occurrences share the same visible request with a positive record, including 134 in the first row. Keep these in the comparison. On July 18 the largest group instead joined command and sensitive path findings, with 17,888 benign and 1,734 positive records. Blanket exceptions would lose detections. These counts describe published labels, not proof of the intent behind an individual request.
+
+```bash
+ML_ENABLED=false python -m benchmark.attribution --wordpress ../nw-eval
+ML_ENABLED=false python -m benchmark.attribution --labelled ../holdout.jsonl --profile ../current.json
+```
+
+The private command uses the [minimized record format](evaluation.md#private-holdout) and streams counts without storing request contents. It omits cross-label conflict analysis. Omit the profile for rules only. Never commit private input files.
+
 ### Repeated requests and conflicting labels
 
 The main results include every scoreable record. A second analysis counts each distinct input once, excluding inputs previously seen during fitting and those assigned both labels in the mixed holdout. There were 520 conflicting inputs on WordPress, one on crAPI and zero on VAmPI. Different labels can reflect original context absent from the four input fields.

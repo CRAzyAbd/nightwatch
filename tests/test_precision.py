@@ -1,8 +1,22 @@
 import unittest
 from benchmark.precision import Paired
+from benchmark.attribution import Attribution
 
 
 class PrecisionTests(unittest.TestCase):
+    def test_exclusive_attribution(self):
+        report = Attribution()
+        rules = [dict(id=k, severity=s) for k, s in
+                 (("a", "HIGH"), ("b", "CRITICAL"), ("c", "MEDIUM"))]
+        report.add(dict(verdict="BLOCK", matched_rules=rules), "benign", 4, True)
+        report.add(dict(verdict="BLOCK", matched_rules=rules[::-1]), "malicious")
+        report.add(dict(verdict="MONITOR", matched_rules=[]), "benign")
+        result = report.report()
+        self.assertEqual(result["totals"]["benign"], 5)
+        self.assertEqual(result["totals"]["benign_blocks"], 4)
+        self.assertEqual(result["groups"], [dict(rules=["a", "b"], benign=4,
+                                                 benign_conflicting=4, malicious=1)])
+
     def test_equal_recall_with_fewer_errors(self):
         p = Paired()
         p.add("malicious", "BLOCK", "BLOCK", 100)

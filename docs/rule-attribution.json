@@ -1,0 +1,907 @@
+{
+  "development": {
+    "groups": [
+      {
+        "benign": 17888,
+        "malicious": 1734,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "benign": 6707,
+        "malicious": 5248,
+        "rules": [
+          "NW-SQL-004"
+        ]
+      },
+      {
+        "benign": 2317,
+        "malicious": 107,
+        "rules": [
+          "NW-CMD-001"
+        ]
+      },
+      {
+        "benign": 2265,
+        "malicious": 2157,
+        "rules": [
+          "NW-SHELL-001"
+        ]
+      },
+      {
+        "benign": 2236,
+        "malicious": 211,
+        "rules": [
+          "NW-CMD-001",
+          "NW-CMD-003",
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "benign": 2236,
+        "malicious": 230,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "benign": 483,
+        "benign_conflicting": 290,
+        "malicious": 3033,
+        "malicious_conflicting": 72,
+        "rules": [
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 435,
+        "malicious": 1731,
+        "rules": [
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "benign": 273,
+        "malicious": 13887,
+        "rules": [
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "benign": 220,
+        "malicious": 24750,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-004"
+        ]
+      },
+      {
+        "benign": 144,
+        "malicious": 519,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 54,
+        "malicious": 196,
+        "rules": [
+          "NW-SQL-004",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 20,
+        "malicious": 54,
+        "rules": [
+          "NW-CMD-001",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 18,
+        "malicious": 66,
+        "rules": [
+          "NW-CMD-001",
+          "NW-CMD-003",
+          "NW-PATH-002",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 18,
+        "malicious": 73,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 16,
+        "malicious": 1648,
+        "rules": [
+          "NW-CMD-003"
+        ]
+      },
+      {
+        "benign": 12,
+        "malicious": 17,
+        "rules": [
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "benign": 7,
+        "malicious": 17999,
+        "rules": [
+          "NW-SQL-002"
+        ]
+      },
+      {
+        "benign": 7,
+        "malicious": 19035,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "benign": 5,
+        "malicious": 125,
+        "rules": [
+          "NW-SHELL-001",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-CMD-001",
+          "NW-CMD-003",
+          "NW-PATH-002",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 7,
+        "rules": [
+          "NW-CMD-001",
+          "NW-CMD-003",
+          "NW-PATH-002",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 28,
+        "rules": [
+          "NW-CMD-001",
+          "NW-CMD-003",
+          "NW-PATH-002",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 66,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 4,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 266,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 30,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-CMD-001",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 6,
+        "rules": [
+          "NW-CMD-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 5,
+        "rules": [
+          "NW-CMD-003",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-CMD-003",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 3,
+        "rules": [
+          "NW-CMD-003",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 61,
+        "rules": [
+          "NW-CMD-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-CMD-003",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 33,
+        "rules": [
+          "NW-CMD-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 3,
+        "rules": [
+          "NW-L4S-002",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-L4S-002",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-L4S-002",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 42,
+        "rules": [
+          "NW-PATH-001"
+        ]
+      },
+      {
+        "malicious": 12,
+        "rules": [
+          "NW-PATH-001",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 2454,
+        "rules": [
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "malicious": 5,
+        "rules": [
+          "NW-PATH-002",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-PATH-002",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 4,
+        "rules": [
+          "NW-PATH-002",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 82,
+        "rules": [
+          "NW-PATH-002",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-PATH-002",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 31,
+        "rules": [
+          "NW-PATH-002",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 9,
+        "rules": [
+          "NW-SHELL-001",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 3,
+        "rules": [
+          "NW-SHELL-001",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 9,
+        "rules": [
+          "NW-SHELL-001",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-SHELL-001",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 64,
+        "rules": [
+          "NW-SHELL-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 12,
+        "rules": [
+          "NW-SHELL-001",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 1289,
+        "rules": [
+          "NW-SQL-001"
+        ]
+      },
+      {
+        "malicious": 222,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-002"
+        ]
+      },
+      {
+        "malicious": 70605,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 484,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 4,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-003",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 225,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 36,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-003",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 844,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 6,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-003",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 428,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 60,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-003",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 880,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-004"
+        ]
+      },
+      {
+        "malicious": 222,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 544,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 2,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 142,
+        "rules": [
+          "NW-SQL-002",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 42,
+        "rules": [
+          "NW-SQL-002",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 778,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-004",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 8,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-004",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 345,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-004",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 54,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-004",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 111,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 390,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 6,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 220,
+        "rules": [
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 38,
+        "rules": [
+          "NW-SQL-003",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 126,
+        "rules": [
+          "NW-SQL-004",
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 2,
+        "rules": [
+          "NW-SQL-004",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 107,
+        "rules": [
+          "NW-SQL-004",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 18,
+        "rules": [
+          "NW-SQL-004",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 2057,
+        "rules": [
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 274,
+        "rules": [
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 2,
+        "rules": [
+          "PROFILE_MULTIPLICITY"
+        ]
+      }
+    ],
+    "totals": {
+      "benign": 100197,
+      "benign_blocks": 35361,
+      "malicious": 261940,
+      "malicious_blocks": 176639
+    }
+  },
+  "test": {
+    "groups": [
+      {
+        "benign": 584,
+        "benign_conflicting": 134,
+        "malicious": 454,
+        "malicious_conflicting": 17,
+        "rules": [
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "benign": 264,
+        "malicious": 171,
+        "rules": [
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "benign": 109,
+        "malicious": 2051,
+        "rules": [
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "benign": 42,
+        "malicious": 469,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-004"
+        ]
+      },
+      {
+        "benign": 25,
+        "rules": [
+          "NW-XSS-001"
+        ]
+      },
+      {
+        "benign": 20,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "benign": 17,
+        "malicious": 16,
+        "rules": [
+          "NW-SHELL-001"
+        ]
+      },
+      {
+        "benign": 15,
+        "benign_conflicting": 1,
+        "malicious": 83,
+        "malicious_conflicting": 1,
+        "rules": [
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "benign": 9,
+        "malicious": 893,
+        "rules": [
+          "NW-SQL-004"
+        ]
+      },
+      {
+        "benign": 2,
+        "malicious": 3,
+        "rules": [
+          "NW-CMD-001"
+        ]
+      },
+      {
+        "benign": 2,
+        "rules": [
+          "NW-CMD-001",
+          "NW-CMD-003",
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "benign": 2,
+        "rules": [
+          "NW-CMD-001",
+          "NW-PATH-002",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-CMD-001",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 2,
+        "rules": [
+          "NW-CMD-003"
+        ]
+      },
+      {
+        "malicious": 528,
+        "rules": [
+          "NW-PATH-001"
+        ]
+      },
+      {
+        "malicious": 264,
+        "rules": [
+          "NW-PATH-001",
+          "NW-PATH-002"
+        ]
+      },
+      {
+        "malicious": 247,
+        "rules": [
+          "NW-SQL-001"
+        ]
+      },
+      {
+        "malicious": 42,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-002"
+        ]
+      },
+      {
+        "malicious": 10970,
+        "rules": [
+          "NW-SQL-001",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 727,
+        "rules": [
+          "NW-SQL-002"
+        ]
+      },
+      {
+        "malicious": 614,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-003"
+        ]
+      },
+      {
+        "malicious": 168,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-004"
+        ]
+      },
+      {
+        "malicious": 42,
+        "rules": [
+          "NW-SQL-002",
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 21,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 65,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SSTI-001"
+        ]
+      },
+      {
+        "malicious": 2,
+        "rules": [
+          "NW-SQL-003",
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 39,
+        "rules": [
+          "NW-SQL-003",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 7,
+        "rules": [
+          "NW-SQL-003",
+          "PROFILE_FORM_REQUIRED"
+        ]
+      },
+      {
+        "malicious": 25,
+        "rules": [
+          "NW-SQL-004",
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 397,
+        "rules": [
+          "NW-SQL-005"
+        ]
+      },
+      {
+        "malicious": 1,
+        "rules": [
+          "NW-SSTI-001",
+          "PROFILE_FIELD"
+        ]
+      },
+      {
+        "malicious": 17,
+        "rules": [
+          "PROFILE_FORM_REQUIRED"
+        ]
+      }
+    ],
+    "totals": {
+      "benign": 21309,
+      "benign_blocks": 1091,
+      "malicious": 33697,
+      "malicious_blocks": 18319
+    }
+  }
+}
