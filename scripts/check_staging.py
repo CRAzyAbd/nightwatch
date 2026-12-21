@@ -45,11 +45,17 @@ def failover(auth):
         before = count()
         try:
             run("stop", replica)
-            for _ in range(4):
+            times = []
+            for index in range(4):
+                start = monotonic()
                 response = call(TRAFFIC + "/search?q=books")
-                assert response.status_code == 200 and response.json()["query"] == "books"
+                times.append(round((monotonic() - start) * 1000))
+                if response.status_code != 200 or response.json().get("query") != "books":
+                    raise AssertionError(f"{replica} offline, request {index + 1} returned "
+                                         f"HTTP {response.status_code} after {times[-1]} ms")
             assert count() == before + 4
-            print(f"Verified traffic, existing session and counters while {replica} was offline.")
+            print(f"Verified traffic, existing session and counters while {replica} was offline. "
+                  f"Slowest request took {max(times)} ms.", flush=True)
         finally:
             run("up", "-d", "--no-deps", "--wait", "--wait-timeout", "90", replica)
         sleep(12)  # Allow internal DNS and the passive failure timer to recover.
