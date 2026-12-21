@@ -37,6 +37,31 @@ This is a retrospective comparison on previously examined samples. [Full replay]
 
 **Hold enforcement.** On July 19 the change moved 13,987 benign and 14,145 positive requests from BLOCK to MONITOR. It added 83 positive blocks and 15 false blocks over rules alone. The later benign window had zero blocks under known routes. Both mixed days exceed the 1% false-block budget even with rules alone. Review label conflicts and obtain fresh application labels before considering exceptions. No paths or rule IDs are exempted.
 
+### Required form fields
+
+The optional `--required-forms` draft flag adds a `required_form` list for form keys present on every request to the route after at least 30 observations. Review each list against the application. Presence permits empty values. Fields must occur in a URL-encoded body, so only use this for routes that require that format. A missing key adds a `PROFILE_FORM_REQUIRED` finding. Existing rules and profile checks stay active. Leave this disabled for routes that accept alternate representations.
+
+```bash
+ML_ENABLED=false python -m benchmark.draft_profile ../trusted.jsonl ../proposed.json --structured --required-forms
+ML_ENABLED=false python -m benchmark.precision ../holdout.jsonl ../proposed.json --baseline ../current.json
+```
+
+**Retrospective WordPress replay.** Both policies use structured `known_routes` fitted on July 17. The candidate adds required keys on three routes. This choice used July 18 development results. July 19 was examined in earlier work. Neither is a fresh deployment holdout.
+
+| Day | Precision before → after | Recall before → after | Extra positives | Benign blocks before and after |
+| --- | ---: | ---: | ---: | ---: |
+| July 18 | 83.2987% → 83.3203% | 67.3303% → 67.4349% | 274 | 35,361 / 100,197 |
+| July 19 | 94.3743% → 94.3792% | 54.3134% → 54.3639% | 17 | 1,091 / 21,309 |
+
+No previously blocked positive was lost. No new benign record was blocked. The additional detections include 266 and 17 distinct unseen inputs respectively after removing label conflicts. There were zero blocks on the 357,808 later benign records. Neither API dataset generated a required form constraint and both retained identical decisions. Keep the structured policy comparison above separate from this partial-profile comparison.
+
+**Hold enforcement.** Precision improved slightly because more positives were detected. False-block rates still exceed 1%. See the [paired results](form-replay.json) for the denominators, Wilson intervals and budget checks. Repeat with the public files described below and run each split separately.
+
+```bash
+ML_ENABLED=false python -m benchmark.form_replay ../nw-eval --split development
+ML_ENABLED=false python -m benchmark.form_replay ../nw-eval --split test
+```
+
 ### Repeated requests and conflicting labels
 
 The main results include every scoreable record. A second analysis counts each distinct input once, excluding inputs previously seen during fitting and those assigned both labels in the mixed holdout. There were 520 conflicting inputs on WordPress, one on crAPI and zero on VAmPI. Different labels can reflect original context absent from the four input fields.

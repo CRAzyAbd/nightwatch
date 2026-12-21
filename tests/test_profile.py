@@ -1,4 +1,5 @@
 """Check scoring and explicit opt-in route contracts with benign inputs."""
+import json
 import os
 import unittest
 from unittest.mock import Mock, patch
@@ -54,6 +55,30 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("history", str(routes))
         self.assertIsNone(profile.deviation(routes, req))
         self.assertEqual(profile.deviation(routes, dict(req, url="/items?category=history")), "FIELD")
+
+    def test_required_form_is_an_explicit_draft(self):
+        row = {"method": "POST", "url": "/contact", "body": "name=Ada&color=blue",
+               "headers": {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}}
+        shorter = dict(row, body="name=")
+        key = "POST /contact"
+        self.assertNotIn("required_form", profile.learn([row] * 35, structured=True)[key])
+        self.assertNotIn("required_form", profile.learn([row] * 29, required_forms=True)[key])
+        routes = profile.learn([row] * 29 + [shorter], structured=True, required_forms=True)
+        self.assertEqual(routes[key]["required_form"], ["form.name"])
+        self.assertNotIn("Ada", str(routes))
+        self.assertEqual(profile.parse(json.dumps(routes)), routes)
+        self.assertIsNone(profile.deviation(routes, shorter))
+        missing = dict(row, body="color=green")
+        self.assertEqual(profile.deviation(routes, missing), "FORM_REQUIRED")
+        with patch.object(engine, "ML_AVAILABLE", False):
+            for mode, expected in (("monitor", "MONITOR"), ("known_routes", "BLOCK"), ("block", "BLOCK")):
+                result = engine.analyze(missing, route_policy=(routes, mode))
+                self.assertEqual(result["verdict"], expected)
+                self.assertEqual(result["matched_rules"][-1]["id"], "PROFILE_FORM_REQUIRED")
+        for bad in (None, ["form.missing"], ["query.name"], ["form.name"]*2, [], [1]):
+            routes[key]["required_form"] = bad
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps(routes))
 
     def test_missing_profile_stops_enforcement(self):
         with patch.dict(os.environ, ROUTE_PROFILE="", PROFILE_MODE="block"):

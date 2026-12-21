@@ -25,7 +25,7 @@ def numeric(value):
     return value.isascii() and value.isdecimal()
 
 
-def learn(trusted, *, structured=False):
+def learn(trusted, *, structured=False, required_forms=False):
     """Build a draft offline. Do not retain observed parameter values."""
     routes = {}
     seen, digits = Counter(), Counter()
@@ -38,6 +38,8 @@ def learn(trusted, *, structured=False):
         if structured:
             key = contracts.resolve(patterns, key)
             grouped[key].append(req)
+        elif required_forms:
+            grouped[key].append(req)
         spec = routes.setdefault(key, {"limits": {}, "numeric": []})
         for name, count in Counter(n for n, _ in pairs).items():
             spec["limits"][name] = max(count, spec["limits"].get(name, 0))
@@ -48,7 +50,15 @@ def learn(trusted, *, structured=False):
         if count >= 50 and count == digits[key, name]:
             routes[key]["numeric"].append(name)
     for key, rows in grouped.items():
-        schema = contracts.draft_json(rows)
+        if required_forms and len(rows) >= 30:
+            common = {k for k in routes[key]["limits"] if k.startswith("form.")}
+            for req in rows:
+                if not common:
+                    break
+                common.intersection_update(k for k, _ in fields(req)[1])
+            if common:
+                routes[key]["required_form"] = sorted(common)
+        schema = contracts.draft_json(rows) if structured else None
         if schema is not None:
             routes[key]["json"] = schema
     if not routes:
@@ -66,11 +76,16 @@ def parse(raw):
     if not isinstance(routes, dict) or not routes:
         raise ValueError("Expected a non-empty route map")
     for key, spec in routes.items():
-        if (" /" not in key or not isinstance(spec, dict) or set(spec) not in ({"limits", "numeric"}, {"limits", "numeric", "json"})
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form"}
                 or ("json" in spec and not contracts.valid(spec["json"]))
                 or (key.startswith("@") and (key.count(contracts.SLOT) != 1
                     or contracts.SLOT not in key.split("/")))
                 or not isinstance(spec["limits"], dict) or not isinstance(spec["numeric"], list)
+                or ("required_form" in spec and (
+                    "json" in spec or not isinstance(spec["required_form"], list) or not 1 <= len(spec["required_form"]) <= 128
+                    or any(not isinstance(n, str) or not n.startswith("form.") or n not in spec["limits"]
+                           for n in spec["required_form"])
+                    or len(set(spec["required_form"])) != len(spec["required_form"])))
                 or any(type(v) is not int or not 1 <= v <= 128 for v in spec["limits"].values())
                 or any(not isinstance(n, str) or n not in spec["limits"] for n in spec["numeric"])):
             raise ValueError("Invalid route profile")
@@ -110,6 +125,8 @@ def deviation(routes, req):
             return "MULTIPLICITY"
     if any(n in spec["numeric"] and not numeric(v) for n, v in pairs):
         return "TYPE"
+    if "required_form" in spec and not set(spec["required_form"]).issubset(n for n, _ in pairs):
+        return "FORM_REQUIRED"
     if "json" in spec:
         return contracts.check(spec["json"], req)
     return None
