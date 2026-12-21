@@ -22,6 +22,7 @@ services:
     env_file: .env.mfa
     environment:
       REQUIRE_MFA: "1"
+      WAF_MODE: ${WAF_MODE:-enforce}
       TARGET_URL: ${TARGET_URL:-http://target:5001}
       TRUST_PROXY: "1"
       SPLIT_INGRESS: "1"

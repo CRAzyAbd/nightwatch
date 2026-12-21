@@ -37,6 +37,13 @@ def create_app() -> Flask:
         datefmt="%H:%M:%S",
     )
 
+    mode = os.getenv("WAF_MODE", "enforce")
+    if mode not in ("enforce", "shadow"):
+        raise RuntimeError("WAF_MODE must be enforce or shadow")
+    app.config["WAF_MODE"] = mode
+    if mode == "shadow":
+        app.logger.warning("SHADOW MODE active. Engine blocks will be forwarded.")
+
     from core.profile import configured
     configured()
     from storage.db import init_db

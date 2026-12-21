@@ -12,6 +12,14 @@ Use macOS or Linux with Python 3.12, Docker Compose v2 with environment-backed s
 
 Use `python3 scripts/pilot.py up` for a detached start with a single renewal check, or `python3 scripts/pilot.py status` to inspect the project. The launcher reuses existing files. Never regenerate missing credentials against an existing database without a recovery plan. The automated smoke and load scripts additionally require the Python dependencies from the README. The demo and generated sign-in factors are for one trusted local machine only.
 
+## Shadow mode
+
+Keep `WAF_MODE=enforce` (the default) on protected services. For a private pilot, set `WAF_MODE=shadow` in `.env.staging` and recreate all proxy replicas. Confirm the dashboard warning on each replica. In this mode **all engine blocks are forwarded to the backend**, including critical matches. Use an isolated target or an independent layer of protection. The proxy still applies existing IP bans, rate limits and body limits. It skips automatic bans from engine findings. A client cannot switch this setting.
+
+- The Traffic tab's **Would block** filter covers the latest 50 events. The logs API returns `shadow_verdict` for evaluated traffic. Earlier rows and direct IP denials have a null value. The effective verdict for a forwarded would-block is MONITOR.
+- Compare `sum by (verdict) (increase(nightwatch_shadow_total[1h]))` with independently reviewed outcomes. A would-block count alone cannot establish false positives. The counter tracks analysis even if a later upstream request fails. Avoid retaining private paths or headers in test inputs.
+- The administrator analysis endpoint simulates the engine. It never forwards traffic. To revert, restore `WAF_MODE=enforce`, recreate every replica, confirm the banner is gone and verify forwarding with a controlled staging fixture.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.

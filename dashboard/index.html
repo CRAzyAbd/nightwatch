@@ -706,6 +706,7 @@
 </div>
 
 <!-- ════════ LIVE TICKER ════════ -->
+<div id="shadow-warning" role="alert" hidden style="padding:12px;text-align:center;color:var(--orange);font-weight:700">SHADOW MODE · Engine blocks are forwarded. IP controls remain active.</div>
 <div id="ticker" class="glass"><span id="ticker-track">··· NIGHTWATCH live event stream initializing ···&nbsp;</span></div>
 
 <!-- ════════ SECTOR HUD ════════ -->
@@ -807,6 +808,7 @@
       <button class="filter-btn" onclick="filterLogs('BLOCK',this)">Blocked</button>
       <button class="filter-btn" onclick="filterLogs('MONITOR',this)">Monitored</button>
       <button class="filter-btn" onclick="filterLogs('ALLOW',this)">Allowed</button>
+      <button class="filter-btn" onclick="filterLogs('SHADOW',this)">Would block</button>
       <button class="filter-btn" id="ml-review-filter" title="High model score without a rule match. Advisory only." onclick="filterLogs('REVIEW',this)">ML review</button>
       <input class="search-input" id="log-search" placeholder="Search IP or URL…" oninput="renderFilteredLogs()"/>
     </div>
@@ -1314,6 +1316,7 @@ async function loadData() {
     const rl    = await rlR.json();
 
     _lastDash = dash; _lastDrift = drift; _lastRules = rules; _lastRl = rl;
+    document.getElementById('shadow-warning').hidden = dash.waf_mode !== 'shadow';
     _allLogs  = dash.recent_logs || [];
     _allRules = rules.rules      || [];
 
@@ -1486,7 +1489,7 @@ function logRow(l, full=true) {
     <td class="mono" style="color:var(--cyan)">${escapeHTML(l.ip)}</td>
     <td><span class="pill ${l.method==='GET'?'blue':'yellow'}" style="padding:1px 7px;font-size:10px">${escapeHTML(l.method)}</span></td>
     <td title="${escapeHTML(l.url)}" class="mono" style="font-size:11px">${escapeHTML(l.url)}</td>
-    <td><span class="vb vb-${l.verdict}">${l.verdict}</span></td>
+    <td><span class="vb vb-${l.verdict}">${l.verdict}</span>${l.shadow_verdict==='BLOCK' ? ' · Would block' : ''}</td>
     <td><div class="sbar"><div class="sbar-track"><div class="sbar-fill" style="width:${fill}px;background:${col};color:${col}"></div></div><span class="sbar-num" style="color:${col}">${score.toFixed(2)}</span></div></td>`;
   if (full) {
     return `<tr ${trCls}>${base}<td class="mono" style="font-size:11px">${f2(l.regex_score)}</td><td class="mono" style="font-size:11px">${f2(l.ml_score)}</td><td style="color:var(--orange)">${types}</td></tr>`;
@@ -1506,7 +1509,7 @@ function renderFilteredLogs() {
   const reviews = _allLogs.filter(l => l.ml_review).length;
   document.getElementById('ml-review-filter').textContent = 'ML review · ' + reviews;
   const filtered = _allLogs.filter(l => {
-    const matchV = _logFilter==='ALL' || l.verdict===_logFilter || (_logFilter==='REVIEW' && l.ml_review);
+    const matchV = _logFilter==='ALL' || l.verdict===_logFilter || (_logFilter==='SHADOW' && l.shadow_verdict==='BLOCK') || (_logFilter==='REVIEW' && l.ml_review);
     const matchQ = !q || l.ip.includes(q) || l.url.toLowerCase().includes(q);
     return matchV && matchQ;
   });

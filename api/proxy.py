@@ -25,7 +25,7 @@ import time
 import json
 import logging
 import requests as req_lib
-from flask import Blueprint, request, Response, jsonify
+from flask import Blueprint, current_app, request, Response, jsonify
 from dotenv import load_dotenv
 
 from core.engine import analyze
@@ -199,7 +199,11 @@ def proxy(path):
     }
 
     # ── Step 3: Analyze ────────────────────────────────────────────
-    result  = analyze(waf_request)
+    result = analyze(waf_request)
+    if current_app.config["WAF_MODE"] == "shadow":
+        result = dict(result, shadow_verdict=result["verdict"])
+        if result["verdict"] == "BLOCK":
+            result.update(verdict="MONITOR", blocked=False)
     verdict = result["verdict"]
     observe_decision(result, "engine")
     log_request(result, waf_request)
@@ -207,10 +211,8 @@ def proxy(path):
     elapsed = round((time.time() - start_time) * 1000, 2)
 
     if verdict == "MONITOR":
-        logger.info(
-            f"MONITOR | IP={ip} | score={result['risk_score']} | "
-            f"url={request.path} | {elapsed}ms"
-        )
+        logger.info("MONITOR score=%s shadow=%s elapsed_ms=%s",
+                    result["risk_score"], result.get("shadow_verdict"), elapsed)
 
     # ── Step 4: Block or forward ───────────────────────────────────
     if verdict == "BLOCK":

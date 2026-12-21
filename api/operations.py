@@ -17,6 +17,7 @@ from core.regex_rules import list_attack_types
 from storage.db import db, BlockedIP
 
 REGISTRY = CollectorRegistry()
+SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
 DECISIONS = Counter("nightwatch_decisions", "Proxy decisions", ("verdict", "source"), registry=REGISTRY)
 REQUESTS = Counter("nightwatch_requests", "Completed proxy requests", ("status_class",), registry=REGISTRY)
 DURATION = Histogram("nightwatch_proxy_seconds", "Time through upstream response",
@@ -41,6 +42,8 @@ for source in ("rate_limit", "local_blocklist", "abuseipdb"):
 
 
 def observe_decision(result, source):
+    if result.get("shadow_verdict"):
+        SHADOW.labels(result["shadow_verdict"]).inc()
     DECISIONS.labels(result["verdict"], source).inc()
     for category in {rule["attack_type"] for rule in result["matched_rules"]} & KNOWN_CLASSES:
         CLASSES.labels(category).inc()

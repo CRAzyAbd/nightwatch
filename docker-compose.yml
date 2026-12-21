@@ -34,6 +34,7 @@ services:
     expose:
       - "8000"
     environment:
+      WAF_MODE: ${WAF_MODE:-enforce}
       TARGET_URL:              http://target:5001
       WAF_HOST:                0.0.0.0
       WAF_PORT:                8000

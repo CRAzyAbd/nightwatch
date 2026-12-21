@@ -74,6 +74,10 @@ class RequestLog(db.Model):
 
     def to_dict(self) -> Dict[str, Any]:
         rules = json.loads(self.rules_fired) if self.rules_fired else []
+        # Reserved final marker keeps historical rows readable without a table rewrite.
+        shadow = None
+        if rules and rules[-1] in ("@shadow:BLOCK", "@shadow:ALLOW", "@shadow:MONITOR"):
+            shadow = rules.pop().split(":")[1]
         return {
             "id":           self.id,
             "timestamp":    self.timestamp.replace(tzinfo=timezone.utc).isoformat(),
@@ -81,6 +85,7 @@ class RequestLog(db.Model):
             "method":       self.method,
             "url":          self.url,
             "user_agent":   self.user_agent,
+            "shadow_verdict": shadow,
             "verdict":      self.verdict,
             "risk_score":   self.risk_score,
             "regex_score":  self.regex_score,
@@ -193,6 +198,9 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
         matched_rules = result.get("matched_rules", [])
         attack_types  = list(set(r["attack_type"] for r in matched_rules))
         rules_fired   = [r["id"] for r in matched_rules]
+
+        if result.get("shadow_verdict"):
+            rules_fired.append("@shadow:" + result["shadow_verdict"])
 
         ml_result   = result.get("ml_result") or {}
         ml_agreement = ml_result.get("agreement")

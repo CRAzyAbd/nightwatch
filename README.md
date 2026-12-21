@@ -151,6 +151,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 | crAPI lab | 0.00% | 47.81% | 0 / 180 | Hold |
 | WordPress honeypot | 54.07% | 96.29% | 15,078 / 21,309 | Hold |
 
+[WordPress replay](docs/public-apps.md#wordpress-replay-with-incomplete-route-coverage) · Monitoring unknown routes reduced false blocks to 1,091 of 21,309, with 54.31% block recall. This still exceeds the 1% budget. Use [shadow mode](docs/operations.md#shadow-mode) on an isolated pilot to inspect would-block decisions before enforcement.
+
 On VAmPI, exact paths blocked 824 legitimate requests that the structured profile forwarded. For WordPress, the structured profile still blocked 70.76% of requests labelled normal. Keep it off live traffic. [Draft and evaluate an application policy](docs/evaluation.md#private-holdout) using separate fit and holdout data.
 
 **[Real traffic check](docs/evaluation.md#production-trace-and-pilot-decision)** · On an anonymized production archive, default rules agreed with 20 of 47,561 recorded ModSecurity interventions. Masked paths and incomplete request data limit interpretation. Hold live enforcement until independently reviewed traffic from the intended application passes its release criteria.

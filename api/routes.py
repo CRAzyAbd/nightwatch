@@ -22,7 +22,7 @@ from storage.db import (
     get_recent_logs, get_stats_last_n_days,
     get_top_attacking_ips, log_request
 )
-from flask import Blueprint, request, jsonify, g
+from flask import Blueprint, current_app, request, jsonify, g
 from core.engine import analyze, ML_AVAILABLE
 from core.regex_rules import RULES, list_attack_types
 from core.threat_intel import block_ip, unblock_ip, get_blocked_ips
@@ -289,6 +289,7 @@ def dashboard_data():
     return jsonify({
         "stats": totals,
         "attack_types": totals["attack_types"],
+        "waf_mode": current_app.config["WAF_MODE"],
         "recent_logs":    get_recent_logs(limit=50),
         "top_attackers":  get_top_attacking_ips(limit=10),
         "blocked_ips":    get_blocked_ips(),
