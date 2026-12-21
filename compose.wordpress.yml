@@ -28,6 +28,8 @@ services:
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DB_PASSWORD: ${FIXTURE_PASSWORD:?Use scripts/check_wordpress.py}
       WORDPRESS_CONFIG_EXTRA: |
+        define('WP_MEMORY_LIMIT', '384M');
+        define('WP_MAX_MEMORY_LIMIT', '384M');
         define('DISABLE_WP_CRON', true);
         define('WP_HTTP_BLOCK_EXTERNAL', true);
         define('AUTOMATIC_UPDATER_DISABLED', true);
@@ -48,13 +50,33 @@ services:
         wp option update permalink_structure '' >/dev/null
         wp post create --post_status=publish --post_title='New arrivals' --post_content='Books and maps' >/dev/null
         wp core version
+  shop:
+    image: wordpress:cli-php8.3@sha256:50ab25a2d8495c847057edad73787e26b8246c984d238090efe0cc001e93897c
+    user: "33:33"
+    environment:
+      <<: *wp
+      EDITOR_PASSWORD: ${EDITOR_PASSWORD:-}
+    volumes: ["site:/var/www/html"]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        run_fixture_cli() { php -d memory_limit=384M /usr/local/bin/wp "$$@"; }
+        cat > /tmp/woocommerce.zip
+        run_fixture_cli plugin install /tmp/woocommerce.zip
+        run_fixture_cli plugin activate woocommerce
+        run_fixture_cli plugin is-active woocommerce
+        run_fixture_cli eval 'global $$wpdb; if (null === $$wpdb->get_var("SELECT COUNT(*) FROM wp_woocommerce_attribute_taxonomies")) { exit(1); }'
+        run_fixture_cli eval 'wp_insert_user(["user_login"=>"fixtureeditor","role"=>"editor","user_pass"=>getenv("EDITOR_PASSWORD"),"user_email"=>"editor@example.invalid"]);'
+        run_fixture_cli eval '$$item = new WC_Product_Simple(); $$item->set_name("Field notes"); $$item->set_regular_price("12.50"); $$item->set_status("publish"); $$item->save();'
   probe:
     build: .
     command: ["python", "-m", "benchmark.wordpress_shadow"]
     environment:
+      EDITOR_PASSWORD: ${EDITOR_PASSWORD:-}
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHON_DOTENV_DISABLED: "1"
       ML_ENABLED: "false"
+      WORDPRESS_BLOCKS: "1"
       WAF_MODE: shadow
       TARGET_URL: http://wordpress
       DATABASE_URL: sqlite:////tmp/fixture.db

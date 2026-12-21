@@ -56,6 +56,47 @@ def check_response(kind, response):
         require(b"Bookshop" in response.content, f"Missing WordPress HTML for {kind}")
 
 
+def shop_and_editor(send, cases, actions):
+    def visit(kind, path, *, status=200, **kwargs):
+        response = send(path, **kwargs)
+        require(response.status_code == status, f"{kind} returned HTTP {response.status_code}")
+        cases.append((kind, path, response.request.method == "POST"))
+        actions.append(response.headers["X-Nightwatch-Verdict"])
+        return response
+
+    store = "/?rest_route=/wc/store/v1/"
+    products = visit("catalog", store + "products").json()
+    require(len(products) == 1 and products[0]["name"] == "Field notes", "Wrong product")
+    cart = visit("cart", store + "cart")
+    require(cart.json()["items_count"] == 0, "Expected empty cart")
+    headers = {"Cart-Token": cart.headers["Cart-Token"]}
+    item = visit("cart_add", store + "cart/add-item", status=201, json={"id": products[0]["id"], "quantity": 1},
+                 headers=headers).json()
+    require(item["items_count"] == 1, "Add failed")
+    key = item["items"][0]["key"]
+    updated = visit("cart_update", store + "cart/update-item", json={"key": key, "quantity": 2},
+                    headers=headers).json()
+    require(updated["items_count"] == 2, "Quantity change failed")
+    empty = visit("cart_remove", store + "cart/remove-item", json={"key": key}, headers=headers).json()
+    require(empty["items_count"] == 0, "Remove failed")
+
+    visit("editor_login", "/wp-login.php", data={"log": "fixtureeditor",
+          "pwd": os.environ["EDITOR_PASSWORD"], "testcookie": "1"}, status=302)
+    nonce = visit("editor_session", "/wp-admin/admin-ajax.php?action=rest-nonce").text
+    require(len(nonce) == 10, "Invalid editor session")
+    headers = {"X-WP-Nonce": nonce}
+    posts = "/?rest_route=/wp/v2/posts"
+    post = visit("draft", posts, json={"title": "Reading list", "status": "draft"}, headers=headers,
+                 status=201).json()
+    require(post["status"] == "draft", "Expected a private draft")
+    endpoint = posts + "/" + str(post["id"])
+    content = "<!-- wp:paragraph -->\n<p>Reading recommendations</p>\n<!-- /wp:paragraph -->"
+    update = visit("block_edit", endpoint, json={"content": content}, headers=headers).json()
+    require(update["status"] == "draft", "Unexpected publication")
+    saved = visit("read_draft", endpoint + "&context=edit", headers=headers).json()
+    require(saved["content"]["raw"] == content, "Draft content changed")
+
+
 def exercise(base):
     client = requests.Session()
     client.trust_env = False
@@ -67,7 +108,10 @@ def exercise(base):
     session = send("/auth/login", json={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]})
     auth = {"Authorization": "Bearer " + session.json()["token"]}
     require(send("/api/dashboard/data", headers=auth).json()["waf_mode"] == "shadow", "Expected shadow")
-    body = dict(base=0, mode="known_routes", document=json.dumps(POLICY))
+    policy = json.loads(json.dumps(POLICY))
+    if os.getenv("EDITOR_PASSWORD"):
+        policy["GET /"]["limits"]["query.context"] = 1
+    body = dict(base=0, mode="known_routes", document=json.dumps(policy))
     require(send("/api/policies", headers=auth, json=body).status_code == 201, "Policy setup failed")
     cases = list(visitors())
     actions = []
@@ -75,6 +119,8 @@ def exercise(base):
         response = send(path, data)
         check_response(kind, response)
         actions.append(response.headers["X-Nightwatch-Verdict"])
+    if os.getenv("EDITOR_PASSWORD"):
+        shop_and_editor(send, cases, actions)
     # A benign protocol error exercises the required field check. WordPress returns HTTP 400.
     control = send("/wp-admin/admin-ajax.php", {"interval": 30})
     require(control.status_code == 400 and control.content.strip() == b"0" and
@@ -86,12 +132,15 @@ def exercise(base):
             and "PROFILE_FORM_REQUIRED" in control_row["rules_fired"], "Missing control decision")
     counts = Counter(ALLOW=0, MONITOR=0, BLOCK=0)
     flagged = Counter()
+    blockers = Counter()
     for (kind, path, data), effective, row in zip(cases, actions, reversed(rows), strict=True):
         shadow = row["shadow_verdict"]
         require(row["method"] == ("POST" if data else "GET") and row["url"] == path.partition("?")[0]
                 and shadow in counts and effective == row["verdict"] == ("MONITOR" if shadow == "BLOCK" else shadow),
                 "Unexpected forwarding or log decision")
         counts[shadow] += 1
+        if shadow == "BLOCK":
+            blockers.update(row["rules_fired"])
         if shadow != "ALLOW":
             flagged[kind + "_" + shadow] += 1
     require(send("/api/dashboard/data", headers=auth).json()["blocked_ips"] == [], "Unexpected ban")
@@ -99,7 +148,7 @@ def exercise(base):
             "Could not restore policy")
     require(send("/api/policies", headers=auth).json()["routes"] is None, "Rollback did not persist")
     client.close()
-    return dict(benign=counts, flagged=flagged, categories=Counter(k for k, _, _ in cases), verified_logs=len(cases) + 1,
+    return dict(benign=counts, blocking_findings=blockers, flagged=flagged, categories=Counter(k for k, _, _ in cases), verified_logs=len(cases) + 1,
                 control=dict(shadow="BLOCK", forwarded=True, wordpress_status=400), rollback=True)
 
 

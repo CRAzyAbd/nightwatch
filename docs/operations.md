@@ -61,6 +61,16 @@ The probe starts a single rules-only NIGHTWATCH HTTP server inside the test cont
 
 [Aggregate result](wordpress-shadow.json) · This is a compatibility check with scripted inputs. The incomplete form tests forwarding and is excluded from the benign count. There are no attack labels here. Neither precision nor recall can be estimated from this run. Plugins, authenticated editing, caching, proxy failover and real visitor distributions require separate testing. Use a private, approved application copy for any broader trial.
 
+### WordPress editor and store
+
+Use Python 3.12 and `python3 scripts/check_wordpress.py --shop` for the extended test. The launcher downloads the [WooCommerce plugin](https://wordpress.org/plugins/woocommerce/) from WordPress.org and verifies the pinned 11.4.1 ZIP digest before streaming it into the temporary installation. Supply `--zip ../woocommerce.11.4.1.zip` for a cached copy. The WordPress services stay on the private network. No host application is needed.
+
+The fixture creates a product and an editor with a random password. It lists the product, obtains a [cart token](https://developer.woocommerce.com/docs/apis/store-api/cart-tokens/), adds one item, updates the quantity and removes it. A separate signed-in editor flow uses a [REST nonce](https://developer.wordpress.org/rest-api/using-the-rest-api/authentication/), creates a draft, saves one paragraph and verifies the exact stored text. No orders, payments or posts are published by these workflows. During initial plugin activation the plugin can query its taxonomy table before creation. The launcher checks that the table is readable after activation.
+
+The SQL comment rule originally flagged the paragraph markers. The fixture sets `WORDPRESS_BLOCKS=1`. This setting is off by default and intended only for an upstream running WordPress. For POST requests to the WordPress posts REST route with a JSON content field containing one plain paragraph, only the balanced WordPress paragraph delimiters are excluded from this rule. The paragraph text, other fields, headers, URL and all other rules remain inspected. Multiple blocks, rich markup and other endpoints retain normal inspection. The application receives the unchanged body. Do not apply this setting to other backends.
+
+[Local extended run](wordpress-shop.json) · WordPress 7.2 with WooCommerce 11.4.1 returned the expected responses on 69 benign requests. There were 61 ALLOW and eight MONITOR decisions, including the draft edit, with no BLOCK decisions. The additional incomplete form still triggered the control and was forwarded. This covers a small set of scripted flows on a fresh installation.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.

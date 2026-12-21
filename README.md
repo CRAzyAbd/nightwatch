@@ -157,6 +157,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **WordPress shadow check** · [Run it locally](docs/operations.md#wordpress-shadow-rehearsal) with `python3 scripts/check_wordpress.py`. WordPress 7.2 returned the expected content for all 59 scripted visitor actions. None would have been blocked. A separate form control verified shadow forwarding.
 
+**[Editor and store check](docs/operations.md#wordpress-editor-and-store)** · Add `--shop` to exercise WooCommerce and a signed-in draft edit. A narrow, optional WordPress setting prevents the SQL comment rule from mistaking a standard paragraph for a threat.
+
+**[Rule analysis](docs/public-apps.md#which-rules-blocked-legitimate-traffic)** · A reviewed flag policy moved 186 labelled benign blocks to monitoring over two public replay days without losing detections. These previously examined records still exceed the 1% false-block budget.
+
 [Paired precision check](docs/public-apps.md#required-form-fields) · On the July 19 public replay, opt-in required form fields detected 17 more labelled positives without losing any existing detections or adding false blocks. Precision moved from 94.3743% to 94.3792%. The 1,091 existing false blocks remain.
 
 [WordPress replay](docs/public-apps.md#wordpress-replay-with-incomplete-route-coverage) · Monitoring unknown routes reduced false blocks to 1,091 of 21,309, with 54.31% block recall. This still exceeds the 1% budget. Use [shadow mode](docs/operations.md#shadow-mode) on an isolated pilot to inspect would-block decisions before enforcement.

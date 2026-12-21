@@ -23,7 +23,7 @@ from urllib.parse import unquote_plus
 from typing import Dict, Any, List
 
 from .regex_rules import RULES
-from . import feature_extractor, profile
+from . import feature_extractor, profile, wordpress
 
 # ── Try to load ML ensemble (graceful fallback if not trained yet) ────
 try:
@@ -127,7 +127,12 @@ def analyze(request: Dict[str, Any], *, route_policy=None) -> Dict[str, Any]:
     for rule in RULES:
         if rule.id in seen_ids:
             continue
-        for target in targets:
+        inspected = targets
+        if rule.id == "NW-SQL-003" and os.getenv("WORDPRESS_BLOCKS") == "1":
+            body = wordpress.comment_body(request)
+            if body is not None:
+                inspected = _collect_targets(dict(request, body=body))
+        for target in inspected:
             if rule.pattern.search(target):
                 matched_rules.append({
                     "id":          rule.id,
