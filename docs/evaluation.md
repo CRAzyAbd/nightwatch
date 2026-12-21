@@ -16,6 +16,16 @@ Download the original `owasp.zip` separately and keep it outside the repository.
 ML_ENABLED=false python -m benchmark.field_validation --archive ../owasp.zip
 ```
 
+### Precision without lost detections
+
+Compare two frozen profiles on identical labelled rows. Use the format below. The default comparison mode is `known_routes`. Omit `--baseline` to compare with rules alone. The command runs the engine offline with ML disabled.
+
+```bash
+ML_ENABLED=false python -m benchmark.precision ../holdout.jsonl ../candidate.json --baseline ../current.json --mode known_routes
+```
+
+An observed improvement requires higher block precision (true positives divided by all blocks), zero previously blocked positives lost, and zero newly blocked benign records. A MONITOR decision counts as forwarded. A gain on another request cannot offset a regression. Undefined precision triggers a hold. The independent readiness screen also requires the 95% Wilson upper false-block bound to be at most 1% and the lower recall bound to be at least 50% by default. These are screening thresholds. An improvement on repeated, previously observed records cannot establish a population-level gain. Use separate windows for fitting, development and final verification.
+
 ### Private holdout
 
 For a real pilot, freeze the policy and reserve a subsequent time interval from the intended app. Have reviewers label both allowed and denied traffic independently of NIGHTWATCH. Retain the natural class balance for precision, document sampling and redaction effects, and agree on acceptable false blocks and missed cases in advance. Never submit production secrets, personal identifiers or raw logs to GitHub.
