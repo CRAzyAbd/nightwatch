@@ -1,0 +1,140 @@
+[
+  {
+    "verdict": "ALLOW",
+    "rules": []
+  },
+  {
+    "verdict": "ALLOW",
+    "rules": []
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SQL-001",
+      "NW-SQL-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SQL-003",
+      "NW-SQL-004"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SQL-005"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-XSS-001"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-XSS-002",
+      "NW-XSS-004"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-XSS-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-PATH-001",
+      "NW-PATH-002"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-PATH-001",
+      "NW-PATH-002"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-CMD-001"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-CMD-001",
+      "NW-CMD-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-L4S-001",
+      "NW-L4S-002",
+      "NW-SSRF-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-L4S-001",
+      "NW-L4S-002",
+      "NW-SSRF-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SSRF-001",
+      "NW-SSRF-002"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SSRF-001"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SSRF-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-PATH-002",
+      "NW-SSRF-003",
+      "NW-XXE-001",
+      "NW-XXE-002"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SSTI-001",
+      "NW-SSTI-002"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SSTI-001",
+      "NW-SSTI-003"
+    ]
+  },
+  {
+    "verdict": "BLOCK",
+    "rules": [
+      "NW-SHELL-001"
+    ]
+  }
+]

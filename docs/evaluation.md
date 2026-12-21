@@ -26,6 +26,14 @@ ML_ENABLED=false python -m benchmark.precision ../holdout.jsonl ../candidate.jso
 
 An observed improvement requires higher block precision (true positives divided by all blocks), zero previously blocked positives lost, and zero newly blocked benign records. A MONITOR decision counts as forwarded. A gain on another request cannot offset a regression. Undefined precision triggers a hold. The independent readiness screen also requires the 95% Wilson upper false-block bound to be at most 1% and the lower recall bound to be at least 50% by default. These are screening thresholds. An improvement on repeated, previously observed records cannot establish a population-level gain. Use separate windows for fitting, development and final verification.
 
+### Detection checks on every push
+
+Run `ML_ENABLED=false WORDPRESS_BLOCKS=1 python -m benchmark.regression` from the repository root. CI repeats the check with trained models. The [reviewed baseline](../tests/detection-baseline.json) pins verdicts and required rule IDs for 21 existing engine fixtures. Losing an expected rule fails even if another rule blocks the same request. The visitor checks also reject unexpected monitoring or blocking on 59 WordPress actions. Review every intentional baseline change separately. These checks cover fixed examples. They cannot estimate deployment accuracy.
+
+For a full local comparison, add `--wordpress ../nw-eval` to the rules-only command with the pinned CSV described in [public applications](public-apps.md). This public replay is separate from CI. It checks class totals, positive and false-block counts against the recorded results and rejects any lost detection or added false block when comparing the two current policies. Aggregate counts alone cannot identify replacements across releases.
+
+The separate WordPress CI job runs the clean-site and [extended store and editor checks](operations.md#wordpress-editor-and-store). It fails on an unexpected would-block, missing application response, lost shadow evidence or unsuccessful rollback.
+
 ### Private holdout
 
 For a real pilot, freeze the policy and reserve a subsequent time interval from the intended app. Have reviewers label both allowed and denied traffic independently of NIGHTWATCH. Retain the natural class balance for precision, document sampling and redaction effects, and agree on acceptable false blocks and missed cases in advance. Never submit production secrets, personal identifiers or raw logs to GitHub.

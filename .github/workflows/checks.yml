@@ -21,10 +21,14 @@ jobs:
       - run: docker compose config --quiet
       - name: Check rules-only mode
         run: EXPECT_ML=0 ML_ENABLED=false python scripts/check.py
+      - name: Require preserved rule coverage and visitor decisions
+        run: ML_ENABLED=false WORDPRESS_BLOCKS=1 python -m benchmark.regression
       - run: python ml/dataset_builder.py
       - run: python ml/trainer.py
       - name: Check trained models
         run: EXPECT_ML=1 python scripts/check.py
+      - name: Check the same decisions with trained models
+        run: ML_ENABLED=true WORDPRESS_BLOCKS=1 python -m benchmark.regression
 
   wordpress:
     runs-on: ubuntu-latest
@@ -35,6 +39,8 @@ jobs:
           persist-credentials: false
       - name: Check real WordPress responses and shadow decisions on an internal network
         run: python3 scripts/check_wordpress.py
+      - name: Exercise a private WooCommerce cart and signed-in draft editing
+        run: python3 scripts/check_wordpress.py --shop
 
   staging:
     runs-on: ubuntu-latest
