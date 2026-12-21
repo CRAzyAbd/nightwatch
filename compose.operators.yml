@@ -1,0 +1,10 @@
+# Optional overlay for the staging stack. Both replicas use the same private mount.
+services:
+  waf: &named
+    environment:
+      OPERATOR_FILE: /run/secrets/operators
+    secrets: [operators]
+  peer: *named
+secrets:
+  operators:
+    file: ./.env.operators.json

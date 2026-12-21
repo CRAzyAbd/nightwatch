@@ -89,7 +89,7 @@ Nginx replaces the client IP and listener headers. Only the operator listener se
 
 Staging requires a password and a six-digit time-based authenticator code. Run `python scripts/setup_mfa.py` once on an existing setup before recreating the stack. In a trusted local environment, import only the matching Base32 value from the private `.env.mfa` into each account's authenticator (30 seconds, six digits, SHA-1). Keep seeds and passwords separate. Do not share either file. The generated staging files and smoke client are for an isolated exercise on a trusted machine.
 
-The server accepts a clock difference of one interval. SQL persists the last accepted time step per role. Wait for a fresh code between logins, smoke tests and benchmarks. To recover a lost factor, rotate its seed and the JWT key, recreate all workers and enroll the replacement privately. After restoring older database state, rotate credentials before resuming operations. The SQLite lab keeps password-only sign-in unless `REQUIRE_MFA=1` and the matching secrets are set.
+The server accepts a clock difference of one interval. SQL persists the last accepted time step per role in the default setup. Wait for a fresh code between logins, smoke tests and benchmarks. To recover a lost factor, rotate its seed and the JWT key, recreate all workers and enroll the replacement privately. After restoring older database state, rotate credentials before resuming operations. The SQLite lab keeps password-only sign-in unless `REQUIRE_MFA=1` and the matching secrets are set.
 
 New staging files include a read-only `viewer`. For existing installations, set a unique 12–72 byte `VIEWER_PASSWORD` and recreate the WAF. Omitting it disables that account. Grafana uses separate credentials.
 
@@ -102,6 +102,23 @@ New staging files include a read-only `viewer`. For existing installations, set 
 Viewers see IPs, paths, user agents and block reasons. Only grant access to authorized personnel. Use individual identities, MFA and audited access before onboarding customers.
 
 Redis shares session IDs between workers. The lab keeps up to 4,096 in memory. A missing ID requires a new login and a store outage returns 503. Tokens expire after an hour by default. Refresh consumes the previous ID and logout revokes it server-side. Sign in again after upgrading. Rotate the JWT key across workers to end all sessions.
+
+### Named operators
+
+Use `python -m scripts.operators alice=admin sam=viewer` in a fresh checkout with the project virtual environment. Supply different passwords through the interactive prompts. This creates an owner-only `.env.operators.json` with bcrypt hashes, unique TOTP seeds and account versions. Treat it as secret material. Provision each user privately with only their own seed. Never send the file to operators or put it in an image.
+
+Mount this file read-only at the path named by `OPERATOR_FILE` on **every** instance. A staging overlay is included.
+
+```bash
+docker compose --env-file .env.staging -f compose.staging.yml -f compose.operators.yml config --quiet
+docker compose --env-file .env.staging -f compose.staging.yml -f compose.operators.yml up --build --wait -d
+```
+
+Ensure the container UID 1000 can read the mount using a scoped secret mount or ACL. Keep the file private. Use the same overlays for restarts. The pilot launcher and smoke scripts assume the default accounts. Use a separate disposable project for those tests.
+
+- Named mode replaces shared sign-ins and requires MFA on every login. The staging base file still requires its setup variables. Only the named accounts authenticate. A missing or invalid configured directory stops startup.
+- The server tracks one consumed TOTP step per username. The policy journal and operator audit log record the authenticated username. Use stable names of up to 16 characters. Do not recycle identities.
+- To revoke access, remove the user from the secret and replace all workers. Regenerate the version whenever rotating credentials. Regenerating the entire directory invalidates prior named sessions and requires re-enrollment. No hot reload is provided. Verify denial on every replica after rotation. This is local provisioning. Centralized identity lifecycle management remains a deployment task.
 
 ### Operator audit log
 

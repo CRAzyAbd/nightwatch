@@ -39,19 +39,24 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 JWT_SECRET  = os.environ["JWT_SECRET_KEY"]
 JWT_EXPIRY  = int(os.getenv("JWT_EXPIRY_HOURS", "1"))
 ADMIN_USER  = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASS  = os.environ["ADMIN_PASSWORD"]
+ADMIN_PASS  = os.getenv("ADMIN_PASSWORD", "")
 ALGORITHM   = "HS256"
 
 # Hash the password at startup (bcrypt is slow by design — do it once)
 if not 1 <= JWT_EXPIRY <= 24:
     raise RuntimeError("Set JWT_EXPIRY_HOURS between 1 and 24")
-_ACCOUNTS = {ADMIN_USER: ("admin", bcrypt.hashpw(ADMIN_PASS.encode(), bcrypt.gensalt()))}
-viewer_password = os.getenv("VIEWER_PASSWORD", "")
-if viewer_password:
-    if (ADMIN_USER == "viewer" or viewer_password == ADMIN_PASS
-            or not 12 <= len(viewer_password.encode()) <= 72):
-        raise RuntimeError("Use distinct operator accounts and a unique 12–72 byte viewer password")
-    _ACCOUNTS["viewer"] = ("viewer", bcrypt.hashpw(viewer_password.encode(), bcrypt.gensalt()))
+_VERSIONS = {}
+if os.getenv("OPERATOR_FILE"):
+    from core.operators import directory
+    _ACCOUNTS, _MFA, _VERSIONS = directory(os.environ["OPERATOR_FILE"])
+else:
+    _ACCOUNTS = {ADMIN_USER: ("admin", bcrypt.hashpw(ADMIN_PASS.encode(), bcrypt.gensalt()))}
+    viewer_password = os.getenv("VIEWER_PASSWORD", "")
+    if viewer_password:
+        if (ADMIN_USER == "viewer" or viewer_password == ADMIN_PASS
+                or not 12 <= len(viewer_password.encode()) <= 72):
+            raise RuntimeError("Use distinct operator accounts and a unique 12–72 byte viewer password")
+        _ACCOUNTS["viewer"] = ("viewer", bcrypt.hashpw(viewer_password.encode(), bcrypt.gensalt()))
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -71,7 +76,8 @@ def mfa_settings():
     return seeds
 
 
-_MFA = mfa_settings()
+if not _VERSIONS:
+    _MFA = mfa_settings()
 
 
 def valid_code(role, code):
@@ -95,6 +101,7 @@ def _generate_token(username: str) -> str:
         "exp":  datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=JWT_EXPIRY),
         "role": _ACCOUNTS[username][0],
         "mfa": bool(_MFA),
+        "account_version": _VERSIONS.get(username),
         "jti":  str(uuid.uuid4()),
     }
     token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
@@ -112,6 +119,8 @@ def _verify_token(token: str) -> dict:
     if _MFA and payload.get("mfa") is not True:
         raise jwt.InvalidTokenError("Sign in with MFA")
     account = _ACCOUNTS.get(payload["sub"])
+    if payload.get("account_version") != _VERSIONS.get(payload["sub"]):
+        raise jwt.InvalidTokenError("Sign in again")
     if not account or payload["role"] != account[0] or not sessions.active(payload["jti"]):
         raise jwt.InvalidTokenError("Invalid operator")
     return payload
@@ -180,11 +189,11 @@ def login():
         return jsonify({"error": "Invalid credentials"}), 401
 
     # bcrypt password verification (timing-safe)
-    role, hashed = _ACCOUNTS.get(username, _ACCOUNTS[ADMIN_USER])
+    role, hashed = _ACCOUNTS.get(username, next(iter(_ACCOUNTS.values())))
     if not bcrypt.checkpw(password.encode(), hashed) or username not in _ACCOUNTS:
         return jsonify({"error": "Invalid credentials"}), 401
 
-    if not valid_code(role, data.get("otp")):
+    if not valid_code(username if _VERSIONS else role, data.get("otp")):
         return jsonify({"error": "Invalid credentials or authenticator code"}), 401
     token = _generate_token(username)
     g.current_user = username

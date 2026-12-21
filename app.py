@@ -21,7 +21,7 @@ def create_app() -> Flask:
         if len(os.getenv(key, "").strip()) < 32:
             raise RuntimeError(f"Set {key} to a random key of at least 32 characters. See scripts/setup_env.py.")
     password = os.getenv("ADMIN_PASSWORD", "")
-    if not 12 <= len(password.encode()) <= 72:
+    if not os.getenv("OPERATOR_FILE") and not 12 <= len(password.encode()) <= 72:
         raise RuntimeError("Set ADMIN_PASSWORD to 12–72 bytes. See scripts/setup_env.py.")
     app.config["SECRET_KEY"] = os.environ["API_SECRET_KEY"]
     app.config["JSON_SORT_KEYS"] = False
