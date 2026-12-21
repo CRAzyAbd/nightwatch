@@ -58,7 +58,11 @@ def learn(trusted, *, structured=False):
 
 @lru_cache(maxsize=2)
 def load(path):
-    routes = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=contracts.unique_object)
+    return parse(Path(path).read_text(encoding="utf-8"))
+
+
+def parse(raw):
+    routes = json.loads(raw, object_pairs_hook=contracts.unique_object, parse_constant=contracts.invalid_constant)
     if not isinstance(routes, dict) or not routes:
         raise ValueError("Expected a non-empty route map")
     for key, spec in routes.items():

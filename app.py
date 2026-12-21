@@ -46,6 +46,8 @@ def create_app() -> Flask:
 
     from core.profile import configured
     configured()
+    from api.policies import configure
+    configure(app)
     from storage.db import init_db
     from api.audit import install
     install(app)

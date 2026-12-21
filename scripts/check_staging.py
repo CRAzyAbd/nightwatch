@@ -58,6 +58,7 @@ def failover(auth):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--failover", action="store_true", help="Stop each disposable WAF replica in turn")
+    parser.add_argument("--policies", action="store_true", help="Exercise the fresh CI shadow fixture")
     args = parser.parse_args()
     env = dotenv_values(ROOT / ".env.staging")
     assert call(TRAFFIC + "/readyz").json()["status"] == "ready"
@@ -103,6 +104,20 @@ def main():
                 json={"ip": source}, headers=auth).status_code == 200
     assert all(row["ip"] != source for row in dashboard()["blocked_ips"])
     assert call(TRAFFIC + "/search?q=books").status_code == 200
+    if args.policies:
+        url = OPERATOR + "/api/policies"
+        current = call(url, headers=auth).json()
+        assert current["application"] == "staging-fixture" and current["version"] == 0
+        assert dashboard()["waf_mode"] == "shadow"
+        data = dict(base=0, mode="known_routes", document='{"GET /search":{"limits":{},"numeric":[]}}')
+        assert call(url, "POST", headers=auth, json=data).status_code == 201
+        for _ in range(4):
+            result = call(TRAFFIC + "/search?q=books")
+            assert result.status_code == 200 and result.headers["X-Nightwatch-Verdict"] == "MONITOR"
+        assert all(row["shadow_verdict"] == "BLOCK" for row in dashboard()["recent_logs"][:4])
+        assert call(url, "POST", headers=auth, json=dict(base=1, restore=0)).status_code == 201
+        assert call(TRAFFIC + "/search?q=books").headers["X-Nightwatch-Verdict"] == "ALLOW"
+        print("Policy activation, shadow forwarding and rollback verified.")
     events = call(OPERATOR + "/api/audit", headers=auth).json()["events"]
     assert any(e["action"] == "api.remove_from_blocklist" and e["role"] == "admin"
                and e["target_ip"] == source for e in events)

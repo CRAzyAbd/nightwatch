@@ -30,6 +30,7 @@ from dotenv import load_dotenv
 
 from core.engine import analyze
 from core.threat_intel import check_ip, block_ip
+from api.policies import active
 from api.operations import observe_decision
 from storage.db import log_request
 
@@ -199,7 +200,7 @@ def proxy(path):
     }
 
     # ── Step 3: Analyze ────────────────────────────────────────────
-    result = analyze(waf_request)
+    result = analyze(waf_request, route_policy=active())
     if current_app.config["WAF_MODE"] == "shadow":
         result = dict(result, shadow_verdict=result["verdict"])
         if result["verdict"] == "BLOCK":

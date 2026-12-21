@@ -360,6 +360,15 @@
     @keyframes shimmer { to { background-position: -140% 0; } }
 
     /* ════════ CARDS ════════ */
+    #policy-panel textarea, #policy-panel select, #policy-diff {
+      background:var(--purple-bg); color:inherit; border:1px solid var(--purple-bd);
+      padding:12px; border-radius:10px; font:13px/1.6 var(--font-m);
+    }
+    #policy-panel select option { background:#151628; color:white }
+    #policy-panel textarea, #policy-diff { display:block; width:100%; min-height:260px; margin:12px 0; }
+    #policy-panel textarea { resize:vertical }
+    #policy-diff { white-space:pre-wrap; overflow:auto; max-height:460px; overflow-wrap:anywhere }
+    #policy-panel button:disabled { opacity:.45; cursor:default }
     .card { padding: 18px 20px; }
     .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; flex-wrap: wrap; }
     .card-head h3 {
@@ -689,6 +698,7 @@
     <button class="tab" onclick="switchTab('threats',this)">Threats</button>
     <button class="tab" onclick="switchTab('rules',this)">Rules</button>
     <button class="tab" onclick="switchTab('models',this)">ML Models</button>
+    <button class="tab admin-only" onclick="switchTab('policies',this)">Policies</button>
     <button class="tab" onclick="switchTab('blocklist',this)">Blocklist</button>
   </div>
   <div class="topbar-right">
@@ -984,6 +994,30 @@
 </div>
 
 <!-- ════════ PAGE: BLOCKLIST ════════ -->
+<div id="page-policies" class="page admin-only">
+  <div class="card glass glass-edge mb14">
+    <div class="card-head"><h3 id="policy-heading">Application policies</h3>
+      <button class="filter-btn" onclick="loadPolicies()">Reload active</button></div>
+    <p id="policy-status" role="status" style="color:var(--cyan);font-size:13px"></p>
+  </div>
+  <div id="policy-panel" hidden>
+    <div class="g2 mb14">
+      <div class="card glass glass-edge">
+        <div class="card-head"><h3>Draft route profile</h3><select aria-label="Profile mode" id="policy-mode"></select></div>
+        <textarea id="policy-json" aria-label="Route profile JSON" spellcheck="false" placeholder='{"GET /articles":{"limits":{},"numeric":[]}}'></textarea>
+        <button class="filter-btn active" id="policy-review">Review changes</button>
+      </div>
+      <div class="card glass glass-edge">
+        <div class="card-head"><h3>Compare with active</h3></div>
+        <select style="width:100%" id="policy-history" aria-label="Earlier version"></select>
+        <button class="filter-btn" style="margin-top:8px" id="policy-restore">Preview rollback</button>
+        <pre id="policy-diff">Review a draft or select an earlier version to compare.</pre>
+        <button class="filter-btn active" id="policy-apply" disabled>Publish reviewed version</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="page-blocklist" class="page">
 
   <div class="g2 mb14">
@@ -1202,7 +1236,81 @@ function showRole(role) {
   document.getElementById('signout').textContent = role === 'admin' ? 'Sign out' : 'Read only · Sign out';
 }
 
+let policyState, reviewedPolicy, policyRequest = 0;
+const policyEl = name => document.getElementById('policy-'+name);
+function invalidateReview() {
+  policyRequest++;
+  reviewedPolicy = null;
+  policyEl('apply').disabled = true;
+  policyEl('diff').textContent = 'Review a draft or select an earlier version to compare.';
+}
+function clearPolicies() {
+  invalidateReview();
+  policyState = null;
+  policyEl('panel').hidden = true;
+  policyEl('heading').textContent = 'Application policies';
+  policyEl('status').textContent = '';
+  policyEl('history').replaceChildren();
+  policyEl('json').value = '';
+}
+async function policyCall(query, payload) {
+  const id = ++policyRequest;
+  const options = {headers:{...ah(),'Content-Type':'application/json'}};
+  if (payload) Object.assign(options,{method:'POST',body:JSON.stringify(payload)});
+  try {
+    const response = await fetch('/api/policies'+query, options);
+    const data = await response.json();
+    if(id !== policyRequest) return;
+    if(response.status === 401) { handleUnauth(); return; }
+    if(!response.ok) throw Error(data.error || 'Unable to load policies.');
+    return data;
+  } catch(error) {
+    if(id === policyRequest) policyEl('status').textContent = error.message;
+  }
+}
+async function loadPolicies() {
+  clearPolicies();
+  const data = await policyCall('');
+  if (!data) return;
+  if (!data.enabled) {
+    policyEl('status').textContent = 'Set POLICY_APP on the server to enable versioned policies. File profiles remain separate.';
+    return;
+  }
+  policyState = data;
+  policyEl('heading').textContent = data.application+' · v'+data.version+' · '+data.mode;
+  policyEl('status').textContent = 'Review route names and constraints. Publishing immediately updates this application.';
+  policyEl('mode').replaceChildren(...data.modes.map(m=>new Option(m,m)));
+  policyEl('mode').value = data.mode;
+  policyEl('json').value = data.routes ? JSON.stringify(data.routes,null,2) : '';
+  const previous = data.history.slice(1).map(v=>new Option('v'+v.version+' · '+v.mode+' · '+v.author+' · '+fmtDateTime(v.created),v.version));
+  if(data.version) previous.push(new Option('v0 · No route profile',0));
+  policyEl('history').replaceChildren(...previous);
+  policyEl('restore').disabled = !previous.length;
+  policyEl('panel').hidden = false;
+}
+async function reviewPolicy(restore) {
+  invalidateReview();
+  const payload = {base:policyState.version};
+  if(restore) payload.restore = Number(policyEl('history').value);
+  else Object.assign(payload,{document:policyEl('json').value,mode:policyEl('mode').value});
+  const preview = await policyCall('?preview=1',payload);
+  if(!preview) return;
+  const title = restore ? 'Restore v'+payload.restore : 'Publish draft';
+  policyEl('status').textContent = title+' · '+policyState.mode+' → '+preview.mode+' · '+preview.count+' routes';
+  policyEl('diff').textContent = preview.changes.length ? JSON.stringify(preview.changes,null,2) : 'No route changes.';
+  reviewedPolicy = payload;
+  policyEl('apply').disabled = !preview.changes.length && preview.mode === policyState.mode;
+}
+for(const field of ['json','mode','history']) policyEl(field).oninput = invalidateReview;
+policyEl('review').onclick = ()=>reviewPolicy(false);
+policyEl('restore').onclick = ()=>reviewPolicy(true);
+policyEl('apply').onclick = async ()=>{
+  if(!reviewedPolicy) return;
+  policyEl('apply').disabled = true;
+  if(await policyCall('',reviewedPolicy)) await loadPolicies();
+};
 async function doLogout() {
+  clearPolicies();
   const revoke = fetch('/auth/logout', {method:'POST', headers:ah(), keepalive:true})
     .then(r => r.ok || r.status === 401).catch(() => false);
   _token = ''; sessionStorage.removeItem('nw_token');
@@ -1214,6 +1322,7 @@ async function doLogout() {
 }
 function ah() { return _token ? {'Authorization':'Bearer '+_token} : {}; }
 function handleUnauth() {
+  clearPolicies();
   _token=''; sessionStorage.removeItem('nw_token');
   if (_pollId) { clearInterval(_pollId); _pollId = null; }
   document.getElementById('login-page').classList.remove('hidden');
@@ -1228,6 +1337,7 @@ function switchTab(name, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   setSector(name);
+  if (name === 'policies' && !policyState) loadPolicies();
   if (el) el.classList.add('active');
   else {
     const btn = [...document.querySelectorAll('.tab')].find(t => t.getAttribute('onclick')?.includes(`'${name}'`));

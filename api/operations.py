@@ -89,6 +89,9 @@ def configure_operations(app):
     @app.get("/readyz")
     def ready():
         db.session.execute(select(BlockedIP.id).limit(1))
+        if app.config["POLICY_APP"]:
+            from api.policies import active
+            active()
         cache = backend()
         if cache is not None:
             cache.ping()

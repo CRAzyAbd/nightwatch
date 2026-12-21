@@ -32,6 +32,9 @@ jobs:
     env:
       COMPOSE_FILE: compose.staging.yml
       COMPOSE_PROJECT_NAME: nightwatch-ci
+      POLICY_APP: staging-fixture
+      POLICY_ALLOW_BLOCKS: "1"
+      WAF_MODE: shadow
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,7 +45,7 @@ jobs:
       - run: python -m pip install requests python-dotenv pyotp==2.12.5
       - run: python scripts/pilot.py up
       - run: python scripts/renew_tls.py --force
-      - run: python scripts/check_staging.py --failover
+      - run: python scripts/check_staging.py --failover --policies
       - name: Restore PostgreSQL into a temporary database and compare records
         run: docker compose --env-file .env.staging exec -T db sh < scripts/check_restore.sh
       - name: Stop isolated CI services

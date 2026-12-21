@@ -16,6 +16,7 @@ import os
 import time
 from ipaddress import ip_address
 
+from api import policies
 from api.auth import require_operator
 from api.audit import AuditEvent, record
 from storage.db import (
@@ -29,6 +30,8 @@ from core.threat_intel import block_ip, unblock_ip, get_blocked_ips
 
 # ── Blueprint ─────────────────────────────────────────────────────────
 api_bp = Blueprint("api", __name__, url_prefix="/api")
+
+api_bp.add_url_rule("/policies", "policies", policies.manage, methods=["GET", "POST"])
 
 VIEWER_ENDPOINTS = frozenset({
     "api.dashboard_data", "api.stats", "api.daily_stats", "api.get_logs",
@@ -139,7 +142,7 @@ def analyze_request():
         "ip":      data.get("ip", request.remote_addr or "unknown"),
     }
 
-    result = analyze(req)
+    result = analyze(req, route_policy=policies.active())
     log_request(result, req)
 
     result.pop("features", None)

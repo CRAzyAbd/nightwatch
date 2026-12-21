@@ -12,6 +12,17 @@ Use macOS or Linux with Python 3.12, Docker Compose v2 with environment-backed s
 
 Use `python3 scripts/pilot.py up` for a detached start with a single renewal check, or `python3 scripts/pilot.py status` to inspect the project. The launcher reuses existing files. Never regenerate missing credentials against an existing database without a recovery plan. The automated smoke and load scripts additionally require the Python dependencies from the README. The demo and generated sign-in factors are for one trusted local machine only.
 
+## Application policies
+
+Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment. Use lowercase letters, digits and hyphens, starting with a letter, up to 48 characters. Use the same value and shared database across its replicas. One deployment has one upstream. A request header cannot select an application. Leave `ROUTE_PROFILE` unset. Existing file profiles continue to work with management disabled.
+
+1. Start an isolated pilot with `WAF_MODE=shadow`. Sign in as administrator and open **Policies**. Paste a [reviewed draft](public-apps.md#structured-profiles) up to 64 KiB. Keep credentials, personal information and actual user paths out of policy names. These documents persist in SQL and backups.
+2. Select **Review changes**, inspect the added, changed and removed routes, then **Publish reviewed version**. Publication takes effect on the next analysis. A stale version returns HTTP 409. Save any local edits before reloading. A viewer cannot read or write the journal.
+3. Select a prior version, **Preview rollback**, then publish. This creates a new revision. Version zero removes all managed constraints. The dashboard lists the latest 50 revisions. The API supports older versions via `GET /api/policies?version=1`.
+4. By default, managed profiles only monitor. Set `POLICY_ALLOW_BLOCKS=1` on every replica before previewing either blocking mode. In shadow these are still forwarded. Revert to a monitoring profile before removing this flag, or the replica will be unavailable. Verify the active revision before leaving shadow. Keep a separate database for a different environment.
+
+Each publication writes an operator event in the same transaction as its immutable version. Deployments that disable automatic schema creation must create the new `policy_versions` table with the application factory before starting workers. The staging restore drill checks this table. CI also exercises a fixture publication and rollback on the disposable stack.
+
 ## Shadow mode
 
 Keep `WAF_MODE=enforce` (the default) on protected services. For a private pilot, set `WAF_MODE=shadow` in `.env.staging` and recreate all proxy replicas. Confirm the dashboard warning on each replica. In this mode **all engine blocks are forwarded to the backend**, including critical matches. Use an isolated target or an independent layer of protection. The proxy still applies existing IP bans, rate limits and body limits. It skips automatic bans from engine findings. A client cannot switch this setting.
