@@ -155,6 +155,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **Pilot an application** · [Connect a backend](docs/operations.md#onboard-a-backend) · [Preview and roll back policies](docs/operations.md#application-policies) · [Inspect would-block decisions](docs/operations.md#shadow-mode)
 
+**WordPress shadow check** · [Run it locally](docs/operations.md#wordpress-shadow-rehearsal) with `python3 scripts/check_wordpress.py`. WordPress 7.2 returned the expected content for all 59 scripted visitor actions. None would have been blocked. A separate form control verified shadow forwarding.
+
+[Paired precision check](docs/public-apps.md#required-form-fields) · On the July 19 public replay, opt-in required form fields detected 17 more labelled positives without losing any existing detections or adding false blocks. Precision moved from 94.3743% to 94.3792%. The 1,091 existing false blocks remain.
+
 [WordPress replay](docs/public-apps.md#wordpress-replay-with-incomplete-route-coverage) · Monitoring unknown routes reduced false blocks to 1,091 of 21,309, with 54.31% block recall. This still exceeds the 1% budget. Use [shadow mode](docs/operations.md#shadow-mode) on an isolated pilot to inspect would-block decisions before enforcement.
 
 On VAmPI, exact paths blocked 824 legitimate requests that the structured profile forwarded. For WordPress, the structured profile still blocked 70.76% of requests labelled normal. Keep it off live traffic. [Draft and evaluate an application policy](docs/evaluation.md#private-holdout) using separate fit and holdout data.

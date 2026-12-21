@@ -1,0 +1,68 @@
+# For scripts/check_wordpress.py only. No published ports or host bind mounts.
+networks:
+  default:
+    internal: true
+volumes:
+  site: {}
+services:
+  db:
+    image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${FIXTURE_PASSWORD:?Use scripts/check_wordpress.py}
+      MARIADB_ROOT_PASSWORD: ${FIXTURE_ROOT:?Use scripts/check_wordpress.py}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  wordpress:
+    image: wordpress:php8.3-apache@sha256:8d801e7fb2d029f6c8c98c64e342bd20aff3e35eb0f7a6bb9b7cb303d126bfa4
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: ["site:/var/www/html"]
+    environment: &wp
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_PASSWORD: ${FIXTURE_PASSWORD:?Use scripts/check_wordpress.py}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('DISABLE_WP_CRON', true);
+        define('WP_HTTP_BLOCK_EXTERNAL', true);
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(file_exists('wp-config.php') && @fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  install:
+    image: wordpress:cli-php8.3@sha256:50ab25a2d8495c847057edad73787e26b8246c984d238090efe0cc001e93897c
+    user: "33:33"
+    environment: *wp
+    volumes: ["site:/var/www/html"]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        wp core install --url=http://wordpress --title=Bookshop --admin_user=fixture --admin_email=fixture@example.invalid --skip-email >/dev/null
+        wp option update permalink_structure '' >/dev/null
+        wp post create --post_status=publish --post_title='New arrivals' --post_content='Books and maps' >/dev/null
+        wp core version
+  probe:
+    build: .
+    command: ["python", "-m", "benchmark.wordpress_shadow"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHON_DOTENV_DISABLED: "1"
+      ML_ENABLED: "false"
+      WAF_MODE: shadow
+      TARGET_URL: http://wordpress
+      DATABASE_URL: sqlite:////tmp/fixture.db
+      POLICY_APP: wordpress-fixture
+      POLICY_ALLOW_BLOCKS: "1"
+      RATE_LIMIT_REQUESTS: "500"
+      LOG_LEVEL: ERROR
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

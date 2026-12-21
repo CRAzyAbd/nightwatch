@@ -1,0 +1,28 @@
+{
+  "benign": {
+    "ALLOW": 58,
+    "BLOCK": 0,
+    "MONITOR": 1
+  },
+  "categories": {
+    "feed": 1,
+    "heartbeat": 5,
+    "home": 1,
+    "login_page": 1,
+    "post": 1,
+    "rest_list": 14,
+    "rest_search": 24,
+    "search": 12
+  },
+  "control": {
+    "forwarded": true,
+    "shadow": "BLOCK",
+    "wordpress_status": 400
+  },
+  "flagged": {
+    "login_page_MONITOR": 1
+  },
+  "rollback": true,
+  "verified_logs": 60,
+  "wordpress_version": "7.2"
+}

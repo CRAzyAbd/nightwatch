@@ -46,6 +46,21 @@ Keep `WAF_MODE=enforce` (the default) on protected services. For a private pilot
 - Compare `sum by (verdict) (increase(nightwatch_shadow_total[1h]))` with independently reviewed outcomes. A would-block count alone cannot establish false positives. The counter tracks analysis even if a later upstream request fails. Avoid retaining private paths or headers in test inputs.
 - The administrator analysis endpoint simulates the engine. It never forwards traffic. To revert, restore `WAF_MODE=enforce`, recreate every replica, confirm the banner is gone and verify forwarding with a controlled staging fixture.
 
+### WordPress shadow rehearsal
+
+Run `python3 scripts/check_wordpress.py` with Docker Compose from the repository root. The command builds the local proxy and creates a uniquely named, disposable project. It pulls pinned WordPress, WP-CLI and MariaDB images as needed. Containers run on an internal network without published ports. A fresh database and generated credentials are used for every run. The launcher removes that project's volumes and services on exit. No existing site, customer records or public attack samples are used.
+
+The probe starts a single rules-only NIGHTWATCH HTTP server inside the test container, publishes a two-route fixture in `known_routes` mode through the operator API and confirms shadow mode. The backend runs actual WordPress with plain permalinks. The workload includes the homepage, an article, feed, login page view, searches, [REST post queries](https://developer.wordpress.org/rest-api/reference/posts/) and heartbeat forms. It checks response content, effective verdict headers, stored shadow decisions, absence of bans and policy rollback.
+
+| Observed on WordPress 7.2 | Result |
+| --- | --- |
+| Valid visitor requests | 59 of 59 returned expected content |
+| Original engine decisions | 58 ALLOW, 1 MONITOR for the unlisted login page, 0 BLOCK |
+| Separate incomplete form | Would block for a missing required key. Forwarded with MONITOR. WordPress returned its own HTTP 400. |
+| Request records and rollback | All 60 matched. Restored the empty policy. |
+
+[Aggregate result](wordpress-shadow.json) · This is a compatibility check with scripted inputs. The incomplete form tests forwarding and is excluded from the benign count. There are no attack labels here. Neither precision nor recall can be estimated from this run. Plugins, authenticated editing, caching, proxy failover and real visitor distributions require separate testing. Use a private, approved application copy for any broader trial.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.
