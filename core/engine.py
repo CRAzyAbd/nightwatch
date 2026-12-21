@@ -193,7 +193,7 @@ def analyze(request: Dict[str, Any], *, route_policy=None) -> Dict[str, Any]:
     routes, mode = profile.configured() if route_policy is None else route_policy
     deviation = profile.deviation(routes, request) if routes else None
     if deviation:
-        enforce = mode == "block"
+        enforce = profile.enforces(mode, deviation)
         matched_rules.append({"id": "PROFILE_" + deviation, "attack_type": "RouteProfile",
                               "severity": "HIGH" if enforce else "MEDIUM",
                               "name": "Route profile mismatch", "description": deviation})

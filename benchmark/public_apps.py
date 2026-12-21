@@ -102,7 +102,7 @@ def score(training, records, policies, *, drift=False):
     def evaluate(key):
         req = request(key)
         result = engine.analyze(req, route_policy=(None, "monitor"))
-        deviations = {name: profile.deviation(routes, req) for name, routes in policies.items()}
+        deviations = {name: profile.deviation(routes, req) for name, (routes, _) in policies.items()}
         return result["verdict"], deviations
 
     for (label, key), weight in records.items():
@@ -116,11 +116,13 @@ def score(training, records, policies, *, drift=False):
             unseen["rules"].add(label, verdict)
         for name, deviation in deviations.items():
             # Enforcing a profile can only add a BLOCK. Existing rule blocks stand.
-            action = "BLOCK" if deviation else verdict
+            action = verdict
+            if deviation and verdict != "BLOCK":
+                action = "BLOCK" if profile.enforces(policies[name][1], deviation) else "MONITOR"
             metrics[name].add(label, action, weight)
             if novel:
                 unseen[name].add(label, action)
-            if label == "benign" and deviation and verdict != "BLOCK":
+            if label == "benign" and action == "BLOCK" and verdict != "BLOCK":
                 reasons[name][deviation] += weight
     conflicts = sum(1 for label, key in records
                     if label == "benign" and ("malicious", key) in records)
@@ -155,8 +157,9 @@ def compare(rows):
     for app in sorted({app for app, _ in groups}):
         training = groups[app, "fit"]
         known = {key for _, key in training}
-        policies = {name: profile.learn((request(key) for _, key in training.elements()), structured=enabled)
+        policies = {name: (profile.learn((request(key) for _, key in training.elements()), structured=enabled), "block")
                     for name, enabled in (("exact", False), ("structured", True))}
+        policies["known_routes"] = (policies["structured"][0], "known_routes")
         report = {"training_benign": training.total(), "training_distinct": len(known),
                   "holdout": score(known, groups[app, "score"], policies)}
         if (app, "drift") in groups:

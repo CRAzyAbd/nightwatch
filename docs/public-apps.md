@@ -20,6 +20,23 @@ The structured profile qualifies for further review on VAmPI only. Keep live enf
 - **crAPI · hold.** The structured profile detected 99 more positive requests than exact matching. With just 180 benign requests the upper false-block bound is 2.09% despite zero observed mistakes. The lower recall bound is 42.90%. Two hundred positive occurrences repeat an input seen in benign training.
 - **WordPress · hold.** The default rules had higher balanced accuracy. Of the 15,078 structured-profile false blocks, 1,076 were already blocked by rules, 13,987 came from unknown routes and 15 came from new fields. In a later benign-only window, both profiles blocked 220 of 357,808 requests while rules blocked zero. That window contains only 116 distinct inputs. The changing mix is a reason to keep monitoring over time.
 
+### WordPress replay with incomplete route coverage
+
+For a reviewed partial inventory, set `ROUTE_PROFILE` to the structured profile file and `PROFILE_MODE=known_routes`. Unknown method/path pairs generate MONITOR findings. Listed routes still enforce field, type and repetition constraints. The 128-field parser cap and independent rule blocks remain in force. Default behavior is unchanged.
+
+This is a retrospective comparison on previously examined samples. [Full replay](wordpress-replay.json) includes both splits and distinct-input sensitivity. Run the commands below and select the `wordpress` key from each JSON output.
+
+| Sample | Policy | Benign blocked | Benign monitored | Positive block recall |
+| --- | --- | ---: | ---: | ---: |
+| July 18 | Rules | 34.86% | 0% | 66.67% |
+| July 18 | Strict structured | 75.56% | 0% | 95.10% |
+| July 18 | Known routes | 35.29% | 40.27% | 67.33% |
+| July 19 | Rules | 5.05% | 0% | 54.07% |
+| July 19 | Strict structured | 70.76% | 0% | 96.29% |
+| July 19 | Known routes | 5.12% | 65.64% | 54.31% |
+
+**Hold enforcement.** On July 19 the change moved 13,987 benign and 14,145 positive requests from BLOCK to MONITOR. It added 83 positive blocks and 15 false blocks over rules alone. The later benign window had zero blocks under known routes. Both mixed days exceed the 1% false-block budget even with rules alone. Review label conflicts and obtain fresh application labels before considering exceptions. No paths or rule IDs are exempted.
+
 ### Repeated requests and conflicting labels
 
 The main results include every scoreable record. A second analysis counts each distinct input once, excluding inputs previously seen during fitting and those assigned both labels in the mixed holdout. There were 520 conflicting inputs on WordPress, one on crAPI and zero on VAmPI. Different labels can reflect original context absent from the four input fields.

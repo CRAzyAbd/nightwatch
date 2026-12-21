@@ -19,6 +19,19 @@ class ProfileTests(unittest.TestCase):
         with patch.multiple(engine, RULES=[rule], ML_AVAILABLE=True, _ensemble=model, DRIFT_AVAILABLE=False):
             self.assertTrue(engine.analyze({"url": "/items"})["blocked"])
 
+    def test_incomplete_inventory(self):
+        policy = self.routes, "known_routes"
+        with patch.object(engine, "ML_AVAILABLE", False):
+            for path, expected in (("/new-post", "MONITOR"), ("/items?page=next", "BLOCK"),
+                                   ("/items?page=1", "ALLOW"), ("/items?size=s", "BLOCK")):
+                self.assertEqual(engine.analyze({"url": path}, route_policy=policy)["verdict"], expected)
+            rule = Mock(id="fixture", attack_type="test", severity="HIGH", description="test")
+            with patch.object(engine, "RULES", [rule]):
+                self.assertTrue(engine.analyze({"url": "/new-post"}, route_policy=policy)["blocked"])
+        with patch.dict(os.environ, ROUTE_PROFILE="", PROFILE_MODE="known_routes"):
+            with self.assertRaises(ValueError):
+                profile.configured()
+
     def test_shapes(self):
         for url, reason in [("/items?page=11", None), ("/items?page=next", "TYPE"),
                             ("/items?page=1&page=2", "MULTIPLICITY"), ("/other", "ROUTE"),

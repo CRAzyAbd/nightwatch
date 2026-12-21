@@ -37,6 +37,9 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(result["a"]["holdout"]["exact"]["confusion"]["tn"], 5)
         self.assertEqual(result["a"]["later_benign"]["exact"]["fp"], 1)
         self.assertEqual(result["b"]["holdout"]["exact"]["screen"]["status"], "hold")
+        self.assertEqual(result["a"]["later_benign"]["known_routes"]["fp"], 0)
+        counts = result["a"]["holdout"]["known_routes"]["counts"]
+        self.assertEqual(counts["malicious_MONITOR"], 1)
         self.assertNotIn("/unknown", str(result))
 
     def test_novel_inputs_exclude_repeats_and_conflicts(self):

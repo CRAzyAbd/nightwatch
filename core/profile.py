@@ -73,11 +73,19 @@ def load(path):
     return routes
 
 
+MODES = ("monitor", "known_routes", "block")
+
+
+def enforces(mode, reason):
+    """Incomplete inventories may still enforce constraints on listed routes."""
+    return mode == "block" or (mode == "known_routes" and reason != "ROUTE")
+
+
 def configured():
     path = os.getenv("ROUTE_PROFILE")
     mode = os.getenv("PROFILE_MODE", "monitor")
-    if mode not in ("block", "monitor") or (mode == "block" and not path):
-        raise ValueError("Choose monitor or block and provide ROUTE_PROFILE for enforcement")
+    if mode not in MODES or (mode != "monitor" and not path):
+        raise ValueError("Choose monitor, known_routes or block and provide ROUTE_PROFILE for enforcement")
     return (load(path), mode) if path else (None, mode)
 
 
