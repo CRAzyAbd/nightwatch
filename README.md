@@ -159,6 +159,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Editor and store check](docs/operations.md#wordpress-editor-and-store)** · Add `--shop` to exercise WooCommerce and a signed-in draft edit. A narrow, optional WordPress setting prevents the SQL comment rule from mistaking a standard paragraph for a threat.
 
+**[Five-minute rehearsal](docs/operations.md#five-minute-wordpress-shadow-test)** · `python3 scripts/check_wordpress.py --shop --soak` checks 900 additional requests against the running store and verifies each logged decision.
+
 **[Rule analysis](docs/public-apps.md#which-rules-blocked-legitimate-traffic)** · A reviewed flag policy moved 186 labelled benign blocks to monitoring over two public replay days without losing detections. These previously examined records still exceed the 1% false-block budget.
 
 [Paired precision check](docs/public-apps.md#required-form-fields) · On the July 19 public replay, opt-in required form fields detected 17 more labelled positives without losing any existing detections or adding false blocks. Precision moved from 94.3743% to 94.3792%. The 1,091 existing false blocks remain.

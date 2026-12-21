@@ -1,0 +1,74 @@
+{
+  "benign": {
+    "ALLOW": 61,
+    "BLOCK": 0,
+    "MONITOR": 8
+  },
+  "blocking_findings": {},
+  "categories": {
+    "block_edit": 1,
+    "cart": 1,
+    "cart_add": 1,
+    "cart_remove": 1,
+    "cart_update": 1,
+    "catalog": 1,
+    "draft": 1,
+    "editor_login": 1,
+    "editor_session": 1,
+    "feed": 1,
+    "heartbeat": 5,
+    "home": 1,
+    "login_page": 1,
+    "post": 1,
+    "read_draft": 1,
+    "rest_list": 14,
+    "rest_search": 24,
+    "search": 12
+  },
+  "control": {
+    "forwarded": true,
+    "shadow": "BLOCK",
+    "wordpress_status": 400
+  },
+  "flagged": {
+    "block_edit_MONITOR": 1,
+    "cart_add_MONITOR": 1,
+    "cart_remove_MONITOR": 1,
+    "cart_update_MONITOR": 1,
+    "draft_MONITOR": 1,
+    "editor_login_MONITOR": 1,
+    "editor_session_MONITOR": 1,
+    "login_page_MONITOR": 1
+  },
+  "rollback": true,
+  "soak": {
+    "categories": {
+      "catalog": 15,
+      "feed": 15,
+      "heartbeat": 75,
+      "home": 15,
+      "login_page": 15,
+      "post": 15,
+      "rest_list": 210,
+      "rest_search": 360,
+      "search": 180
+    },
+    "decisions": {
+      "ALLOW": 885,
+      "BLOCK": 0,
+      "MONITOR": 15
+    },
+    "latency_ms": {
+      "max": 1047.17,
+      "p50": 55.31,
+      "p95": 66.66,
+      "p99": 69.91
+    },
+    "requests": 900,
+    "seconds": 307.39,
+    "verified_logs": 900
+  },
+  "verified_logs": 70,
+  "woocommerce_version": "11.4.1",
+  "wordpress_version": "7.2"
+}
