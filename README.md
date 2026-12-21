@@ -135,6 +135,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Multi-worker staging
 
+[Private multi-host template](docs/private-pilot.md) · Two workers on distinct hosts, private ingress rules and a certificate request. Validated offline. Cluster testing remains open.
+
 [Launch the eight-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. Nginx balances two firewall replicas with two Gunicorn workers each. Both share PostgreSQL and Redis. The [failover drill](docs/operations.md#single-host-failover-drill) stops one replica at a time. Traffic, operator and Grafana listeners use HTTPS on separate loopback ports with a 30-day local certificate.
 
 ![Grafana during local traffic and rate limit checks](screenshots/12-grafana.png)

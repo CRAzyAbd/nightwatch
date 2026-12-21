@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: nightwatch-pilot
+  name: nightwatch
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 1, maxSurge: 0}
+  selector:
+    matchLabels: {app: nightwatch}
+  template:
+    metadata:
+      labels: {app: nightwatch}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {app: nightwatch}
+      containers:
+        - name: proxy
+          image: registry.invalid/nightwatch:replace-with-reviewed-digest
+          command: ["python", "-m", "scripts.serve"]
+          ports: [{name: http, containerPort: 8000}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 250m, memory: 384Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          env:
+            - {name: TARGET_URL, value: "https://backend.invalid"}
+            - {name: POLICY_APP, value: "private-pilot"}
+            - {name: POLICY_ALLOW_BLOCKS, value: "0"}
+            - {name: WAF_MODE, value: "enforce"}
+            - {name: WEB_CONCURRENCY, value: "2"}
+            - {name: OPERATOR_FILE, value: /run/identity/operators.json}
+            - {name: REQUIRE_MFA, value: "1"}
+            - {name: TRUST_PROXY, value: "1"}
+            - {name: SPLIT_INGRESS, value: "1"}
+            - {name: AUTO_CREATE_TABLES, value: "false"}
+            - {name: ML_ENABLED, value: "false"}
+            - {name: ABUSEIPDB_ENABLED, value: "false"}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - name: API_SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: nightwatch-runtime, key: API_SECRET_KEY}
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: nightwatch-runtime, key: JWT_SECRET_KEY}
+            - name: METRICS_TOKEN
+              valueFrom:
+                secretKeyRef: {name: nightwatch-runtime, key: METRICS_TOKEN}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: nightwatch-runtime, key: DATABASE_URL}
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: nightwatch-runtime, key: REDIS_URL}
+          startupProbe:
+            httpGet: {path: /api/health, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            timeoutSeconds: 6
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/health, port: http}
+            timeoutSeconds: 4
+            periodSeconds: 15
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: operators, mountPath: /run/identity, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+        - name: operators
+          secret:
+            secretName: nightwatch-operators
+            defaultMode: 288 # 0440
+            items: [{key: operators.json, path: operators.json}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  namespace: nightwatch-pilot
+  name: nightwatch
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: nightwatch}

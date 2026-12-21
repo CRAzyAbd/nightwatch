@@ -1,0 +1,19 @@
+# The private gateway must use this secret and reload on rotation.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  namespace: nightwatch-edge
+  name: nightwatch-edge
+spec:
+  secretName: nightwatch-edge-tls
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: private-pilot-issuer
+  dnsNames:
+    - traffic.pilot.invalid
+    - operators.pilot.invalid
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    rotationPolicy: Always

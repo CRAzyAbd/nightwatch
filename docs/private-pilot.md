@@ -1,0 +1,30 @@
+# Private multi-host pilot
+
+**Design and schema check only.** The [Kustomize base](../deploy/private) has no public listener. It contains intentionally unresolved image, backend and DNS names. No host, cluster or issuer is provisioned by these files.
+
+## Check offline
+
+Use a separate Python environment and kubectl with Kustomize. Download [the pinned certificate definitions](https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.crds.yaml) to a temporary folder outside the repository. Treat them as validation input only.
+
+```bash
+python -m pip install pyyaml==6.0.5 kubernetes-validate==1.37.0 jsonschema==4.26.0
+kubectl kustomize deploy/private > ../rendered.yaml
+python scripts/check_private.py ../rendered.yaml ../cert-manager.crds.yaml
+```
+
+The checker verifies the definition digest, validates the four native objects against strict Kubernetes 1.36 schemas and validates the certificate against its OpenAPI schema. It also checks placement constraints and service scope. Admission, controller behavior, DNS, TLS and failover still require a private rehearsal.
+
+## Deployment prerequisites
+
+1. Prepare isolated `nightwatch-pilot` and `nightwatch-edge` namespaces. Require two schedulable nodes with distinct [hostname labels](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/). The [disruption budget](https://kubernetes.io/docs/tasks/run-application/configure-pdb/) requests one available replica during voluntary disruptions. Test capacity with a single remaining replica. Restrict label and namespace changes to trusted operators.
+2. Pin a reviewed image digest. Replace the example HTTPS backend and application ID. Keep `WAF_MODE=enforce` for the private gateway. Test shadow only on a disposable upstream. Use different stacks and secrets for different tenants.
+3. Supply a high-availability PostgreSQL service, Redis with no eviction, and encrypted connections with verified server identities. Provide the five keys listed in `workload.yaml` via the `nightwatch-runtime` Secret. Use `postgresql+psycopg` and `rediss` URLs, appropriate CA trust and distinct random signing keys. Project [named accounts](operations.md#named-operators) into the `operators.json` key of `nightwatch-operators`. Pin and rotate secret versions across all pods.
+4. Back up SQL. Initialize schema once using the reviewed image in a private job with a separate schema owner and `AUTO_CREATE_TABLES=true`, running `python -c 'from app import create_app; create_app()'`. Give runtime workers only required table and sequence rights. Table creation is disabled on the replicas. Plan explicit migrations for existing columns.
+5. Install an approved cert-manager controller and a namespace-scoped `private-pilot-issuer` in the edge namespace. Substitute both private DNS names. The [Certificate](https://cert-manager.io/docs/usage/certificate/) requests a rotating key and renewal 30 days before expiry. Bind the resulting `nightwatch-edge-tls` Secret to a trusted private gateway that reloads it. Verify both names and the served serial after a test renewal.
+6. Configure the edge separately for the chosen provider. Limit source pods to the gateway in the edge namespace. Verify [NetworkPolicy enforcement](https://kubernetes.io/docs/concepts/services-networking/network-policies/) with your networking plugin and review other additive policies. Require encrypted pod-to-pod transport via the platform. Expose only the traffic hostname to test clients. Require operator identity checks for the separate admin hostname. On both listeners discard incoming forwarding and surface headers, set one verified client address in `X-Forwarded-For`, overwrite `X-Nightwatch-Surface` with `traffic` or `operator` and deny `/metrics`. Add a private metrics path for authenticated scrapers separately. Never route traffic to bare worker ports.
+
+## Rehearsal and rollback
+
+- Verify readiness, TLS trust, operator isolation, audit records, quota sharing and rollback of a test policy. Keep logs private. Confirm both replicas report the same application version.
+- Remove a single worker from service during representative load. Measure errors and tail latency, recover capacity and repeat on the other host. Rehearse database and cache failover and verify a restore on a separate host.
+- On any unexpected exposure, stop ingress. Restore the prior image, configuration and policy revision. Check database compatibility before resuming. Routinely exercise these steps and connect alarms to an on-call destination before routing real users.
