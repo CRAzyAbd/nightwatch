@@ -5,8 +5,8 @@ import base64
 import secrets
 
 
-def main():
-    path = Path(__file__).resolve().parents[1] / ".env.mfa"
+def main(folder=Path(__file__).resolve().parents[1]):
+    path = folder / ".env.mfa"
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:

@@ -135,6 +135,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 [Build a local release candidate](docs/releases.md) · Versioned images from committed sources with an installed-package inventory and dependency checks.
 
+## Multiple applications
+
+[Manage separate pilots](docs/applications.md) · Run two loopback applications with independent databases, policies, credentials and incident reports. The isolation drill changes one policy and verifies that the second application's decision stays unchanged.
+
 ## Multi-worker staging
 
 [Private multi-host template](docs/private-pilot.md) · Two workers on distinct hosts, private ingress rules and a certificate request. The [read-only rollout check](docs/private-pilot.md#check-the-running-pilot) compares pod placement, endpoints and certificate status. Tested offline. Live cluster testing remains open.

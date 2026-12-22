@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 import secrets
 
-path = Path(__file__).resolve().parents[1] / ".env.staging"
-if __name__ == "__main__":
+def generate(folder):
+    path = folder / ".env.staging"
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
@@ -14,3 +14,7 @@ if __name__ == "__main__":
                     "VIEWER_PASSWORD", "REDIS_PASSWORD", "METRICS_TOKEN", "GRAFANA_PASSWORD"):
             f.write(f"{key}={secrets.token_hex(24)}\n")
     print("Created .env.staging with independent local credentials.")
+
+
+if __name__ == "__main__":
+    generate(Path(__file__).resolve().parents[1])

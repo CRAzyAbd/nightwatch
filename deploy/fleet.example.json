@@ -1,0 +1,4 @@
+[
+  {"name": "editorial", "target": "http://target:5001", "ports": [28080, 28081, 28082]},
+  {"name": "store", "target": "http://target:5001", "ports": [29080, 29081, 29082]}
+]

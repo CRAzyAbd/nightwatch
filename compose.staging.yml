@@ -2,10 +2,13 @@ name: nightwatch-staging
 services:
   edge:
     image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
-    ports: ["127.0.0.1:18080:80", "127.0.0.1:18081:81", "127.0.0.1:13000:82"]
+    ports:
+      - "127.0.0.1:${NW_TRAFFIC_PORT:-18080}:80"
+      - "127.0.0.1:${NW_OPERATOR_PORT:-18081}:81"
+      - "127.0.0.1:${NW_GRAFANA_PORT:-13000}:82"
     volumes:
       - ./nginx/staging.conf:/etc/nginx/nginx.conf:ro
-      - ./.tls:/etc/nightwatch/tls:ro
+      - ${NW_STATE_DIR:-.}/.tls:/etc/nightwatch/tls:ro
     depends_on:
       waf: {condition: service_healthy}
       peer: {condition: service_healthy}
@@ -19,7 +22,7 @@ services:
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    env_file: .env.mfa
+    env_file: ${NW_STATE_DIR:-.}/.env.mfa
     environment:
       REQUIRE_MFA: "1"
       POLICY_APP: ${POLICY_APP:-}
@@ -103,7 +106,7 @@ services:
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_SERVER_ROOT_URL: https://127.0.0.1:13000/
+      GF_SERVER_ROOT_URL: https://127.0.0.1:${NW_GRAFANA_PORT:-13000}/
       GF_SECURITY_COOKIE_SECURE: "true"
     volumes:
       - ./monitoring/provisioning:/etc/grafana/provisioning:ro
