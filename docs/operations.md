@@ -99,6 +99,14 @@ Run `python3 scripts/check_wordpress.py --shop --concurrent` with the same prere
 
 [Local run](wordpress-concurrent.json) · All six carts retained their distinct quantities. The 213 simultaneous-workload requests produced 192 ALLOW and 21 MONITOR decisions, with 213 matching logs. The concurrent phase took 1.757 seconds, with p95 at 68.10 ms and p99 at 74.11 ms. This is a short correctness check. It uses one host, SQLite and a development HTTP server. Do not use the observed throughput to size production.
 
+### Five-minute WordPress shadow test
+
+Run `python3 scripts/check_wordpress.py --shop --soak` from the repository root. Add `--zip` and the path to the pinned ZIP to reuse a local download. The launcher performs the extended checks once. Then a fresh unauthenticated client cycles through homepage and post reads, search, feeds, REST requests, heartbeat forms, login page views and the product catalog. No cart mutations or draft writes are repeated during this phase. Omitting `--shop` uses the same test without the plugin or catalog.
+
+The client issues 900 sequential requests at up to three starts per second. It checks the expected WordPress content and compares every action with the corresponding persisted ID, path, method, original decision and forwarded verdict. An unexpected block or monitor, a gap in the log or a failed rollback fails the run. The deliberate incomplete form stays outside the timed phase. The proxy uses the disposable fixture quota of 500 requests a minute, SQLite and one HTTP server. The test does not change normal deployment limits.
+
+The [aggregate run](wordpress-soak.json) reports the timed phase separately under `soak`. Latencies measure complete requests from the internal client, excluding deliberate pacing and the final log check. These results measure compatibility on a single host. A concurrent production capacity test needs separate measurements with realistic data and a representative deployment.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.

@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 from threading import Thread
+from time import monotonic, sleep
 from urllib.parse import urlencode
 
 import requests
@@ -97,6 +98,46 @@ def shop_and_editor(send, cases, actions):
     require(saved["content"]["raw"] == content, "Draft content changed")
 
 
+def soak(base, read_logs, last_id):
+    """Bounded closed-loop traffic on the private fixture. Never follow redirects."""
+    plan = list(visitors())
+    if os.getenv("EDITOR_PASSWORD"):
+        plan.append(("catalog", "/?rest_route=/wc/store/v1/products", None))
+    samples, checks = [], []
+    counts = Counter(ALLOW=0, MONITOR=0, BLOCK=0)
+    started = monotonic()
+    with requests.Session() as visitor:
+        visitor.trust_env = False
+        for i in range(900):
+            kind, path, data = plan[i % len(plan)]
+            start = monotonic()
+            response = visitor.request("POST" if data else "GET", base + path, data=data,
+                                       timeout=15, allow_redirects=False)
+            samples.append((monotonic() - start) * 1000)
+            if kind == "catalog":
+                require(response.status_code == 200 and response.json()[0]["name"] == "Field notes",
+                        "Missing catalog item")
+            else:
+                check_response(kind, response)
+            checks.append((kind, path.partition("?")[0], response.request.method,
+                           response.headers["X-Nightwatch-Verdict"]))
+            sleep(max(0, 1/3 - (monotonic() - start)))
+    elapsed = monotonic() - started
+    rows = [row for row in reversed(read_logs()) if row["id"] > last_id]
+    require(len(rows) == len(checks), "Soak record count changed")
+    for i, ((kind, path, method, decision), row) in enumerate(zip(checks, rows, strict=True), 1):
+        expected = "MONITOR" if kind == "login_page" else "ALLOW"
+        require(row["id"] == last_id + i and row["url"] == path and row["method"] == method
+                and row["shadow_verdict"] == row["verdict"] == decision == expected,
+                f"Unexpected soak decision or missing record at {i} ({kind})")
+        counts[decision] += 1
+    samples.sort()
+    return dict(seconds=round(elapsed, 2), requests=len(samples), verified_logs=len(rows),
+                categories=Counter(c[0] for c in checks), decisions=counts,
+                latency_ms={k: round(samples[i], 2) for k, i in
+                            (("p50", 449), ("p95", 854), ("p99", 890), ("max", -1))})
+
+
 def exercise(base):
     client = requests.Session()
     client.trust_env = False
@@ -149,6 +190,9 @@ def exercise(base):
         extra["concurrent"] = exercise_concurrent(
             base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"],
             control_row["id"], bool(os.getenv("EDITOR_PASSWORD")))
+    if os.getenv("WP_SOAK") == "1":
+        extra["soak"] = soak(base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"],
+                             control_row["id"])
     require(send("/api/dashboard/data", headers=auth).json()["blocked_ips"] == [], "Unexpected ban")
     require(send("/api/policies", headers=auth, json=dict(base=1, restore=0)).status_code == 201,
             "Could not restore policy")
