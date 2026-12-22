@@ -1,0 +1,115 @@
+"""Roll a local image through the two disposable staging replicas with automatic rollback."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+from tempfile import TemporaryDirectory
+
+if __package__:
+    from .pilot import ROOT, COMPOSE, ready
+    from .release import version_tag
+else:
+    from pilot import ROOT, COMPOSE, ready
+    from release import version_tag
+
+REPLICAS = ("peer", "waf")
+
+
+class RehearsalFailure(Exception):
+    pass
+
+
+def roll(previous, candidate, replace, check):
+    changed = []
+    try:
+        for name in REPLICAS:
+            changed.append(name)
+            replace(name, candidate)
+            check(name)
+    except (Exception, KeyboardInterrupt) as failure:
+        errors = []
+        for name in reversed(changed):
+            try:
+                replace(name, previous[name])
+            except Exception:
+                errors.append(name)
+        if errors:
+            raise RuntimeError("Incomplete rollback. Check replicas " + ", ".join(errors)) from failure
+        raise
+
+
+def inspect(*args):
+    return sp.check_output(["docker", *args], text=True, cwd=ROOT).strip()
+
+
+def current(name):
+    container = inspect(*COMPOSE[1:], "ps", "-q", name)
+    state = inspect("inspect", "-f", "{{.Config.Image}} {{.Image}} {{.State.Health.Status}}", container)
+    tag, image, health = state.split()
+    if health != "healthy" or inspect("image", "inspect", "-f", "{{.Id}}", tag) != image:
+        raise RuntimeError(f"Unhealthy replica or changed local tag for {name}")
+    return tag, image
+
+
+def replace(name, build):
+    tag, image = build
+    if inspect("image", "inspect", "-f", "{{.Id}}", tag) != image:
+        raise RuntimeError("Unexpected image identity")
+    with TemporaryDirectory() as tmp:
+        overlay = Path(tmp) / "rollout.json"
+        overlay.write_text(json.dumps({"services": {name: {"image": tag}}}))
+        sp.run([*COMPOSE, "-f", str(overlay), "up", "-d", "--force-recreate", "--no-build", "--pull",
+                "never", "--no-deps", "--wait", "--wait-timeout", "90", name], cwd=ROOT, check=True)
+    if current(name)[1] != image:
+        raise RuntimeError(f"Wrong deployed image for {name}")
+    print(f"Verified {name} at {image[:19]}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("inventory", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--rehearse", action="store_true", help="Fail the last acceptance check and verify recovery")
+    mode.add_argument("--activate", action="store_true", help="Leave a passing candidate running on the fixture")
+    args = parser.parse_args()
+    data = json.loads(args.inventory.read_text())
+    tag = data["tag"]
+    version = inspect("image", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.version"}}', tag)
+    revision = inspect("image", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.revision"}}', tag)
+    if version_tag(version, revision) != tag or data["revision"] != revision:
+        raise SystemExit("Inventory and image labels differ")
+    candidate = tag, data["image"]
+    if inspect("image", "inspect", "-f", "{{.Id}}", tag) != candidate[1]:
+        raise SystemExit("Image ID has changed")
+    if (os.environ.get("POLICY_APP") != "staging-fixture" or os.environ.get("WAF_MODE") != "shadow"
+            or os.environ.get("TARGET_URL", "http://target:5001") != "http://target:5001"):
+        raise SystemExit("Use the synthetic staging fixture with shadow mode")
+    previous = {name: current(name) for name in REPLICAS}
+    for name in REPLICAS:
+        if previous[name][1] == candidate[1]:
+            raise SystemExit("Expected a different candidate image")
+        sp.run([*COMPOSE, "exec", "-T", name, "python", "-c",
+                "import os,sys; sys.exit(0 if os.getenv('POLICY_APP') == 'staging-fixture' "
+                "and os.getenv('WAF_MODE') == 'shadow' and os.getenv('TARGET_URL') == 'http://target:5001' else 1)"],
+               cwd=ROOT, check=True)
+    ready()
+
+    def accept(name):
+        ready()
+        if args.rehearse and name == REPLICAS[-1]:
+            raise RehearsalFailure("Synthetic rejection after both replacements")
+
+    try:
+        roll(previous, candidate, replace, accept)
+    except RehearsalFailure:
+        if any(current(name) != previous[name] for name in REPLICAS):
+            raise RuntimeError("Restored replicas differ from the original images")
+        ready()
+        print("Synthetic rejection verified. Both original replicas restored and HTTPS ready.")
+    else:
+        print("Both staging replicas passed the rollout.")
+
+
+if __name__ == "__main__":
+    main()

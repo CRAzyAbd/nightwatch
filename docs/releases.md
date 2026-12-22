@@ -11,3 +11,15 @@ The example version is illustrative. CI reserves `v0.0.0` for disposable checks.
 The builder uses a digest-pinned Python base. It runs `pip check` in an isolated container and records the installed Python distributions, Debian packages, image ID and architecture in JSON before tagging. The JSON is a package inventory. It does not certify the dependency chain. Build dependencies and package repositories can change, so two builds from the same revision may differ. Keep the tested image itself and record the registry digest separately if approved for publication. A local image ID cannot substitute for a registry digest in the Kubernetes template.
 
 The command performs no registry push, Git tag creation, installation or remote rollout. Inspect dependencies, review the image and test restoration before deployment.
+
+## Rehearse automatic rollback
+
+Use only the clean two-replica staging project with the bundled target, `POLICY_APP=staging-fixture`, `WAF_MODE=shadow` and `POLICY_ALLOW_BLOCKS=1`. Retain the same Compose project, settings, credentials and trusted checkout throughout. Do not run concurrent deployments, change any image tags or prune the Docker cache. Back up the database before a rollout. Only use a candidate compatible with the existing schema.
+
+```bash
+python3 scripts/rollout.py ../nightwatch-inventories/v1.2.3-0123456789ab.json --rehearse
+```
+
+Substitute the exact inventory path printed by the builder. The controller verifies the revision, version, candidate image ID, source settings and both healthy starting images. It replaces the peer first, waits for health and checks loopback HTTPS, then repeats for the other replica. The rehearsal rejects the candidate after both replacements. It restores the prior images in reverse order, including any partially replaced service, and verifies both IDs and HTTPS readiness. A real failure still exits unsuccessfully, including when rollback itself is incomplete.
+
+Use `--activate` only for a reviewed fixture candidate that should stay running after successful checks. A later base Compose recreation can replace it. This controller handles failures during the command. It cannot recover from a host crash or revert data changes. Retain the original image references separately and verify the desired release after any interruption.
