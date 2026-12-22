@@ -135,7 +135,9 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Multi-worker staging
 
-[Private multi-host template](docs/private-pilot.md) · Two workers on distinct hosts, private ingress rules and a certificate request. Validated offline. Cluster testing remains open.
+[Private multi-host template](docs/private-pilot.md) · Two workers on distinct hosts, private ingress rules and a certificate request. The [read-only rollout check](docs/private-pilot.md#check-the-running-pilot) compares pod placement, endpoints and certificate status. Tested offline. Live cluster testing remains open.
+
+[Rehearse PostgreSQL recovery](docs/operations.md#rehearse-a-database-restore) · Verify records and sequence state from a disposable deployment on an independent database instance.
 
 [Launch the eight-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. Nginx balances two firewall replicas with two Gunicorn workers each. Both share PostgreSQL and Redis. The [failover drill](docs/operations.md#single-host-failover-drill) stops one replica at a time. Traffic, operator and Grafana listeners use HTTPS on separate loopback ports with a 30-day local certificate.
 
@@ -181,7 +183,7 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 ## Investigate false positives
 
-Open **Investigate** as an administrator to review blocked and would-block requests, compare rule counts and record a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Operators retain control over publication and rollback.
+Open **Investigate** as an administrator to review blocked and would-block requests, compare rule counts and record a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Operators retain control over publication and rollback. Download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
 
 ## Operator API
 

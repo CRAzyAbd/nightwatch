@@ -1,6 +1,6 @@
 # Private multi-host pilot
 
-**Design and schema check only.** The [Kustomize base](../deploy/private) has no public listener. It contains intentionally unresolved image, backend and DNS names. No host, cluster or issuer is provisioned by these files.
+**Offline checks passed. Live cluster validation is pending.** The [Kustomize base](../deploy/private) has no public listener. It contains intentionally unresolved image, backend and DNS names. No host, cluster or issuer is provisioned by these files.
 
 ## Check offline
 
@@ -22,6 +22,18 @@ The checker verifies the definition digest, validates the four native objects ag
 4. Back up SQL. Initialize schema once using the reviewed image in a private job with a separate schema owner and `AUTO_CREATE_TABLES=true`, running `python -c 'from app import create_app; create_app()'`. Give runtime workers only required table and sequence rights. Table creation is disabled on the replicas. Plan explicit migrations for existing columns.
 5. Install an approved cert-manager controller and a namespace-scoped `private-pilot-issuer` in the edge namespace. Substitute both private DNS names. The [Certificate](https://cert-manager.io/docs/usage/certificate/) requests a rotating key and renewal 30 days before expiry. Bind the resulting `nightwatch-edge-tls` Secret to a trusted private gateway that reloads it. Verify both names and the served serial after a test renewal.
 6. Configure the edge separately for the chosen provider. Limit source pods to the gateway in the edge namespace. Verify [NetworkPolicy enforcement](https://kubernetes.io/docs/concepts/services-networking/network-policies/) with your networking plugin and review other additive policies. Require encrypted pod-to-pod transport via the platform. Expose only the traffic hostname to test clients. Require operator identity checks for the separate admin hostname. On both listeners discard incoming forwarding and surface headers, set one verified client address in `X-Forwarded-For`, overwrite `X-Nightwatch-Surface` with `traffic` or `operator` and deny `/metrics`. Add a private metrics path for authenticated scrapers separately. Never route traffic to bare worker ports.
+
+## Check the running pilot
+
+After deployment and before rehearsing a node drain, run this against the approved private environment. Supply a trusted kubeconfig and an explicit context. Use read-only access to get the deployment, service, disruption budget and network policy, list replicasets, pods and endpoint slices in `nightwatch-pilot`, and get the named Certificate in `nightwatch-edge`.
+
+```bash
+python3 scripts/check_cluster.py --context YOUR_PRIVATE_CONTEXT
+```
+
+The check reads resource status without fetching Secrets or printing manifests. It requires a completed rollout, digest-pinned proxy, ready pods owned by the deployment on distinct node names, matching ready endpoints, an internal service, an available disruption budget, the template gateway rule and a ready certificate with over seven days left. It expects this template's names and selectors. Wait for changes to settle and rerun after recovery. Use `python3 -m tests.test_cluster` to test the checker offline.
+
+Distinct node names cannot establish independent physical failure domains. Verify placement with the infrastructure owner. Other network policies can add access. Confirm the effective network restrictions, certificate actually served and gateway routing separately. The checker cannot demonstrate traffic continuity, database redundancy or certificate rotation.
 
 ## Rehearsal and rollback
 
