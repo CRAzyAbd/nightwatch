@@ -107,6 +107,16 @@ The client issues 900 sequential requests at up to three starts per second. It c
 
 The [aggregate run](wordpress-soak.json) reports the timed phase separately under `soak`. Latencies measure complete requests from the internal client, excluding deliberate pacing and the final log check. These results measure compatibility on a single host. A concurrent production capacity test needs separate measurements with realistic data and a representative deployment.
 
+### Sustained concurrent store test
+
+Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The three extensions `--sustained`, `--concurrent` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
+
+Nine windows each use six fresh concurrent clients. Each client waits at least one second between request starts, with no catch-up bursts. Each window includes 177 visitor actions and 36 store operations. The cart barrier checks that all six distinct quantities survive overlapping activity. A window fails on unexpected status or content, a wrong verdict, a cart mismatch, fewer than two overlapping client requests or incomplete logs. The run must last at least five minutes. It verifies 213 contiguous IDs per window and compares counts by method, path and decisions before advancing the cursor. This stays below the 1,000-row log API limit. Repeated identical paths are compared in aggregate.
+
+The report includes per-window latency percentiles and peak overlapping client calls. Whole-run latency uses individual samples. Elapsed time includes pacing and log reads, whereas latency excludes both. The initial editor and control requests are outside the timed phase. Results characterize paced compatibility on one disposable host with SQLite and a threaded development proxy. This workload cannot determine peak capacity, high availability or performance against an existing store.
+
+[Local aggregate results](wordpress-sustained.json) · Over 317.17 seconds all 1,917 requests matched the logs, with 1,728 ALLOW, 189 MONITOR and zero would-blocks. All 54 carts passed. Each window reached six overlapping calls. At 6.04 requests per second overall, p95 was 76.56 ms, p99 was 82.65 ms and the slowest request took 1,044.94 ms. Investigate the latency tail with representative traffic before setting a service objective.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.

@@ -161,6 +161,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Editor and store check](docs/operations.md#wordpress-editor-and-store)** · Add `--shop` to exercise WooCommerce and a signed-in draft edit. A narrow, optional WordPress setting prevents the SQL comment rule from mistaking a standard paragraph for a threat.
 
+**[Sustained concurrent store test](docs/operations.md#sustained-concurrent-store-test)** · `python3 scripts/check_wordpress.py --shop --sustained` exercises 54 isolated carts and checks 1,917 decisions across nine windows.
+
 **[Five-minute rehearsal](docs/operations.md#five-minute-wordpress-shadow-test)** · `python3 scripts/check_wordpress.py --shop --soak` checks 900 additional requests against the running store and verifies each logged decision.
 
 **[Rule analysis](docs/public-apps.md#which-rules-blocked-legitimate-traffic)** · A reviewed flag policy moved 186 labelled benign blocks to monitoring over two public replay days without losing detections. These previously examined records still exceed the 1% false-block budget.

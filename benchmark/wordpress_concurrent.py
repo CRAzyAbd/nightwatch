@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from math import ceil
 import re
 from threading import Barrier
-from time import monotonic
+from time import monotonic, sleep
 
 import requests
 
@@ -27,7 +27,16 @@ def reconcile(rows, expected, last_id):
     return len(current)
 
 
-def exercise_concurrent(base, read_logs, last_id, shop):
+def peak_in_flight(intervals):
+    events = [(t, delta) for start, end in intervals for t, delta in ((start, 1), (end, -1))]
+    active = peak = 0
+    for _, delta in sorted(events):
+        active += delta
+        peak = max(peak, active)
+    return peak
+
+
+def _round(base, read_logs, last_id, shop, paced):
     from benchmark.wordpress_shadow import check_response, require, visitors
 
     if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", base):
@@ -36,16 +45,18 @@ def exercise_concurrent(base, read_logs, last_id, shop):
     plan = list(visitors())
 
     def visitor(index):
-        timings, expected = [], []
+        intervals, expected = [], []
         with requests.Session() as client:
             client.trust_env = False
 
             def send(path, *, data=None, payload=None, status=200):
                 method = "GET" if data is None and payload is None else "POST"
+                if paced and intervals:
+                    sleep(max(0, 1 + intervals[-1][0] - monotonic()))
                 start = monotonic()
                 result = client.request(method, base + path, data=data, json=payload, timeout=20,
                                         allow_redirects=False)
-                timings.append((monotonic() - start) * 1000)
+                intervals.append((start, monotonic()))
                 verdict = "MONITOR" if path == "/wp-login.php" or method == "POST" and payload else "ALLOW"
                 require(result.status_code == status and result.headers.get("X-Nightwatch-Verdict") == verdict,
                         f"Unexpected concurrent response on visitor {index + 1}: HTTP {result.status_code}")
@@ -74,16 +85,45 @@ def exercise_concurrent(base, read_logs, last_id, shop):
                 require(updated["items_count"] == amount + 1, "Cart update failed")
                 removed = send(STORE + "cart/remove-item", payload={"key": key}).json()
                 require(removed["items_count"] == 0, "Cart removal failed")
-        return timings, expected
+        return intervals, expected
 
     start = monotonic()
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         results = list(pool.map(visitor, range(WORKERS)))
     duration = monotonic() - start
-    timings = [v for t, _ in results for v in t]
+    intervals = [v for t, _ in results for v in t]
+    timings = [(end - start) * 1000 for start, end in intervals]
     expected = [v for _, cases in results for v in cases]
     logged = reconcile(read_logs(), expected, last_id)
-    return dict(clients=WORKERS, carts_verified=WORKERS if shop else 0, seconds=round(duration, 3),
+    report = dict(clients=WORKERS, carts_verified=WORKERS if shop else 0, seconds=round(duration, 3),
                 requests=len(timings), requests_per_second=round(len(timings)/duration, 2),
                 latency_ms=summarize(timings), verified_logs=logged,
                 decisions=Counter(row[-1] for row in expected))
+    return report, timings, peak_in_flight(intervals)
+
+
+def exercise_concurrent(base, read_logs, last_id, shop):
+    return _round(base, read_logs, last_id, shop, False)[0]
+
+
+def exercise_sustained(base, read_logs, last_id):
+    """Reconcile each window before the 1,000-row API limit evicts its earliest ID."""
+    windows, timings = [], []
+    totals = Counter()
+    started = monotonic()
+    for number in range(1, 10):
+        report, samples, peak = _round(base, read_logs, last_id, True, True)
+        if peak < 2 or report["verified_logs"] != 213 or report["carts_verified"] != WORKERS:
+            raise RuntimeError(f"Incomplete sustained window {number}")
+        last_id += report["verified_logs"]
+        totals.update(report["decisions"])
+        timings.extend(samples)
+        windows.append(dict(window=number, peak_in_flight=peak, **report))
+    elapsed = monotonic() - started
+    if elapsed < 300:
+        raise RuntimeError("Sustained run ended before five minutes")
+    return dict(clients=WORKERS, seconds=round(elapsed, 3), requests=len(timings),
+                requests_per_second=round(len(timings) / elapsed, 2),
+                decisions=totals, latency_ms=summarize(timings), windows=windows,
+                verified_logs=sum(w["verified_logs"] for w in windows),
+                carts_verified=sum(w["carts_verified"] for w in windows))

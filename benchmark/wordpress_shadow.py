@@ -185,7 +185,12 @@ def exercise(base):
         if shadow != "ALLOW":
             flagged[kind + "_" + shadow] += 1
     extra = {}
-    if os.getenv("WP_CONCURRENT") == "1":
+    if os.getenv("WP_SUSTAINED") == "1":
+        from benchmark.wordpress_concurrent import exercise_sustained
+        require(bool(os.getenv("EDITOR_PASSWORD")), "Sustained testing requires the store fixture")
+        extra["sustained"] = exercise_sustained(
+            base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"], control_row["id"])
+    elif os.getenv("WP_CONCURRENT") == "1":
         from benchmark.wordpress_concurrent import exercise_concurrent
         extra["concurrent"] = exercise_concurrent(
             base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"],

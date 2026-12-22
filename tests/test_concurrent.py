@@ -1,4 +1,7 @@
 import unittest
+from unittest.mock import patch
+
+from benchmark import wordpress_concurrent as concurrent
 from benchmark.wordpress_concurrent import reconcile, summarize, exercise_concurrent
 
 
@@ -11,6 +14,38 @@ class ConcurrentTests(unittest.TestCase):
         for changed in (rows[:1], [rows[0]] * 2, [rows[0], dict(rows[1], shadow_verdict="BLOCK")]):
             with self.assertRaises(RuntimeError):
                 reconcile(changed, expected, 4)
+
+    def test_peak_counts_only_overlapping_intervals(self):
+        self.assertEqual(concurrent.peak_in_flight([(0, 1), (1, 2)]), 1)
+        self.assertEqual(concurrent.peak_in_flight([(0, 2), (1, 4), (1, 3), (3, 4)]), 3)
+
+    def test_sustained_rolls_cursor_and_aggregates_samples(self):
+        starts = []
+
+        def window(base, read_logs, last, shop, paced):
+            self.assertTrue(shop and paced)
+            starts.append(last)
+            report = dict(verified_logs=213, carts_verified=6, decisions={"ALLOW": 192, "MONITOR": 21})
+            return report, [float(len(starts))] * 213, 5
+
+        with patch.object(concurrent, "_round", side_effect=window), patch.object(
+                concurrent, "monotonic", side_effect=[0, 316]):
+            report = concurrent.exercise_sustained("http://127.0.0.1:8080", None, 70)
+        self.assertEqual(starts, [70 + i * 213 for i in range(9)])
+        self.assertEqual(report["verified_logs"], 1917)
+        self.assertEqual(report["requests"], 1917)
+        self.assertEqual(report["carts_verified"], 54)
+        self.assertEqual(report["decisions"]["MONITOR"], 189)
+        self.assertEqual(report["latency_ms"]["p50"], 5)
+
+    def test_rejects_serial_or_short_run(self):
+        report = dict(verified_logs=213, carts_verified=6, decisions={"ALLOW": 213})
+        with patch.object(concurrent, "_round", return_value=(report, [1] * 213, 1)):
+            with self.assertRaisesRegex(RuntimeError, "window"):
+                concurrent.exercise_sustained("http://127.0.0.1:8000", None, 0)
+        with patch.object(concurrent, "_round", return_value=(report, [1] * 213, 6)):
+            with self.assertRaisesRegex(RuntimeError, "five minutes"):
+                concurrent.exercise_sustained("http://127.0.0.1:8000", None, 0)
 
     def test_local_fixed_target_and_percentiles(self):
         with self.assertRaises(ValueError):

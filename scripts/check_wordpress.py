@@ -33,14 +33,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--concurrent", action="store_true", help="Six local visitors and isolated carts")
+    mode.add_argument("--sustained", action="store_true", help="Nine paced six-client windows with --shop")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.sustained and not args.shop:
+        parser.error("--sustained requires --shop")
     if args.zip and not args.shop:
         parser.error("--zip requires --shop")
     project = "nw-wp-" + secrets.token_hex(8)
-    env = dict(os.environ, WP_CONCURRENT="1" if args.concurrent else "0",
+    env = dict(os.environ, WP_CONCURRENT="1" if args.concurrent or args.sustained else "0",
+               WP_SUSTAINED="1" if args.sustained else "0",
                WP_SOAK="1" if args.soak else "0", EDITOR_PASSWORD="",
                FIXTURE_PASSWORD=secrets.token_hex(24), FIXTURE_ROOT=secrets.token_hex(24))
     base = ["docker", "compose", "--env-file", os.devnull, "-p", project, "-f", "compose.wordpress.yml"]

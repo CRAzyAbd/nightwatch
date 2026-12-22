@@ -1,0 +1,14 @@
+name: NIGHTWATCH store endurance
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sustained:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reconcile at least five minutes of concurrent store activity
+        run: python3 scripts/check_wordpress.py --shop --sustained
