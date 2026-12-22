@@ -10,7 +10,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Fetch and verify one WooCommerce archive for this runner
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from scripts.check_wordpress import plugin
+          plugin(Path(os.environ["RUNNER_TEMP"]), None)
+          PY
       - name: Reconcile at least five minutes of concurrent store activity
-        run: python3 scripts/check_wordpress.py --shop --sustained
+        run: python3 scripts/check_wordpress.py --shop --zip "$RUNNER_TEMP/woocommerce.zip" --sustained
       - name: Compare latency and process resources at 6, 12 and 24 clients
-        run: python3 scripts/check_wordpress.py --shop --scale
+        run: python3 scripts/check_wordpress.py --shop --zip "$RUNNER_TEMP/woocommerce.zip" --scale
