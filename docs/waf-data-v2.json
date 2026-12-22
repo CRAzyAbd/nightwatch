@@ -1,0 +1,400 @@
+{
+  "development": {
+    "conflicts": 14,
+    "excluded": {
+      "normal": 1,
+      "anomalous": 45
+    },
+    "routes": 21,
+    "training": 129025,
+    "validation": 32132
+  },
+  "heldout": {
+    "all_rows": {
+      "baseline": {
+        "balanced_accuracy": 0.6101682184172703,
+        "normal_monitor_rate": 0.0,
+        "confusion": {
+          "fn": 40186,
+          "fp": 17020,
+          "tn": 55083,
+          "tp": 33738
+        },
+        "counts": {
+          "normal": 72103,
+          "normal_ALLOW": 55083,
+          "normal_BLOCK": 17020,
+          "anomalous": 73924,
+          "anomalous_ALLOW": 40186,
+          "anomalous_BLOCK": 33738
+        },
+        "false_block_rate": 0.2360512045268574,
+        "false_blocks_per_10000": 2360.51,
+        "precision": 0.6646833996611372,
+        "recall": 0.4563876413613982,
+        "wilson95": {
+          "false_block_rate": [
+            0.23296570975911007,
+            0.23916482279601098
+          ],
+          "precision": [
+            0.6605640160529594,
+            0.6687778580703834
+          ],
+          "recall": [
+            0.4527994006797283,
+            0.4599804144378054
+          ]
+        }
+      },
+      "budget_holds": [
+        "false_block_upper_bound",
+        "recall_lower_bound"
+      ],
+      "candidate": {
+        "balanced_accuracy": 0.6101682184172703,
+        "normal_monitor_rate": 0.7639487954731425,
+        "confusion": {
+          "fn": 40186,
+          "fp": 17020,
+          "tn": 55083,
+          "tp": 33738
+        },
+        "counts": {
+          "normal": 72103,
+          "normal_BLOCK": 17020,
+          "normal_MONITOR": 55083,
+          "anomalous": 73924,
+          "anomalous_BLOCK": 33738,
+          "anomalous_MONITOR": 40186
+        },
+        "false_block_rate": 0.2360512045268574,
+        "false_blocks_per_10000": 2360.51,
+        "precision": 0.6646833996611372,
+        "recall": 0.4563876413613982,
+        "wilson95": {
+          "false_block_rate": [
+            0.23296570975911007,
+            0.23916482279601098
+          ],
+          "precision": [
+            0.6605640160529594,
+            0.6687778580703834
+          ],
+          "recall": [
+            0.4527994006797283,
+            0.4599804144378054
+          ]
+        }
+      },
+      "changed_blocks": {
+        "added_normal": 0,
+        "added_anomalous": 0,
+        "removed_normal": 0,
+        "removed_anomalous": 0
+      },
+      "comparison_holds": [
+        "no_precision_gain"
+      ],
+      "max_false_rate": 0.01,
+      "min_recall": 0.5,
+      "observed_improvement": false,
+      "screen": "hold"
+    },
+    "conflicting_inputs": 0,
+    "distinct_unseen": {
+      "baseline": {
+        "balanced_accuracy": 0.6077755323269076,
+        "normal_monitor_rate": 0.0,
+        "confusion": {
+          "fn": 40186,
+          "fp": 16893,
+          "tn": 53250,
+          "tp": 33738
+        },
+        "counts": {
+          "normal": 70143,
+          "normal_ALLOW": 53250,
+          "normal_BLOCK": 16893,
+          "anomalous": 73924,
+          "anomalous_ALLOW": 40186,
+          "anomalous_BLOCK": 33738
+        },
+        "false_block_rate": 0.24083657670758307,
+        "false_blocks_per_10000": 2408.37,
+        "precision": 0.6663506547372163,
+        "recall": 0.4563876413613982,
+        "wilson95": {
+          "false_block_rate": [
+            0.23768647215439626,
+            0.24401506644811985
+          ],
+          "precision": [
+            0.6622310602628884,
+            0.6704450085206857
+          ],
+          "recall": [
+            0.4527994006797283,
+            0.4599804144378054
+          ]
+        }
+      },
+      "budget_holds": [
+        "false_block_upper_bound",
+        "recall_lower_bound"
+      ],
+      "candidate": {
+        "balanced_accuracy": 0.6077755323269076,
+        "normal_monitor_rate": 0.7591634232924169,
+        "confusion": {
+          "fn": 40186,
+          "fp": 16893,
+          "tn": 53250,
+          "tp": 33738
+        },
+        "counts": {
+          "normal": 70143,
+          "normal_BLOCK": 16893,
+          "normal_MONITOR": 53250,
+          "anomalous": 73924,
+          "anomalous_BLOCK": 33738,
+          "anomalous_MONITOR": 40186
+        },
+        "false_block_rate": 0.24083657670758307,
+        "false_blocks_per_10000": 2408.37,
+        "precision": 0.6663506547372163,
+        "recall": 0.4563876413613982,
+        "wilson95": {
+          "false_block_rate": [
+            0.23768647215439626,
+            0.24401506644811985
+          ],
+          "precision": [
+            0.6622310602628884,
+            0.6704450085206857
+          ],
+          "recall": [
+            0.4527994006797283,
+            0.4599804144378054
+          ]
+        }
+      },
+      "changed_blocks": {
+        "added_normal": 0,
+        "added_anomalous": 0,
+        "removed_normal": 0,
+        "removed_anomalous": 0
+      },
+      "comparison_holds": [
+        "no_precision_gain"
+      ],
+      "max_false_rate": 0.01,
+      "min_recall": 0.5,
+      "observed_improvement": false,
+      "screen": "hold"
+    },
+    "excluded": {
+      "normal": 44,
+      "normal_oversize": 1117
+    },
+    "overlap_rows": 0,
+    "scored": 146027
+  },
+  "test": {
+    "all_rows": {
+      "baseline": {
+        "balanced_accuracy": 0.7679465789129469,
+        "normal_monitor_rate": 1.5601354197544347e-05,
+        "confusion": {
+          "fn": 20577,
+          "fp": 7175,
+          "tn": 185116,
+          "tp": 27636
+        },
+        "counts": {
+          "normal": 192291,
+          "normal_ALLOW": 185113,
+          "normal_BLOCK": 7175,
+          "normal_MONITOR": 3,
+          "anomalous": 48213,
+          "anomalous_ALLOW": 20319,
+          "anomalous_BLOCK": 27636,
+          "anomalous_MONITOR": 258
+        },
+        "false_block_rate": 0.037313238789126894,
+        "false_blocks_per_10000": 373.13,
+        "precision": 0.7938869897446209,
+        "recall": 0.5732063966150208,
+        "wilson95": {
+          "false_block_rate": [
+            0.03647532446529089,
+            0.038169639226543345
+          ],
+          "precision": [
+            0.7896053290862006,
+            0.7981037956042407
+          ],
+          "recall": [
+            0.5687857385861145,
+            0.5776153898666626
+          ]
+        }
+      },
+      "budget_holds": [
+        "false_block_upper_bound"
+      ],
+      "candidate": {
+        "balanced_accuracy": 0.7774045786489805,
+        "normal_monitor_rate": 0.9385150631074777,
+        "confusion": {
+          "fn": 19664,
+          "fp": 7179,
+          "tn": 185112,
+          "tp": 28549
+        },
+        "counts": {
+          "normal": 192291,
+          "normal_ALLOW": 4644,
+          "normal_BLOCK": 7179,
+          "normal_MONITOR": 180468,
+          "anomalous": 48213,
+          "anomalous_ALLOW": 787,
+          "anomalous_BLOCK": 28549,
+          "anomalous_MONITOR": 18877
+        },
+        "false_block_rate": 0.03733404059472362,
+        "false_blocks_per_10000": 373.34,
+        "precision": 0.799065158978952,
+        "recall": 0.5921431978926845,
+        "wilson95": {
+          "false_block_rate": [
+            0.03649589893366974,
+            0.03819066753824591
+          ],
+          "precision": [
+            0.794878188004544,
+            0.803187826158984
+          ],
+          "recall": [
+            0.5877493728194693,
+            0.5965223407806051
+          ]
+        }
+      },
+      "changed_blocks": {
+        "added_normal": 4,
+        "added_anomalous": 913,
+        "removed_normal": 0,
+        "removed_anomalous": 0
+      },
+      "comparison_holds": [
+        "new_false_block"
+      ],
+      "max_false_rate": 0.01,
+      "min_recall": 0.5,
+      "observed_improvement": false,
+      "screen": "hold"
+    },
+    "conflicting_inputs": 19,
+    "distinct_unseen": {
+      "baseline": {
+        "balanced_accuracy": 0.76432367977711,
+        "normal_monitor_rate": 1.9039882206595416e-05,
+        "confusion": {
+          "fn": 20264,
+          "fp": 7095,
+          "tn": 150469,
+          "tp": 27268
+        },
+        "counts": {
+          "normal": 157564,
+          "normal_ALLOW": 150466,
+          "normal_BLOCK": 7095,
+          "normal_MONITOR": 3,
+          "anomalous": 47532,
+          "anomalous_ALLOW": 20030,
+          "anomalous_BLOCK": 27268,
+          "anomalous_MONITOR": 234
+        },
+        "false_block_rate": 0.04502932141859816,
+        "false_blocks_per_10000": 450.29,
+        "precision": 0.7935279224747548,
+        "recall": 0.5736766809728183,
+        "wilson95": {
+          "false_block_rate": [
+            0.04401645463195496,
+            0.046064372314767926
+          ],
+          "precision": [
+            0.7892155160752495,
+            0.797774708911584
+          ],
+          "recall": [
+            0.5692250180436229,
+            0.5781164360056847
+          ]
+        }
+      },
+      "budget_holds": [
+        "false_block_upper_bound"
+      ],
+      "candidate": {
+        "balanced_accuracy": 0.7739150427370662,
+        "normal_monitor_rate": 0.9277817267903836,
+        "confusion": {
+          "fn": 19351,
+          "fp": 7099,
+          "tn": 150465,
+          "tp": 28181
+        },
+        "counts": {
+          "normal": 157564,
+          "normal_ALLOW": 4280,
+          "normal_BLOCK": 7099,
+          "normal_MONITOR": 146185,
+          "anomalous": 47532,
+          "anomalous_ALLOW": 786,
+          "anomalous_BLOCK": 28181,
+          "anomalous_MONITOR": 18565
+        },
+        "false_block_rate": 0.04505470792820695,
+        "false_blocks_per_10000": 450.55,
+        "precision": 0.798781179138322,
+        "recall": 0.5928847934023395,
+        "wilson95": {
+          "false_block_rate": [
+            0.04404156557406192,
+            0.046090033154046875
+          ],
+          "precision": [
+            0.7945653259283763,
+            0.8029319739221665
+          ],
+          "recall": [
+            0.5884607494983506,
+            0.5972938249241774
+          ]
+        }
+      },
+      "changed_blocks": {
+        "added_normal": 4,
+        "added_anomalous": 913,
+        "removed_normal": 0,
+        "removed_anomalous": 0
+      },
+      "comparison_holds": [
+        "new_false_block"
+      ],
+      "max_false_rate": 0.01,
+      "min_recall": 0.5,
+      "observed_improvement": false,
+      "screen": "hold"
+    },
+    "excluded": {
+      "normal": 4,
+      "anomalous": 50
+    },
+    "overlap_rows": 34212,
+    "scored": 240504
+  }
+}

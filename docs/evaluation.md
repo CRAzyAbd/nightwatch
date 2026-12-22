@@ -26,6 +26,35 @@ ML_ENABLED=false python -m benchmark.precision ../holdout.jsonl ../candidate.jso
 
 An observed improvement requires higher block precision (true positives divided by all blocks), zero previously blocked positives lost, and zero newly blocked benign records. A MONITOR decision counts as forwarded. A gain on another request cannot offset a regression. Undefined precision triggers a hold. The independent readiness screen also requires the 95% Wilson upper false-block bound to be at most 1% and the lower recall bound to be at least 50% by default. These are screening thresholds. An improvement on repeated, previously observed records cannot establish a population-level gain. Use separate windows for fitting, development and final verification.
 
+### Screen a draft against independent benign traffic
+
+Use two approved, disjoint benign application windows in the private format below. Keep a third, later labelled window for measuring precision and recall.
+
+```bash
+ML_ENABLED=false python -m benchmark.draft_profile ../training.jsonl ../screened.json --validation ../validation.jsonl --required-forms
+```
+
+The optional exact-route screen deduplicates each window by complete record and disregards validation records already used for training. A route needs at least 100 distinct training examples, 25 additional checks, at least one observed parameter and no validation mismatches. Unsupported routes are dropped. An empty result fails without creating a file. This mode cannot be combined with structured templates. Review the resulting draft privately. The filters cannot prove a field will always be present or numeric.
+
+### WAF Data v2
+
+[puyang2025's WAF Data v2](https://huggingface.co/datasets/puyang2025/waf_data_v2/tree/b035dc17f875f1f732c10654709abed66a4e9742) provides normal and anomalous request labels. An anomaly may be an irregular request. The publisher's labels are the comparison target and do not establish malicious intent. Download `eval.parquet`, `test.parquet` and `heldout.parquet` from that revision into a private directory outside the repository. Install `pyarrow==26.0.1` separately in the evaluation environment. No requests are transmitted.
+
+```bash
+ML_ENABLED=false WORDPRESS_BLOCKS=0 python -m benchmark.waf_data ../nw-eval/waf-v2
+```
+
+The evaluator checks each file digest, converts absolute HTTP(S) URLs to request targets and joins repeated headers. It excludes unsupported targets, malformed records, inputs above the field parser limit and records over 16,384 characters across columns. It removes conflicting development inputs, then partitions distinct normal inputs by a stable digest into development and validation groups. It freezes the resulting exact-route profile before testing. The comparison retains all existing rule blocks and simulates the additional constraints of `known_routes`. Unrecognized routes move to MONITOR. The distinct analysis drops inputs seen anywhere in development and within-split label conflicts, then counts each remaining visible request once. It cannot identify shared authors, time periods or overlapping source corpora.
+
+[Aggregate replay](waf-data-v2.json) · The development screen retained 21 exact routes. No raw records or route drafts are included.
+
+| Split | Scored | Excluded | Block precision | Anomaly recall | Normal rows blocked |
+|---|---:|---:|---:|---:|---:|
+| Test | 240,504 | 54 | 79.39% → 79.91% | 57.32% → 59.21% | 7,175 → 7,179 |
+| Held out | 146,027 | 1,161 | 66.47% → 66.47% | 45.64% → 45.64% | 17,020 → 17,020 |
+
+**Hold both.** On test, the profile would add 913 anomalous and four normal blocks with no losses. That tradeoff persisted after removing development overlap and conflicts. It added no held-out detections. The baseline blocked 23.61% of scored normal rows on the held-out split. The profile also increases monitoring on unknown routes. Inspect label quality and estimate review capacity on independent application traffic before considering any rollout. These retrospective results provide no basis for changing default enforcement.
+
 ### Detection checks on every push
 
 Run `ML_ENABLED=false WORDPRESS_BLOCKS=1 python -m benchmark.regression` from the repository root. CI repeats the check with trained models. The [reviewed baseline](../tests/detection-baseline.json) pins verdicts and required rule IDs for 21 existing engine fixtures. Losing an expected rule fails even if another rule blocks the same request. The visitor checks also reject unexpected monitoring or blocking on 59 WordPress actions. Review every intentional baseline change separately. These checks cover fixed examples. They cannot estimate deployment accuracy.
