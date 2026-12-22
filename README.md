@@ -197,7 +197,7 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 ## Investigate false positives
 
-Open **Investigate** as an administrator to review blocked and would-block requests, compare rule counts and record a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Operators retain control over publication and rollback. Download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
+Open **Investigate** as an administrator to explore seven or 30 days of history. Select a day, search for a rule or route and filter by review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Operators retain control over publication and rollback. Download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
 
 ## Operator API
 

@@ -81,6 +81,35 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(c.get(url).json["considered"], 0)
         self.assertEqual(c.get(url).json["suggestions"], [])
 
+    def test_daily_history_and_drilldown(self):
+        from datetime import datetime, timezone, timedelta
+        from storage.db import RequestLog, db
+        c = client("archive")
+        publish(c)
+        for _ in range(3):
+            visit(c)
+        url = "/api/reviews/history"
+        self.assertEqual(client("archive", "viewer").get(url).status_code, 403)
+        self.assertEqual(c.get(url + "?days=1").status_code, 400)
+        self.assertEqual(c.get("/api/reviews?day=bad").status_code, 400)
+        rows = c.get("/api/reviews").json["items"]
+        for version, label in enumerate(("malicious", "benign")):
+            c.post("/api/reviews/" + str(rows[0]["id"]), json=dict(base=version, label=label))
+        with c.application.app_context():
+            for row, age in zip(rows, (1, 10, 31)):
+                db.session.get(RequestLog, row["id"]).timestamp = datetime.now(timezone.utc) - timedelta(days=age)
+            db.session.commit()
+        week = c.get(url).json["days"]
+        self.assertEqual(len(week), 7)
+        self.assertEqual(week[-2]["benign"], 1)
+        self.assertEqual(week[-2]["malicious"], 0)
+        self.assertEqual(sum(d["would_block"] for d in week), 1)
+        self.assertEqual(sum(d["would_block"] for d in c.get(url+"?days=30").json["days"]), 2)
+        selected = c.get("/api/reviews?day=" + week[-2]["day"]).json["items"]
+        self.assertEqual([item["id"] for item in selected], [rows[0]["id"]])
+        other = client("another").get(url).json["days"]
+        self.assertEqual(sum(d["would_block"] for d in other), 0)
+
     def test_incident_aggregates(self):
         from datetime import datetime, timezone, timedelta
         from storage.db import RequestLog, db

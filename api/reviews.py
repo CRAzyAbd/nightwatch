@@ -18,8 +18,10 @@ def cases():
     return ReviewCase.query.filter_by(application=current_app.config["POLICY_APP"])
 
 
-def recent(before=None):
+def recent(before=None, day=None):
     query = cases().join(RequestLog, ReviewCase.id == RequestLog.id).add_entity(RequestLog)
+    if day:
+        query = query.filter(RequestLog.timestamp >= day, RequestLog.timestamp < day + timedelta(days=1))
     if before:
         query = query.filter(ReviewCase.id < before)
     batch = query.order_by(ReviewCase.id.desc()).limit(WINDOW + 1).all()
@@ -45,7 +47,16 @@ def list_cases():
     before = request.args.get("before", type=int)
     if "before" in request.args and (not before or not 0 < before < 2**31):
         return jsonify(error="Invalid cursor"), 400
-    rows, cursor = recent(before)
+    day = None
+    if "day" in request.args:
+        try:
+            day = datetime.strptime(request.args["day"], "%Y-%m-%d")
+        except ValueError:
+            return jsonify(error="Invalid UTC day"), 400
+        age = (datetime.now(timezone.utc).date() - day.date()).days
+        if not 0 <= age < 30:
+            return jsonify(error="Choose one of the last 30 UTC days"), 400
+    rows, cursor = recent(before, day)
     groups = defaultdict(Counter)
     for row in rows:
         for rule in set(row["rules"]):
@@ -93,21 +104,43 @@ def recommendations():
                    suggestions=suggestions[:20])
 
 
+def grouped(start, end, dimension):
+    selected = (cases().join(RequestLog, ReviewCase.id == RequestLog.id)
+                .filter(RequestLog.timestamp >= start, RequestLog.timestamp < end)
+                .with_entities(ReviewCase.id, dimension.label("bucket"), RequestLog.verdict).subquery())
+    latest = (db.session.query(Feedback.case_id, db.func.max(Feedback.version).label("last"))
+              .join(selected, selected.c.id == Feedback.case_id)
+              .group_by(Feedback.case_id).subquery())
+    counts = (db.session.query(selected.c.bucket, selected.c.verdict, Feedback.label, db.func.count())
+              .select_from(selected).outerjoin(latest, selected.c.id == latest.c.case_id)
+              .outerjoin(Feedback, (Feedback.case_id == latest.c.case_id) & (Feedback.version == latest.c.last))
+              .group_by(selected.c.bucket, selected.c.verdict, Feedback.label)
+              .order_by(selected.c.bucket, selected.c.verdict, Feedback.label))
+    return counts
+
+
+def history():
+    days = request.args.get("days", "7")
+    if days not in ("7", "30"):
+        return jsonify(error="Choose 7 or 30 days"), 400
+    end = datetime.now(timezone.utc)
+    start = end.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=int(days) - 1)
+    buckets = {}
+    for i in range(int(days)):
+        day = (start + timedelta(days=i)).date().isoformat()
+        buckets[day] = dict(day=day, blocked=0, would_block=0, pending=0, benign=0, malicious=0, uncertain=0)
+    for day, verdict, label, count in grouped(start, end, db.func.date(RequestLog.timestamp)):
+        item = buckets[str(day)]
+        item["blocked" if verdict == "BLOCK" else "would_block"] += count
+        item[label or "pending"] += count
+    return jsonify(application=current_app.config["POLICY_APP"], days=list(buckets.values()))
+
+
 def incident():
     """Aggregate current dispositions by revision without exporting request identifiers."""
     end = datetime.now(timezone.utc)
     start = end - timedelta(hours=24)
-    selected = (cases().join(RequestLog, ReviewCase.id == RequestLog.id)
-                .filter(RequestLog.timestamp >= start, RequestLog.timestamp < end)
-                .with_entities(ReviewCase.id, ReviewCase.revision, RequestLog.verdict).subquery())
-    latest = (db.session.query(Feedback.case_id, db.func.max(Feedback.version).label("last"))
-              .join(selected, selected.c.id == Feedback.case_id)
-              .group_by(Feedback.case_id).subquery())
-    counts = (db.session.query(selected.c.revision, selected.c.verdict, Feedback.label, db.func.count())
-              .select_from(selected).outerjoin(latest, selected.c.id == latest.c.case_id)
-              .outerjoin(Feedback, (Feedback.case_id == latest.c.case_id) & (Feedback.version == latest.c.last))
-              .group_by(selected.c.revision, selected.c.verdict, Feedback.label)
-              .order_by(selected.c.revision, selected.c.verdict, Feedback.label))
+    counts = grouped(start, end, ReviewCase.revision)
     rows = [dict(revision=rev, decision="blocked" if verdict == "BLOCK" else "would_block",
                  label=label or "pending", count=count) for rev, verdict, label, count in counts]
     record(200)
