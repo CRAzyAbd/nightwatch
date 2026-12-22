@@ -76,6 +76,7 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHON_DOTENV_DISABLED: "1"
       ML_ENABLED: "false"
+      WP_CONCURRENT: ${WP_CONCURRENT:-0}
       WORDPRESS_BLOCKS: "1"
       WAF_MODE: shadow
       TARGET_URL: http://wordpress

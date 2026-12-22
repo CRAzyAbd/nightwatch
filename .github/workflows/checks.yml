@@ -40,7 +40,7 @@ jobs:
       - name: Check real WordPress responses and shadow decisions on an internal network
         run: python3 scripts/check_wordpress.py
       - name: Exercise a private WooCommerce cart and signed-in draft editing
-        run: python3 scripts/check_wordpress.py --shop
+        run: python3 scripts/check_wordpress.py --shop --concurrent
 
   staging:
     runs-on: ubuntu-latest

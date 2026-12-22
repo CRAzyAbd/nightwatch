@@ -85,6 +85,12 @@ The SQL comment rule originally flagged the paragraph markers. The fixture sets 
 
 [Local extended run](wordpress-shop.json) · WordPress 7.2 with WooCommerce 11.4.1 returned the expected responses on 69 benign requests. There were 61 ALLOW and eight MONITOR decisions, including the draft edit, with no BLOCK decisions. The additional incomplete form still triggered the control and was forwarded. This covers a small set of scripted flows on a fresh installation.
 
+### Concurrent visitors and isolated carts
+
+Run `python3 scripts/check_wordpress.py --shop --concurrent` with the same prerequisites as the store test. The launcher creates a new internal project. After the sequential checks, six local sessions share three passes over the 59 visitor actions. Each client also gets a fresh cart, adds a distinct quantity, waits until all six have added items, reads its own quantity back, updates it and empties its cart. All requests go through the local threaded proxy with a 500-per-minute fixture quota. The runner verifies responses, effective decisions, contiguous log IDs and the exact counts by method, path and decision before restoring the policy.
+
+[Local run](wordpress-concurrent.json) · All six carts retained their distinct quantities. The 213 simultaneous-workload requests produced 192 ALLOW and 21 MONITOR decisions, with 213 matching logs. The concurrent phase took 1.757 seconds, with p95 at 68.10 ms and p99 at 74.11 ms. This is a short correctness check. It uses one host, SQLite and a development HTTP server. Do not use the observed throughput to size production.
+
 ## Run an isolated stack
 
 Use Python 3.12, Docker Compose v2 with environment-backed secrets and the virtual environment from the README. Run from the repository root. Keep the project name separate from the SQLite lab.

@@ -143,13 +143,19 @@ def exercise(base):
             blockers.update(row["rules_fired"])
         if shadow != "ALLOW":
             flagged[kind + "_" + shadow] += 1
+    extra = {}
+    if os.getenv("WP_CONCURRENT") == "1":
+        from benchmark.wordpress_concurrent import exercise_concurrent
+        extra["concurrent"] = exercise_concurrent(
+            base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"],
+            control_row["id"], bool(os.getenv("EDITOR_PASSWORD")))
     require(send("/api/dashboard/data", headers=auth).json()["blocked_ips"] == [], "Unexpected ban")
     require(send("/api/policies", headers=auth, json=dict(base=1, restore=0)).status_code == 201,
             "Could not restore policy")
     require(send("/api/policies", headers=auth).json()["routes"] is None, "Rollback did not persist")
     client.close()
     return dict(benign=counts, blocking_findings=blockers, flagged=flagged, categories=Counter(k for k, _, _ in cases), verified_logs=len(cases) + 1,
-                control=dict(shadow="BLOCK", forwarded=True, wordpress_status=400), rollback=True)
+                control=dict(shadow="BLOCK", forwarded=True, wordpress_status=400), rollback=True, **extra)
 
 
 def main():
@@ -160,7 +166,7 @@ def main():
         os.environ[key] = secrets.token_hex(24)
     from werkzeug.serving import make_server
     from app import create_app
-    server = make_server("127.0.0.1", 0, create_app())
+    server = make_server("127.0.0.1", 0, create_app(), threaded=os.getenv("WP_CONCURRENT") == "1")
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
