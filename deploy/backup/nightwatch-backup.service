@@ -1,0 +1,17 @@
+[Unit]
+Description=Back up the NIGHTWATCH pilot to the mounted restic repository
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+RequiresMountsFor=/mnt/nightwatch-backups
+AssertPathIsMountPoint=/mnt/nightwatch-backups
+
+[Service]
+Type=oneshot
+User=nightwatch-backup
+WorkingDirectory=/opt/nightwatch
+Environment=NIGHTWATCH_REPOSITORY=/mnt/nightwatch-backups/nightwatch
+Environment=NIGHTWATCH_KEY_FILE=/etc/nightwatch/backup.key
+UMask=0077
+TimeoutStartSec=1h
+ExecStart=/usr/bin/python3 scripts/backup.py save

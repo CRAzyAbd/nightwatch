@@ -23,7 +23,7 @@ def fingerprint(server, query):
     return rows, digest.digest()
 
 
-def restore(source, container):
+def restore(source, container, command):
     target = ["docker", "exec", container]
     for _ in range(100):
         if sp.run([*target, "pg_isready", "-q", "-h", "127.0.0.1", "-U", "nightwatch"]).returncode == 0:
@@ -32,7 +32,7 @@ def restore(source, container):
     else:
         raise SystemExit("Recovery database did not start")
 
-    with sp.Popen([*source, "pg_dump", "-U", "nightwatch", "-Fc", "nightwatch"], stdout=sp.PIPE) as dump:
+    with sp.Popen(command, stdout=sp.PIPE) as dump:
         try:
             sp.run(["docker", "exec", "-i", container, "pg_restore", "-U", "nightwatch",
                     "-d", "nightwatch", "--single-transaction", "--exit-on-error", "--no-owner"],
@@ -40,10 +40,14 @@ def restore(source, container):
         finally:
             dump.stdout.close()
         if dump.wait():
-            raise SystemExit("Staging dump failed")
+            raise SystemExit("Archive read failed")
 
     for table in TABLES:
         query = f"COPY (SELECT * FROM public.{table} ORDER BY id) TO STDOUT"
+        if source is None:
+            count, _ = fingerprint(target, query)
+            print(f"Readable {table} ({count} records)")
+            continue
         expected = fingerprint(source, query)
         if not expected[0] and table != "blocked_ips":
             raise SystemExit(f"Missing {table} data. Run the staging policy smoke test first.")
@@ -63,23 +67,29 @@ def restore(source, container):
     """], check=True)
 
 
-def main():
-    start = time.monotonic()
+def staging_source():
     source_id = sp.check_output([*COMPOSE, "ps", "-q", "db"], text=True).strip()
     if not source_id or len(source_id.split()) != 1:
         raise SystemExit("Expected one running staging database")
-    image = sp.check_output(["docker", "inspect", "-f", "{{.Image}}", source_id], text=True).strip()
+    return source_id
+
+
+def rehearse(image, source, command):
+    start = time.monotonic()
     container = sp.check_output([
         "docker", "run", "-d", "--rm", "--network", "none",
         "--tmpfs", "/var/lib/postgresql/data:rw,size=512m", "-e", "POSTGRES_USER=nightwatch",
         "-e", "POSTGRES_DB=nightwatch", "-e", "POSTGRES_PASSWORD", image,
     ], text=True, env=dict(os.environ, POSTGRES_PASSWORD=secrets.token_hex(32))).strip()
     try:
-        restore(["docker", "exec", source_id], container)
+        restore(source, container, command)
         print(f"Independent PostgreSQL restore and write check passed in {time.monotonic() - start:.1f}s")
     finally:
         sp.run(["docker", "stop", "--time", "5", container], check=True, stdout=sp.DEVNULL)
 
 
 if __name__ == "__main__":
-    main()
+    source_id = staging_source()
+    image = sp.check_output(["docker", "inspect", "-f", "{{.Image}}", source_id], text=True).strip()
+    source = ["docker", "exec", source_id]
+    rehearse(image, source, [*source, "pg_dump", "-U", "nightwatch", "-Fc", "nightwatch"])

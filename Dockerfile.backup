@@ -1,0 +1,5 @@
+FROM restic/restic:0.18.1@sha256:39d9072fb5651c80d75c7a811612eb60b4c06b32ffe87c2e9f3c7222e1797e76 AS restic
+FROM postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+COPY --from=restic /usr/bin/restic /usr/bin/restic
+ENTRYPOINT ["restic", "--no-cache", "-r", "/repository", "--password-file", "/run/key"]
+CMD ["backup", "--host", "nightwatch", "--stdin-filename", "nightwatch.dump", "--stdin-from-command", "--", "pg_dump", "-h", "db", "-U", "nightwatch", "--no-password", "-Fc", "nightwatch"]

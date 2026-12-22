@@ -137,6 +137,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 [Private multi-host template](docs/private-pilot.md) · Two workers on distinct hosts, private ingress rules and a certificate request. The [read-only rollout check](docs/private-pilot.md#check-the-running-pilot) compares pod placement, endpoints and certificate status. Tested offline. Live cluster testing remains open.
 
+[Notification drill](docs/operations.md#test-notification-delivery) · Verify alert retry and resolution internally. External delivery is opt-in.
+
+[Encrypted snapshots](docs/operations.md#scheduled-encrypted-snapshots) · A daily timer template and an archive-only restore check for the pilot.
+
 [Rehearse PostgreSQL recovery](docs/operations.md#rehearse-a-database-restore) · Verify records and sequence state from a disposable deployment on an independent database instance.
 
 [Launch the eight-service stack](docs/operations.md) to exercise shared quotas, fail-closed dependency handling and dashboard monitoring. Nginx balances two firewall replicas with two Gunicorn workers each. Both share PostgreSQL and Redis. The [failover drill](docs/operations.md#single-host-failover-drill) stops one replica at a time. Traffic, operator and Grafana listeners use HTTPS on separate loopback ports with a 30-day local certificate.

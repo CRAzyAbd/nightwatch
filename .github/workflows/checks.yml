@@ -78,6 +78,10 @@ jobs:
         run: docker compose --env-file .env.staging exec -T db sh < scripts/check_restore.sh
       - name: Restore and verify writes on a separate PostgreSQL instance
         run: python scripts/check_recovery.py
+      - name: Check the optional backup timer and service
+        run: systemd-analyze verify deploy/backup/nightwatch-backup.service deploy/backup/nightwatch-backup.timer
+      - name: Back up synthetic data and restore from an encrypted archive
+        run: python scripts/backup.py drill
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: python scripts/pilot.py down

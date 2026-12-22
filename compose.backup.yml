@@ -1,0 +1,21 @@
+services:
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    environment:
+      PGPASSWORD: ${PG_PASSWORD:?Set PG_PASSWORD}
+      PGCONNECT_TIMEOUT: "10"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: ${NIGHTWATCH_REPOSITORY:?Set an existing backup path}
+        target: /repository
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${NIGHTWATCH_KEY_FILE:?Set a separate key file}
+        target: /run/key
+        read_only: true
+        bind: {create_host_path: false}

@@ -287,6 +287,23 @@ After the policy smoke test (`scripts/check_staging.py --failover --policies` on
 
 GitHub Actions runs both drills on synthetic data. A production recovery plan still needs independent backup storage, retention, a restore on a clean host and measured recovery targets. Redis quota windows are outside the PostgreSQL archive.
 
+### Scheduled encrypted snapshots
+
+On a disposable pilot after the policy test, run `python3 scripts/backup.py drill`. This uses a fresh temporary password and repository, compares a restored snapshot with the eight staging tables and six sequences, then exercises archive-only recovery. It removes the temporary repository. **Do not use the drill to retain backups.**
+
+For a persistent Linux pilot use a dedicated, protected repository on separately managed mounted storage. Use a trusted local Docker daemon, a private checkout and a dedicated account. Configure these absolute paths outside the checkout. Keep the key on a different filesystem from the repository and escrow a separate protected copy. Loss of the password can prevent recovery.
+
+- `NIGHTWATCH_REPOSITORY` points to a dedicated existing directory, initially empty, writable by the service account. Use one repository per pilot.
+- `NIGHTWATCH_KEY_FILE` points to a private file containing a long, random restic password. Use mode 0600 or 0400. Provision it through a secret manager. Never commit or log it.
+
+Run `python3 scripts/backup.py init` once. Run `python3 scripts/backup.py save` with the same Compose project as the staging database. The one-shot client streams a custom PostgreSQL dump directly into restic. A failed dump causes the job to fail. Only the database is included. Maintain separate protected recovery procedures for operator credentials, deployment settings, TLS and other services.
+
+Use `python3 scripts/backup.py verify` on a clean recovery machine with the same repository and password file, the trusted checkout and Docker. No source database, staging environment file or production listener is required. It reads all repository data, restores the latest NIGHTWATCH snapshot to a fresh network-isolated PostgreSQL instance, checks table readability and rolls back a test insert. The instance is removed afterward. For larger deployments size the memory-backed test volume beyond its 512 MiB fixture default. A successful check does not switch production traffic.
+
+The optional [systemd timer](../deploy/backup/nightwatch-backup.timer) and [service](../deploy/backup/nightwatch-backup.service) assume a checkout in `/opt/nightwatch`, a `nightwatch-backup` account with Docker access, a mounted `/mnt/nightwatch-backups`, the `nightwatch` repository beneath it and a password file at `/etc/nightwatch/backup.key`. Docker access is privileged. Match the project name and paths to the pilot before installing both units. After a successful manual save and restore, reload systemd and enable the timer on the backup host. It schedules 02:15 UTC daily and catches up after downtime. The mount assertion prevents a missing mount from silently redirecting backups to local disk.
+
+Monitor job failures, snapshot age and storage capacity. No snapshots are automatically deleted. Set an explicit retention policy, protect independent copies from deletion and measure recovery on separate hosts. The local test cannot establish off-host durability.
+
 ## Stop or roll back
 
 ```bash
