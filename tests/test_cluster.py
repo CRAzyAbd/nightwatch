@@ -3,7 +3,9 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import unittest
 
-from scripts.check_cluster import validate
+from unittest.mock import patch
+
+from scripts.check_cluster import observe, validate
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 IMAGE = "registry.example/proxy@sha256:" + "f" * 64
@@ -54,6 +56,42 @@ class PilotTests(unittest.TestCase):
 
     def test_ready(self):
         self.assertEqual(validate(self.get, NOW), 2)
+
+    def replacement(self, node):
+        baseline = {}
+        validate(self.get, NOW, baseline)
+        pod = self.data["pods"]["items"][0]
+        pod["metadata"]["uid"] = "replacement"
+        pod["spec"]["nodeName"] = node
+        self.data["endpointslices.discovery.k8s.io"]["items"][0]["endpoints"][0]["targetRef"]["uid"] = "replacement"
+        self.data["certificates.cert-manager.io/nightwatch-edge"]["status"]["notAfter"] = "2099-01-01T00:00:00Z"
+        return baseline
+
+    def test_move_preserves_other_endpoint(self):
+        baseline = self.replacement("new-node")
+        self.assertEqual(observe(self.get, baseline, 30)[0], 1)
+
+    def test_same_host_restart_is_insufficient(self):
+        baseline = self.replacement("a")
+        with self.assertRaisesRegex(ValueError, "different node"):
+            observe(self.get, baseline, 30)
+
+    def test_reject_rollout_and_endpoint_loss(self):
+        baseline = self.replacement("new-node")
+        deployment = self.data["deployment/nightwatch"]
+        deployment["metadata"]["generation"] = deployment["status"]["observedGeneration"] = 3
+        with self.assertRaisesRegex(ValueError, "Deployment changed"):
+            observe(self.get, baseline, 30)
+        self.data["endpointslices.discovery.k8s.io"]["items"] = []
+        with self.assertRaisesRegex(ValueError, "Lost more"):
+            observe(self.get, baseline, 30)
+
+    def test_no_replacement_times_out(self):
+        baseline = {}
+        validate(self.get, NOW, baseline)
+        with patch("scripts.check_cluster.monotonic", side_effect=[0, 1, 31]), patch("scripts.check_cluster.sleep"):
+            with self.assertRaisesRegex(ValueError, "No verified"):
+                observe(self.get, baseline, 30)
 
     def test_reject_incomplete_or_exposed_pilot(self):
         for path, value in [

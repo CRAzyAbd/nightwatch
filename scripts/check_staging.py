@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse
 import subprocess
+from threading import Event
 from time import monotonic, sleep
 
 import requests
@@ -41,7 +42,22 @@ def failover(auth):
         response.raise_for_status()
         return response.json()["total_requests"]
 
-    for replica in ("waf", "peer"):
+    def sample(stop, started):
+        samples, failures = [], 0
+        while True:
+            began = monotonic()
+            try:
+                response = call(TRAFFIC + "/readyz")
+                if response.status_code != 200 or response.json().get("status") != "ready":
+                    failures += 1
+            except (requests.RequestException, ValueError):
+                failures += 1
+            samples.append((monotonic() - began) * 1000)
+            started.set()
+            if stop.wait(.25):
+                return samples, failures
+
+    def cycle(replica):
         before = count()
         try:
             run("stop", replica)
@@ -59,6 +75,22 @@ def failover(auth):
         finally:
             run("up", "-d", "--no-deps", "--wait", "--wait-timeout", "90", replica)
         sleep(12)  # Allow internal DNS and the passive failure timer to recover.
+
+    for replica in ("waf", "peer"):
+        stop, started = Event(), Event()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            probe = pool.submit(sample, stop, started)
+            try:
+                if not started.wait(10):
+                    raise RuntimeError("No initial HTTPS readiness sample")
+                cycle(replica)
+            finally:
+                stop.set()
+            samples, failures = probe.result()
+        print(f"{replica} transition: {len(samples)} HTTPS readiness samples, "
+              f"{failures} failures, maximum {max(samples):.1f} ms.", flush=True)
+        if failures or len(samples) < 2:
+            raise RuntimeError("Readiness interruption or incomplete failover measurement")
 
 
 def main():

@@ -35,6 +35,12 @@ The check reads resource status without fetching Secrets or printing manifests. 
 
 Distinct node names cannot establish independent physical failure domains. Verify placement with the infrastructure owner. Other network policies can add access. Confirm the effective network restrictions, certificate actually served and gateway routing separately. The checker cannot demonstrate traffic continuity, database redundancy or certificate rotation.
 
+### Observe a single node replacement
+
+For an approved rehearsal with spare capacity on a third node, start `python3 scripts/check_cluster.py --context YOUR_PRIVATE_CONTEXT --observe-replacement 600`. Wait for the healthy baseline before a separate operator manages the migration. This command cannot initiate a drain. It checks EndpointSlices every two seconds plus API time and requires every unaffected original pod to remain ready at each sample. One replacement must move to a new node name. The final full readiness checks must pass with the same deployment UID, generation and image. A same-node restart, observed loss of multiple original endpoints, rollout or timeout fails the check.
+
+The reported interval starts at the baseline and includes operator wait time. It cannot measure outage duration or catch all interruptions between samples. Keep independent client probes running across the transition and confirm placement with your provider. The repository tests exercise synthetic API responses. No live cluster result is included.
+
 ## Rehearsal and rollback
 
 - Verify readiness, TLS trust, operator isolation, audit records, quota sharing and rollback of a test policy. Keep logs private. Confirm both replicas report the same application version.
