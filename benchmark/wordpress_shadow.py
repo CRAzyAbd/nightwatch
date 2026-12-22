@@ -185,6 +185,11 @@ def exercise(base):
         if shadow != "ALLOW":
             flagged[kind + "_" + shadow] += 1
     extra = {}
+    revision = 1
+    if os.getenv("WP_COMPARE") == "1":
+        from benchmark.wordpress_compare import compare
+        extra["comparison"] = compare(send, auth, policy, control_row["id"], client.cookies.clear)
+        revision = 2
     if os.getenv("WP_SUSTAINED") == "1":
         from benchmark.wordpress_concurrent import exercise_sustained
         require(bool(os.getenv("EDITOR_PASSWORD")), "Sustained testing requires the store fixture")
@@ -199,7 +204,7 @@ def exercise(base):
         extra["soak"] = soak(base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"],
                              control_row["id"])
     require(send("/api/dashboard/data", headers=auth).json()["blocked_ips"] == [], "Unexpected ban")
-    require(send("/api/policies", headers=auth, json=dict(base=1, restore=0)).status_code == 201,
+    require(send("/api/policies", headers=auth, json=dict(base=revision, restore=0)).status_code == 201,
             "Could not restore policy")
     require(send("/api/policies", headers=auth).json()["routes"] is None, "Rollback did not persist")
     client.close()

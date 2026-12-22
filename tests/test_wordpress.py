@@ -5,7 +5,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from benchmark import wordpress_shadow as shadow
+from benchmark import wordpress_shadow as shadow, wordpress_compare
+from core import profile
 
 from core import engine, wordpress
 
@@ -14,6 +15,24 @@ def post(content, **other):
     return dict(url="/?rest_route=/wp/v2/posts/12", method="POST",
                 headers={"Content-Type": "application/json; charset=UTF-8"},
                 body=json.dumps(dict(content=content, **other)))
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_offset_profile_is_local_and_typed(self):
+        proposed = wordpress_compare.candidate(shadow.POLICY)
+        request = {"url": "/?rest_route=/wp/v2/posts&offset=1", "method": "GET"}
+        self.assertEqual(profile.deviation(shadow.POLICY, request), "FIELD")
+        self.assertIsNone(profile.deviation(proposed, request))
+        for query, reason in (("offset=unknown", "TYPE"), ("offset=0&offset=1", "MULTIPLICITY"),
+                              ("unknown=1", "FIELD")):
+            self.assertEqual(profile.deviation(proposed, dict(request, url="/?" + query)), reason)
+        self.assertNotIn("query.offset", shadow.POLICY["GET /"]["numeric"])
+
+    def test_plan_keeps_protocol_controls_separate(self):
+        cases = list(wordpress_compare.actions())
+        self.assertEqual(len(cases), 73)
+        self.assertEqual(len({path for kind, path, _ in cases if kind == "offset"}), 12)
+        self.assertEqual([c[0] for c in cases[-2:]], ["invalid_number", "missing_field"])
 
 
 class SoakTests(unittest.TestCase):

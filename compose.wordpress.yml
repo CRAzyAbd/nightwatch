@@ -78,6 +78,7 @@ services:
       ML_ENABLED: "false"
       WP_CONCURRENT: ${WP_CONCURRENT:-0}
       WP_SUSTAINED: ${WP_SUSTAINED:-0}
+      WP_COMPARE: ${WP_COMPARE:-0}
       WP_SOAK: ${WP_SOAK:-0}
       WORDPRESS_BLOCKS: "1"
       WAF_MODE: shadow

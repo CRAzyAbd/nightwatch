@@ -123,13 +123,21 @@ The [aggregate run](wordpress-soak.json) reports the timed phase separately unde
 
 ### Sustained concurrent store test
 
-Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The three extensions `--sustained`, `--concurrent` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
+Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The four extensions `--sustained`, `--concurrent`, `--compare` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
 
 Nine windows each use six fresh concurrent clients. Each client waits at least one second between request starts, with no catch-up bursts. Each window includes 177 visitor actions and 36 store operations. The cart barrier checks that all six distinct quantities survive overlapping activity. A window fails on unexpected status or content, a wrong verdict, a cart mismatch, fewer than two overlapping client requests or incomplete logs. The run must last at least five minutes. It verifies 213 contiguous IDs per window and compares counts by method, path and decisions before advancing the cursor. This stays below the 1,000-row log API limit. Repeated identical paths are compared in aggregate.
 
 The report includes per-window latency percentiles and peak overlapping client calls. Whole-run latency uses individual samples. Elapsed time includes pacing and log reads, whereas latency excludes both. The initial editor and control requests are outside the timed phase. Results characterize paced compatibility on one disposable host with SQLite and a threaded development proxy. This workload cannot determine peak capacity, high availability or performance against an existing store.
 
 [Local aggregate results](wordpress-sustained.json) · Over 317.17 seconds all 1,917 requests matched the logs, with 1,728 ALLOW, 189 MONITOR and zero would-blocks. All 54 carts passed. Each window reached six overlapping calls. At 6.04 requests per second overall, p95 was 76.56 ms, p99 was 82.65 ms and the slowest request took 1,044.94 ms. Investigate the latency tail with representative traffic before setting a service objective.
+
+### Compare shadow policies on WordPress
+
+Run `python3 scripts/check_wordpress.py --shop --compare` to compare two revisions against the same freshly provisioned store. Each pass starts signed out, with the same 59 visitor requests, 12 valid REST pagination requests and two malformed protocol controls. The assigned labels come from the scripted actions. Both rounds verify actual WordPress responses, compare returned post IDs for pagination, check every logged decision and confirm the application and revision. The launcher restores the original empty policy afterward.
+
+The first profile omits `query.offset`. The candidate allows it once and requires digits. Both rounds must forward and flag the nonnumeric offset and missing heartbeat field, and WordPress must return HTTP 400 for both. The controls measure schema validation. They cannot establish malicious recall. The candidate only exists in the disposable fixture. The shared `GET /` route handles more than REST requests, so allowing a numeric offset there also affects other root requests. Review route scope and backend-specific limits before considering a deployment.
+
+[Observed local results](wordpress-compare.json) · Of 71 valid actions per revision, 12 would have been blocked by the first policy and zero by the candidate. The login page remained MONITOR. All 146 comparison logs matched, both controls stayed flagged and the original policy was restored. The scripted cases deliberately emphasize the missing field. They cannot estimate how often it occurs on another site.
 
 ## Run an isolated stack
 
