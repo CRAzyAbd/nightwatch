@@ -3,8 +3,9 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from math import ceil
 import re
-from threading import Barrier
-from time import monotonic, sleep
+from pathlib import Path
+from threading import Barrier, Event, Thread
+from time import monotonic, process_time, sleep
 
 import requests
 
@@ -36,12 +37,14 @@ def peak_in_flight(intervals):
     return peak
 
 
-def _round(base, read_logs, last_id, shop, paced):
+def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False):
     from benchmark.wordpress_shadow import check_response, require, visitors
 
     if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", base):
         raise ValueError("Local fixture required")
-    barrier = Barrier(WORKERS, timeout=45)
+    if workers not in (6, 12, 24):
+        raise ValueError("Unsupported fixture size")
+    barrier = Barrier(workers, timeout=45)
     plan = list(visitors())
 
     def visitor(index):
@@ -64,7 +67,7 @@ def _round(base, read_logs, last_id, shop, paced):
                 return result
 
             barrier.wait()
-            for i in range(index, len(plan) * 3, WORKERS):
+            for i in range(index, len(plan) * (workers // 2), workers):
                 kind, path, data = plan[i % len(plan)]
                 check_response(kind, send(path, data=data))
             if shop:
@@ -87,19 +90,61 @@ def _round(base, read_logs, last_id, shop, paced):
                 require(removed["items_count"] == 0, "Cart removal failed")
         return intervals, expected
 
-    start = monotonic()
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        results = list(pool.map(visitor, range(WORKERS)))
-    duration = monotonic() - start
+    done = Event()
+    rss = []
+
+    def sample():
+        while not done.is_set():
+            rss.append(resident_kib())
+            done.wait(.05)
+
+    if measure:
+        rss.append(resident_kib())
+        sampler = Thread(target=sample)
+        sampler.start()
+    start, cpu = monotonic(), process_time()
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(visitor, range(workers)))
+        duration, used = monotonic() - start, process_time() - cpu
+    finally:
+        if measure:
+            done.set()
+            sampler.join()
     intervals = [v for t, _ in results for v in t]
     timings = [(end - start) * 1000 for start, end in intervals]
     expected = [v for _, cases in results for v in cases]
     logged = reconcile(read_logs(), expected, last_id)
-    report = dict(clients=WORKERS, carts_verified=WORKERS if shop else 0, seconds=round(duration, 3),
+    report = dict(clients=workers, carts_verified=workers if shop else 0, seconds=round(duration, 3),
                 requests=len(timings), requests_per_second=round(len(timings)/duration, 2),
                 latency_ms=summarize(timings), verified_logs=logged,
                 decisions=Counter(row[-1] for row in expected))
+    if measure:
+        report["probe"] = dict(cpu_seconds=round(used, 3), average_cores=round(used / duration, 3),
+                               peak_rss_mib=round(max(rss) / 1024, 2), rss_samples=len(rss))
     return report, timings, peak_in_flight(intervals)
+
+
+def resident_kib():
+    for line in Path("/proc/self/status").read_text().splitlines():
+        if line.startswith("VmRSS:"):
+            return int(line.split()[1])
+    raise RuntimeError("Linux process RSS unavailable")
+
+
+def exercise_scale(base, read_logs, last_id):
+    """Run fixed, unpaced local workloads, reconciling before the 1,000-row API cutoff."""
+    windows = []
+    for workers in (6, 12, 24, 24, 12, 6):
+        report, _, peak = _round(base, read_logs, last_id, True, False, workers, True)
+        expected = 213 * (workers // 6)
+        if (report["verified_logs"] != expected or report["requests"] != expected
+                or report["carts_verified"] != workers or peak != workers or report["probe"]["rss_samples"] < 2):
+            raise RuntimeError(f"Incomplete {workers}-client measurement")
+        windows.append(dict(peak_in_flight=peak, **report))
+        last_id += expected
+    return dict(windows=windows, verified_logs=sum(w["verified_logs"] for w in windows),
+                carts_verified=sum(w["carts_verified"] for w in windows))
 
 
 def exercise_concurrent(base, read_logs, last_id, shop):

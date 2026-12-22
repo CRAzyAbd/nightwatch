@@ -123,13 +123,27 @@ The [aggregate run](wordpress-soak.json) reports the timed phase separately unde
 
 ### Sustained concurrent store test
 
-Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The four extensions `--sustained`, `--concurrent`, `--compare` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
+Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The five extensions `--scale`, `--sustained`, `--concurrent`, `--compare` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
 
 Nine windows each use six fresh concurrent clients. Each client waits at least one second between request starts, with no catch-up bursts. Each window includes 177 visitor actions and 36 store operations. The cart barrier checks that all six distinct quantities survive overlapping activity. A window fails on unexpected status or content, a wrong verdict, a cart mismatch, fewer than two overlapping client requests or incomplete logs. The run must last at least five minutes. It verifies 213 contiguous IDs per window and compares counts by method, path and decisions before advancing the cursor. This stays below the 1,000-row log API limit. Repeated identical paths are compared in aggregate.
 
 The report includes per-window latency percentiles and peak overlapping client calls. Whole-run latency uses individual samples. Elapsed time includes pacing and log reads, whereas latency excludes both. The initial editor and control requests are outside the timed phase. Results characterize paced compatibility on one disposable host with SQLite and a threaded development proxy. This workload cannot determine peak capacity, high availability or performance against an existing store.
 
 [Local aggregate results](wordpress-sustained.json) · Over 317.17 seconds all 1,917 requests matched the logs, with 1,728 ALLOW, 189 MONITOR and zero would-blocks. All 54 carts passed. Each window reached six overlapping calls. At 6.04 requests per second overall, p95 was 76.56 ms, p99 was 82.65 ms and the slowest request took 1,044.94 ms. Investigate the latency tail with representative traffic before setting a service objective.
+
+### Higher concurrency on the store fixture
+
+Run `python3 scripts/check_wordpress.py --shop --scale` to compare unpaced batches of 6, 12 and 24 clients, then repeat in reverse order. Each group of six adds 177 visitor actions and 36 cart operations. The disposable quota rises to 3,400 for this mode only. Each batch must reach its intended overlap, preserve every cart quantity and reconcile all requests before the next batch. The on-demand endurance workflow also runs this comparison.
+
+[Local measurements](wordpress-scale.json) · All 2,982 decisions matched, including 84 isolated carts. The initial 70 checks and log reads are outside the timed windows. Columns show the ascending and descending passes in that order.
+
+| Clients | Requests per second | p95 (ms) | p99 (ms) | Average CPU cores | Sampled peak RSS (MiB) |
+|---:|---:|---:|---:|---:|---:|
+| 6 | 159.59 / 145.92 | 51.19 / 52.93 | 57.51 / 60.51 | 0.597 / 0.587 | 96.73 / 126.24 |
+| 12 | 186.37 / 173.26 | 90.83 / 111.94 | 136.10 / 154.67 | 0.930 / 0.949 | 104.94 / 126.34 |
+| 24 | 183.36 / 186.48 | 250.29 / 227.46 | 629.46 / 501.21 | 0.970 / 0.942 | 121.74 / 125.38 |
+
+Throughput changed little from 12 to 24 while tail latency rose sharply. CPU time and resident memory cover the client and threaded proxy together in one Python process. RSS is sampled every 50 ms, and the process retains memory across windows. WordPress and its database run separately. These short runs cannot isolate the bottleneck or predict a production limit.
 
 ### Compare shadow policies on WordPress
 

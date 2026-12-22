@@ -1,0 +1,203 @@
+{
+  "benign": {
+    "ALLOW": 61,
+    "BLOCK": 0,
+    "MONITOR": 8
+  },
+  "blocking_findings": {},
+  "categories": {
+    "block_edit": 1,
+    "cart": 1,
+    "cart_add": 1,
+    "cart_remove": 1,
+    "cart_update": 1,
+    "catalog": 1,
+    "draft": 1,
+    "editor_login": 1,
+    "editor_session": 1,
+    "feed": 1,
+    "heartbeat": 5,
+    "home": 1,
+    "login_page": 1,
+    "post": 1,
+    "read_draft": 1,
+    "rest_list": 14,
+    "rest_search": 24,
+    "search": 12
+  },
+  "control": {
+    "forwarded": true,
+    "shadow": "BLOCK",
+    "wordpress_status": 400
+  },
+  "flagged": {
+    "block_edit_MONITOR": 1,
+    "cart_add_MONITOR": 1,
+    "cart_remove_MONITOR": 1,
+    "cart_update_MONITOR": 1,
+    "draft_MONITOR": 1,
+    "editor_login_MONITOR": 1,
+    "editor_session_MONITOR": 1,
+    "login_page_MONITOR": 1
+  },
+  "rollback": true,
+  "scale": {
+    "carts_verified": 84,
+    "verified_logs": 2982,
+    "windows": [
+      {
+        "carts_verified": 6,
+        "clients": 6,
+        "decisions": {
+          "ALLOW": 192,
+          "MONITOR": 21
+        },
+        "latency_ms": {
+          "max": 59.67,
+          "p50": 37.03,
+          "p95": 51.19,
+          "p99": 57.51
+        },
+        "peak_in_flight": 6,
+        "probe": {
+          "average_cores": 0.597,
+          "cpu_seconds": 0.797,
+          "peak_rss_mib": 96.73,
+          "rss_samples": 28
+        },
+        "requests": 213,
+        "requests_per_second": 159.59,
+        "seconds": 1.335,
+        "verified_logs": 213
+      },
+      {
+        "carts_verified": 12,
+        "clients": 12,
+        "decisions": {
+          "ALLOW": 384,
+          "MONITOR": 42
+        },
+        "latency_ms": {
+          "max": 484.27,
+          "p50": 54.55,
+          "p95": 90.83,
+          "p99": 136.1
+        },
+        "peak_in_flight": 12,
+        "probe": {
+          "average_cores": 0.93,
+          "cpu_seconds": 2.127,
+          "peak_rss_mib": 104.94,
+          "rss_samples": 46
+        },
+        "requests": 426,
+        "requests_per_second": 186.37,
+        "seconds": 2.286,
+        "verified_logs": 426
+      },
+      {
+        "carts_verified": 24,
+        "clients": 24,
+        "decisions": {
+          "ALLOW": 768,
+          "MONITOR": 84
+        },
+        "latency_ms": {
+          "max": 1108.75,
+          "p50": 87.85,
+          "p95": 250.29,
+          "p99": 629.46
+        },
+        "peak_in_flight": 24,
+        "probe": {
+          "average_cores": 0.97,
+          "cpu_seconds": 4.505,
+          "peak_rss_mib": 121.74,
+          "rss_samples": 87
+        },
+        "requests": 852,
+        "requests_per_second": 183.36,
+        "seconds": 4.647,
+        "verified_logs": 852
+      },
+      {
+        "carts_verified": 24,
+        "clients": 24,
+        "decisions": {
+          "ALLOW": 768,
+          "MONITOR": 84
+        },
+        "latency_ms": {
+          "max": 1220.08,
+          "p50": 86.84,
+          "p95": 227.46,
+          "p99": 501.21
+        },
+        "peak_in_flight": 24,
+        "probe": {
+          "average_cores": 0.942,
+          "cpu_seconds": 4.303,
+          "peak_rss_mib": 125.38,
+          "rss_samples": 86
+        },
+        "requests": 852,
+        "requests_per_second": 186.48,
+        "seconds": 4.569,
+        "verified_logs": 852
+      },
+      {
+        "carts_verified": 12,
+        "clients": 12,
+        "decisions": {
+          "ALLOW": 384,
+          "MONITOR": 42
+        },
+        "latency_ms": {
+          "max": 267.32,
+          "p50": 60.34,
+          "p95": 111.94,
+          "p99": 154.67
+        },
+        "peak_in_flight": 12,
+        "probe": {
+          "average_cores": 0.949,
+          "cpu_seconds": 2.334,
+          "peak_rss_mib": 126.34,
+          "rss_samples": 48
+        },
+        "requests": 426,
+        "requests_per_second": 173.26,
+        "seconds": 2.459,
+        "verified_logs": 426
+      },
+      {
+        "carts_verified": 6,
+        "clients": 6,
+        "decisions": {
+          "ALLOW": 192,
+          "MONITOR": 21
+        },
+        "latency_ms": {
+          "max": 64.01,
+          "p50": 40.76,
+          "p95": 52.93,
+          "p99": 60.51
+        },
+        "peak_in_flight": 6,
+        "probe": {
+          "average_cores": 0.587,
+          "cpu_seconds": 0.857,
+          "peak_rss_mib": 126.24,
+          "rss_samples": 30
+        },
+        "requests": 213,
+        "requests_per_second": 145.92,
+        "seconds": 1.46,
+        "verified_logs": 213
+      }
+    ]
+  },
+  "verified_logs": 70,
+  "woocommerce_version": "11.4.1",
+  "wordpress_version": "7.2"
+}

@@ -77,6 +77,7 @@ services:
       PYTHON_DOTENV_DISABLED: "1"
       ML_ENABLED: "false"
       WP_CONCURRENT: ${WP_CONCURRENT:-0}
+      WP_SCALE: ${WP_SCALE:-0}
       WP_SUSTAINED: ${WP_SUSTAINED:-0}
       WP_COMPARE: ${WP_COMPARE:-0}
       WP_SOAK: ${WP_SOAK:-0}
@@ -86,7 +87,7 @@ services:
       DATABASE_URL: sqlite:////tmp/fixture.db
       POLICY_APP: wordpress-fixture
       POLICY_ALLOW_BLOCKS: "1"
-      RATE_LIMIT_REQUESTS: "500"
+      RATE_LIMIT_REQUESTS: "${WP_QUOTA:-500}"
       LOG_LEVEL: ERROR
     read_only: true
     tmpfs: [/tmp]

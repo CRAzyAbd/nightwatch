@@ -15,6 +15,28 @@ class ConcurrentTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 reconcile(changed, expected, 4)
 
+    def test_scale_confirms_overlapping_clients_and_log_ranges(self):
+        cursors = []
+
+        def window(base, logs, last, shop, paced, workers, measure):
+            self.assertTrue(shop and measure and not paced)
+            cursors.append(last)
+            count = 213 * (workers // 6)
+            return dict(verified_logs=count, requests=count, carts_verified=workers,
+                        probe=dict(rss_samples=20)), [], workers
+
+        with patch.object(concurrent, "_round", side_effect=window):
+            result = concurrent.exercise_scale("http://127.0.0.1:8080", None, 70)
+        self.assertEqual(result["verified_logs"], 2982)
+        self.assertEqual(result["carts_verified"], 84)
+        self.assertEqual(cursors, [70, 283, 709, 1561, 2413, 2839])
+        report, _, _ = window(None, None, 0, True, False, 6, True)
+        with patch.object(concurrent, "_round", return_value=(report, [], 5)):
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                concurrent.exercise_scale("http://127.0.0.1:8080", None, 70)
+        with self.assertRaises(ValueError):
+            concurrent._round("http://127.0.0.1:8080", None, 0, True, False, 48)
+
     def test_peak_counts_only_overlapping_intervals(self):
         self.assertEqual(concurrent.peak_in_flight([(0, 1), (1, 2)]), 1)
         self.assertEqual(concurrent.peak_in_flight([(0, 2), (1, 4), (1, 3), (3, 4)]), 3)

@@ -190,7 +190,12 @@ def exercise(base):
         from benchmark.wordpress_compare import compare
         extra["comparison"] = compare(send, auth, policy, control_row["id"], client.cookies.clear)
         revision = 2
-    if os.getenv("WP_SUSTAINED") == "1":
+    if os.getenv("WP_SCALE") == "1":
+        from benchmark.wordpress_concurrent import exercise_scale
+        require(bool(os.getenv("EDITOR_PASSWORD")), "Scaling requires the store fixture")
+        extra["scale"] = exercise_scale(
+            base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"], control_row["id"])
+    elif os.getenv("WP_SUSTAINED") == "1":
         from benchmark.wordpress_concurrent import exercise_sustained
         require(bool(os.getenv("EDITOR_PASSWORD")), "Sustained testing requires the store fixture")
         extra["sustained"] = exercise_sustained(

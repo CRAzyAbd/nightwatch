@@ -12,3 +12,5 @@ jobs:
           persist-credentials: false
       - name: Reconcile at least five minutes of concurrent store activity
         run: python3 scripts/check_wordpress.py --shop --sustained
+      - name: Compare latency and process resources at 6, 12 and 24 clients
+        run: python3 scripts/check_wordpress.py --shop --scale
