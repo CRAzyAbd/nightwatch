@@ -1,0 +1,13 @@
+route:
+  receiver: nightwatch
+  group_by: [alertname, severity]
+  group_wait: 5s
+  group_interval: 15s
+  repeat_interval: 4h
+receivers:
+  - name: nightwatch
+    webhook_configs:
+      - url_file: /run/secrets/webhook_url
+        send_resolved: true
+        max_alerts: 20
+        timeout: 10s

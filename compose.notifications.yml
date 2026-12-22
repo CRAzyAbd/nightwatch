@@ -1,0 +1,21 @@
+# Optional overlay. Keep the webhook URL out of the repository and Compose arguments.
+services:
+  prometheus:
+    volumes:
+      - ./monitoring/alertmanagers.json:/etc/prometheus/alertmanagers.json:ro
+    depends_on:
+      alertmanager: {condition: service_started}
+  alertmanager:
+    image: prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+    command: ["--config.file=/etc/alertmanager/config.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/config.yml:ro
+      - alert_state:/alertmanager
+    secrets: [webhook_url]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  alert_state:
+secrets:
+  webhook_url:
+    environment: NIGHTWATCH_WEBHOOK_URL

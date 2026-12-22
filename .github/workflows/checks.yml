@@ -42,6 +42,16 @@ jobs:
       - name: Exercise a private WooCommerce cart and signed-in draft editing
         run: python3 scripts/check_wordpress.py --shop --concurrent
 
+  notifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify firing, retry and resolution on an internal network
+        run: python3 scripts/check_notifications.py
+
   staging:
     runs-on: ubuntu-latest
     timeout-minutes: 25

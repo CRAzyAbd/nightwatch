@@ -1,0 +1,24 @@
+# Only via scripts/check_notifications.py. Isolated synthetic targets, no published ports.
+networks:
+  default: {internal: true}
+services:
+  receiver:
+    image: python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+    command: ["python", "-B", "-u", "/test.py"]
+    volumes: ["./scripts/notification_fixture.py:/test.py:ro"]
+    networks:
+      default:
+        aliases: [waf, peer]
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  prometheus:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    secrets: [metrics_token]
+secrets:
+  metrics_token:
+    environment: FIXTURE_METRICS

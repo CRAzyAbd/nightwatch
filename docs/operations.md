@@ -47,7 +47,21 @@ The pilot Prometheus rules include operator actions. At a minimum of 100 observa
 
 In **Investigate**, download the admin incident report (`GET /api/reviews/report`). It groups retained engine cases for the configured application over the last 24 hours by revision, decision and latest label, including pending cases. It excludes request details and reviewer identities. Compare revisions and independently verify affected cases before editing or rolling back a policy. Retention can shorten the effective window. Protect downloaded reports as operational data.
 
-Rules evaluate locally. Configure an approved Alertmanager destination and test delivery before relying on paging. No external receiver is bundled.
+### Test notification delivery
+
+Run `python3 scripts/check_notifications.py` with Docker Compose. A disposable, internal network uses the pilot Prometheus rules, Alertmanager configuration and a local webhook. The two simulated targets are initially unavailable. The receiver rejects the first critical notification with HTTP 503, accepts the retry, restores metrics and waits for a resolution with the same alert fingerprints. The test overrides any existing destination, publishes no port and removes the test volumes. Allow several minutes for rule evaluation and retry. This drill does not contact an on-call provider.
+
+### Opt in to an approved webhook
+
+Notifications are disabled by default. The optional overlay routes **all active pilot alerts** to one Alertmanager-compatible webhook, including resolutions. Use a dedicated approved HTTPS integration with a trusted certificate. Alert payloads can include internal instance names, labels and operational guidance. Keep the URL in a secret manager. Never commit it or paste it into a command line. Limit operator access to the container environment, logs and persistent alert state.
+
+After injecting `NIGHTWATCH_WEBHOOK_URL` through the environment of an authorized pilot, apply the overlay explicitly from the project root, retaining the original Compose project and environment. This can send alerts immediately.
+
+```bash
+docker compose --env-file .env.staging -f compose.staging.yml -f compose.notifications.yml up -d alertmanager prometheus
+```
+
+Verify a controlled incident and resolution in the approved receiver before relying on paging. Grouping waits five seconds, groups updates at 15-second intervals and repeats unresolved notifications every four hours. To stop forwarding, first recreate Prometheus using only the base file with `docker compose --env-file .env.staging -f compose.staging.yml up -d --no-deps --force-recreate prometheus`, then stop Alertmanager with the overlay files. Confirm both steps. Base-only pilot commands can remove the overlay configuration. Use the same pair of files for routine operation while notifications are enabled.
 
 ## Application policies
 
