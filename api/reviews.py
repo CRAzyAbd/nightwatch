@@ -1,12 +1,13 @@
 """App-scoped engine block investigations. Labels never change a live decision."""
 from collections import Counter, defaultdict
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from api import policies
 from api.audit import record
+from api.operations import FEEDBACK
 from storage.db import db, RequestLog, ReviewCase, Feedback
 
 LABELS = ("benign", "malicious", "uncertain")
@@ -92,6 +93,30 @@ def recommendations():
                    suggestions=suggestions[:20])
 
 
+def incident():
+    """Aggregate current dispositions by revision without exporting request identifiers."""
+    end = datetime.now(timezone.utc)
+    start = end - timedelta(hours=24)
+    selected = (cases().join(RequestLog, ReviewCase.id == RequestLog.id)
+                .filter(RequestLog.timestamp >= start, RequestLog.timestamp < end)
+                .with_entities(ReviewCase.id, ReviewCase.revision, RequestLog.verdict).subquery())
+    latest = (db.session.query(Feedback.case_id, db.func.max(Feedback.version).label("last"))
+              .join(selected, selected.c.id == Feedback.case_id)
+              .group_by(Feedback.case_id).subquery())
+    counts = (db.session.query(selected.c.revision, selected.c.verdict, Feedback.label, db.func.count())
+              .select_from(selected).outerjoin(latest, selected.c.id == latest.c.case_id)
+              .outerjoin(Feedback, (Feedback.case_id == latest.c.case_id) & (Feedback.version == latest.c.last))
+              .group_by(selected.c.revision, selected.c.verdict, Feedback.label)
+              .order_by(selected.c.revision, selected.c.verdict, Feedback.label))
+    rows = [dict(revision=rev, decision="blocked" if verdict == "BLOCK" else "would_block",
+                 label=label or "pending", count=count) for rev, verdict, label, count in counts]
+    record(200)
+    response = jsonify(application=current_app.config["POLICY_APP"], start=start.isoformat(),
+                       end=end.isoformat(), engine_cases=sum(r["count"] for r in rows), groups=rows)
+    response.headers["Content-Disposition"] = "attachment; filename=nightwatch-incident.json"
+    return response
+
+
 def label_case(case_id):
     data = request.get_json(silent=True)
     if (not isinstance(data, dict) or set(data) != {"base", "label"} or data["label"] not in LABELS
@@ -110,5 +135,6 @@ def label_case(case_id):
     except IntegrityError:
         db.session.rollback()
         return jsonify(error="Concurrent review. Reload before labelling."), 409
+    FEEDBACK.labels(note.label).inc()
     return jsonify(version=note.version, label=note.label,
                    reviewed=note.created.replace(tzinfo=timezone.utc).isoformat()), 201

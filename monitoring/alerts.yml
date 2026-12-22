@@ -4,14 +4,44 @@ groups:
       - alert: NightwatchUnavailable
         expr: up{job="nightwatch"} == 0
         for: 1m
+        labels: {severity: critical}
         annotations:
           summary: "NIGHTWATCH metrics endpoint is unavailable"
+          action: "Check replica readiness and scrape credentials before removing a replica."
       - alert: NightwatchDependencyFailure
         expr: sum by (dependency) (increase(nightwatch_failures_total[5m])) > 0
+        labels: {severity: critical}
         annotations:
           summary: "Check NIGHTWATCH dependencies"
+          action: "Inspect the failing dependency and confirm readiness before restoring traffic."
       - alert: NightwatchProxyErrors
         expr: sum(rate(nightwatch_requests_total{status_class="5xx"}[5m])) / sum(rate(nightwatch_requests_total[5m])) > 0.01
         for: 2m
+        labels: {severity: critical}
         annotations:
           summary: "NIGHTWATCH proxy server errors exceed 1%"
+          action: "Compare upstream and proxy status. Inspect the latest rollout."
+      - alert: NightwatchHighLatency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(nightwatch_proxy_seconds_bucket[5m]))) > 1
+          and sum(increase(nightwatch_proxy_seconds_count[5m])) >= 100
+        for: 3m
+        labels: {severity: warning}
+        annotations:
+          summary: "Proxy p95 latency exceeds one second"
+          action: "Check upstream latency, pool saturation and replica health."
+      - alert: NightwatchShadowBlockRatio
+        expr: |
+          sum(increase(nightwatch_shadow_total{verdict="BLOCK"}[5m])) / sum(increase(nightwatch_shadow_total[5m])) > 0.10
+          and sum(increase(nightwatch_shadow_total[5m])) >= 100
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Over 10% of shadow decisions would block"
+          action: "Hold policy promotion. Review recent shadow cases and compare revisions."
+      - alert: NightwatchBenignReviews
+        expr: sum(increase(nightwatch_feedback_total{label="benign"}[15m])) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Repeated benign reviews of engine blocks"
+          action: "Download the incident report and inspect affected rules before revising policy."

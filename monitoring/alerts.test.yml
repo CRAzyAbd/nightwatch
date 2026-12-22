@@ -1,0 +1,51 @@
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: repeated feedback and elevated shadow ratio
+    interval: 1m
+    input_series:
+      - series: 'nightwatch_feedback_total{label="benign"}'
+        values: '0+1x10'
+      - series: 'nightwatch_shadow_total{verdict="BLOCK"}'
+        values: '0+10x10'
+      - series: 'nightwatch_shadow_total{verdict="ALLOW"}'
+        values: '0+30x10'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: NightwatchBenignReviews
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Repeated benign reviews of engine blocks"
+              action: "Download the incident report and inspect affected rules before revising policy."
+      - eval_time: 8m
+        alertname: NightwatchShadowBlockRatio
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Over 10% of shadow decisions would block"
+              action: "Hold policy promotion. Review recent shadow cases and compare revisions."
+  - name: low volume and high latency
+    interval: 1m
+    input_series:
+      - series: 'nightwatch_shadow_total{verdict="BLOCK"}'
+        values: '0+1x10'
+      - series: 'nightwatch_proxy_seconds_bucket{le="1"}'
+        values: '0+10x10'
+      - series: 'nightwatch_proxy_seconds_bucket{le="2"}'
+        values: '0+40x10'
+      - series: 'nightwatch_proxy_seconds_bucket{le="+Inf"}'
+        values: '0+40x10'
+      - series: 'nightwatch_proxy_seconds_count'
+        values: '0+40x10'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: NightwatchShadowBlockRatio
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: NightwatchHighLatency
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Proxy p95 latency exceeds one second"
+              action: "Check upstream latency, pool saturation and replica health."

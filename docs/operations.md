@@ -41,6 +41,14 @@ The latest investigation page calls `GET /api/reviews/recommendations` for up to
 
 Repeated requests may come from the same visitor. These counts prioritize investigation and do not estimate precision. Verify against the actual backend schema, test with independent labels and preview changes in **Policies**. The system never learns or publishes exceptions from votes. A correction or new revision changes the advice on the next reload.
 
+## Responding to alerts
+
+The pilot Prometheus rules include operator actions. At a minimum of 100 observations in five minutes, investigate p95 above one second for three minutes or a shadow block fraction above 10% for two minutes. Check replica health and upstream latency. Hold policy promotion if shadow blocks spike. Five benign label submissions over 15 minutes also trigger review. Corrections count as submissions, and process restarts or scrape gaps can affect the counts. Tune these starting values to the application.
+
+In **Investigate**, download the admin incident report (`GET /api/reviews/report`). It groups retained engine cases for the configured application over the last 24 hours by revision, decision and latest label, including pending cases. It excludes request details and reviewer identities. Compare revisions and independently verify affected cases before editing or rolling back a policy. Retention can shorten the effective window. Protect downloaded reports as operational data.
+
+Rules evaluate locally. Configure an approved Alertmanager destination and test delivery before relying on paging. No external receiver is bundled.
+
 ## Application policies
 
 Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment. Use lowercase letters, digits and hyphens, starting with a letter, up to 48 characters. Use the same value and shared database across its replicas. One deployment has one upstream. A request header cannot select an application. Leave `ROUTE_PROFILE` unset. Existing file profiles continue to work with management disabled.

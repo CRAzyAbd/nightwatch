@@ -130,6 +130,8 @@ def main():
         assert call(reviews, headers=auth).json()["rules"]["PROFILE_FIELD"]["benign"] == 4
         suggestions = call(reviews + "/recommendations", headers=auth).json()["suggestions"]
         assert suggestions[0]["cases"] == 4 and suggestions[0]["rule"] == "PROFILE_FIELD"
+        report = call(reviews + "/report", headers=auth).json()
+        assert report["groups"] == [dict(revision=1, decision="would_block", label="benign", count=4)]
         assert call(url, "POST", headers=auth, json=dict(base=1, restore=0)).status_code == 201
         assert call(TRAFFIC + "/search?q=books").headers["X-Nightwatch-Verdict"] == "ALLOW"
         print("Policy activation, shadow forwarding and rollback verified.")

@@ -81,6 +81,32 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(c.get(url).json["considered"], 0)
         self.assertEqual(c.get(url).json["suggestions"], [])
 
+    def test_incident_aggregates(self):
+        from datetime import datetime, timezone, timedelta
+        from storage.db import RequestLog, db
+        from api.operations import REGISTRY
+        c = client("tickets")
+        publish(c)
+        for _ in range(3):
+            visit(c)
+        path = "/api/reviews/report"
+        self.assertEqual(client("tickets", "viewer").get(path).status_code, 403)
+        rows = c.get("/api/reviews").json["items"]
+        before = REGISTRY.get_sample_value("nightwatch_feedback_total", {"label": "benign"})
+        for version, label in enumerate(("uncertain", "benign")):
+            c.post("/api/reviews/" + str(rows[0]["id"]), json=dict(base=version, label=label))
+        self.assertEqual(REGISTRY.get_sample_value("nightwatch_feedback_total", {"label": "benign"}), before+1)
+        with c.application.app_context():
+            db.session.get(RequestLog, rows[-1]["id"]).timestamp = datetime.now(timezone.utc) - timedelta(days=2)
+            db.session.commit()
+        report = c.get(path)
+        self.assertEqual(report.json["engine_cases"], 2)
+        self.assertEqual({r["label"] for r in report.json["groups"]}, {"benign", "pending"})
+        self.assertTrue(all(r["decision"] == "would_block" for r in report.json["groups"]))
+        self.assertNotIn(b"posts", report.data)
+        self.assertNotIn(b"admin", report.data)
+        self.assertEqual(client("unrelated").get(path).json["groups"], [])
+
     def test_enforced_and_paging(self):
         c = client("journal", mode="enforce")
         publish(c)

@@ -1006,7 +1006,8 @@
 <div id="page-reviews" class="page admin-only">
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3>Block investigations</h3>
-      <button class="filter-btn" onclick="loadReviews()">Latest cases</button></div>
+      <div class="review-tools"><button class="filter-btn" id="incident-export">24h report ↓</button>
+      <button class="filter-btn" onclick="loadReviews()">Latest cases</button></div></div>
     <p id="review-status" role="status"></p>
     <div id="review-rules"></div>
     <div id="review-advice" style="margin:14px 0"></div>
@@ -1264,6 +1265,22 @@ function showRole(role) {
 
 let reviewEpoch=0, reviewCursor=null, pendingOnly=false;
 const reviewEl = key => document.getElementById('review-'+key);
+document.getElementById('incident-export').onclick=async ()=>{
+  const epoch=reviewEpoch;
+  try {
+    const response=await fetch('/api/reviews/report',{headers:ah()});
+    if(epoch!==reviewEpoch) return;
+    if(response.status===401) return handleUnauth();
+    if(!response.ok) throw Error();
+    const blob=await response.blob();
+    if(epoch!==reviewEpoch) return;
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='nightwatch-incident.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  } catch { if(epoch===reviewEpoch) reviewEl('status').textContent='Report unavailable.'; }
+};
 function clearReviews(){
   ++reviewEpoch;
   for(const key of ['status','rules','cases','advice']) reviewEl(key).replaceChildren();

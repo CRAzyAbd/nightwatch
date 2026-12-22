@@ -60,6 +60,8 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install requests python-dotenv pyotp==2.12.5
       - run: python scripts/pilot.py up
+      - name: Check alert thresholds with synthetic metrics
+        run: docker run --rm --network none --entrypoint /bin/promtool -v "$PWD/monitoring:/checks:ro" -w /checks prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c test rules alerts.test.yml
       - run: python scripts/renew_tls.py --force
       - run: python scripts/check_staging.py --failover --policies
       - name: Restore PostgreSQL into a temporary database and compare records

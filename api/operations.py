@@ -17,6 +17,9 @@ from core.regex_rules import list_attack_types
 from storage.db import db, BlockedIP
 
 REGISTRY = CollectorRegistry()
+FEEDBACK = Counter("nightwatch_feedback", "Review submissions including corrections", ("label",), registry=REGISTRY)
+for label in ("benign", "malicious", "uncertain"):
+    FEEDBACK.labels(label)
 SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
 DECISIONS = Counter("nightwatch_decisions", "Proxy decisions", ("verdict", "source"), registry=REGISTRY)
 REQUESTS = Counter("nightwatch_requests", "Completed proxy requests", ("status_class",), registry=REGISTRY)
@@ -36,6 +39,7 @@ for category in KNOWN_CLASSES:
 for status in ("2xx", "3xx", "4xx", "5xx"):
     REQUESTS.labels(status)
 for verdict in ("ALLOW", "MONITOR", "BLOCK"):
+    SHADOW.labels(verdict)
     DECISIONS.labels(verdict, "engine")
 for source in ("rate_limit", "local_blocklist", "abuseipdb"):
     DECISIONS.labels("BLOCK", source)

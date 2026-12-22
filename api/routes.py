@@ -34,6 +34,7 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 api_bp.add_url_rule("/policies", "policies", policies.manage, methods=["GET", "POST"])
 
 api_bp.add_url_rule("/reviews/recommendations", "recommendations", reviews.recommendations)
+api_bp.add_url_rule("/reviews/report", "incident", reviews.incident)
 api_bp.add_url_rule("/reviews", "reviews", reviews.list_cases)
 api_bp.add_url_rule("/reviews/<int:case_id>", "feedback", reviews.label_case, methods=["POST"])
 
