@@ -66,6 +66,8 @@ jobs:
       - run: python scripts/check_staging.py --failover --policies
       - name: Restore PostgreSQL into a temporary database and compare records
         run: docker compose --env-file .env.staging exec -T db sh < scripts/check_restore.sh
+      - name: Restore and verify writes on a separate PostgreSQL instance
+        run: python scripts/check_recovery.py
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: python scripts/pilot.py down

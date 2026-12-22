@@ -245,13 +245,15 @@ The earlier 739 requests/s figure came from a short HTTP burst on one route befo
 
 ## Rehearse a database restore
 
-After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals, MFA counters, operator events and blocklist. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
+After the smoke test, stop sending traffic to the disposable stack. Leave PostgreSQL running. The drill creates a private archive inside the database container, restores it into a new temporary database on the same server and compares all rows of the request log, daily totals, MFA counters, operator events, blocklist, policy revisions, review cases and feedback. It removes the temporary database and files on exit. Concurrent writes may cause the comparison to fail.
 
 ```bash
 docker compose --env-file .env.staging -f compose.staging.yml exec -T db sh < scripts/check_restore.sh
 ```
 
-GitHub Actions runs this drill on synthetic data. A production recovery plan still needs independent backup storage, retention, a restore on a clean host and measured recovery targets. Redis quota windows are outside the PostgreSQL archive.
+After the policy smoke test (`scripts/check_staging.py --failover --policies` on a fresh shadow fixture), run `python3 scripts/check_recovery.py` in the same Compose project. The second drill streams the backup directly to a separate container using the running database image, no network and a fresh 512 MiB memory-backed data directory. It compares ordered rows across eight tables and checks six ID sequences, then rolls back a test write in the recovered instance and removes it. Use only synthetic staging data. The reported time includes startup, dump, restore and verification on one machine. It excludes provisioning infrastructure or recovering service.
+
+GitHub Actions runs both drills on synthetic data. A production recovery plan still needs independent backup storage, retention, a restore on a clean host and measured recovery targets. Redis quota windows are outside the PostgreSQL archive.
 
 ## Stop or roll back
 
