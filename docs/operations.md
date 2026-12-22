@@ -35,6 +35,12 @@ The latest 200 cases display path, method, timestamp, matched rule IDs, reviewer
 
 `GET /api/reviews` accepts a `before` cursor. `POST /api/reviews/<case_id>` accepts `{"base":0,"label":"benign"}` for an initial review. Corrections append a new version, require the current base and write an operator event. Stale writes return 409. Labels never change enforcement. New tables `review_cases` and `review_feedback` must exist before workers start. Back up the history with request logs and include it in retention procedures.
 
+### Recommendations from shadow decisions
+
+The latest investigation page calls `GET /api/reviews/recommendations` for up to 20 suggestions. Only the most recent 200 cases in the configured application are eligible. The service uses shadow blocks from the current policy revision. It needs at least three benign labels for the same method, path and rule. Any pending, uncertain or malicious case on that route within the selected shadow window suppresses all advice for that route.
+
+Repeated requests may come from the same visitor. These counts prioritize investigation and do not estimate precision. Verify against the actual backend schema, test with independent labels and preview changes in **Policies**. The system never learns or publishes exceptions from votes. A correction or new revision changes the advice on the next reload.
+
 ## Application policies
 
 Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment. Use lowercase letters, digits and hyphens, starting with a letter, up to 48 characters. Use the same value and shared database across its replicas. One deployment has one upstream. A request header cannot select an application. Leave `ROUTE_PROFILE` unset. Existing file profiles continue to work with management disabled.

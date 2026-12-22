@@ -179,6 +179,10 @@ The [original CSIC profile](docs/evaluation.md#application-profile) models exact
 
 CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,000-normal evaluation, the research model tagged 718 for review. [Read the evaluation record](docs/evaluation.md) for precision, recall, the historical NASA trace and the promotion decision.
 
+## Investigate false positives
+
+Open **Investigate** as an administrator to review blocked and would-block requests, compare rule counts and record a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Operators retain control over publication and rollback.
+
 ## Operator API
 
 [Named operators](docs/operations.md#named-operators) can use individual passwords and authenticator codes with admin or viewer access. The default staging accounts are for the local demo.

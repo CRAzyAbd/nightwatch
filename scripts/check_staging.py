@@ -124,10 +124,12 @@ def main():
         reviews = OPERATOR + "/api/reviews"
         queue = call(reviews, headers=auth).json()
         assert len(queue["items"]) == 4 and all(row["shadow"] for row in queue["items"])
-        for item in queue["items"][:3]:
+        for item in queue["items"]:
             feedback = reviews + "/" + str(item["id"])
             assert call(feedback, "POST", headers=auth, json=dict(base=0, label="benign")).status_code == 201
-        assert call(reviews, headers=auth).json()["rules"]["PROFILE_FIELD"]["benign"] == 3
+        assert call(reviews, headers=auth).json()["rules"]["PROFILE_FIELD"]["benign"] == 4
+        suggestions = call(reviews + "/recommendations", headers=auth).json()["suggestions"]
+        assert suggestions[0]["cases"] == 4 and suggestions[0]["rule"] == "PROFILE_FIELD"
         assert call(url, "POST", headers=auth, json=dict(base=1, restore=0)).status_code == 201
         assert call(TRAFFIC + "/search?q=books").headers["X-Nightwatch-Verdict"] == "ALLOW"
         print("Policy activation, shadow forwarding and rollback verified.")

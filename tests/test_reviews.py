@@ -58,6 +58,29 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(Feedback.query.filter_by(case_id=row["id"]).count(), 2)
             self.assertGreaterEqual(AuditEvent.query.filter_by(action="api.feedback", status=201).count(), 2)
 
+    def test_advice_is_scoped_and_never_published(self):
+        c = client("weekly")
+        publish(c)
+        url = "/api/reviews/recommendations"
+        self.assertEqual(client("weekly", "viewer").get(url).status_code, 403)
+        for _ in range(3):
+            visit(c)
+        rows = c.get("/api/reviews").json["items"]
+        for row in rows:
+            self.assertEqual(c.get(url).json["suggestions"], [])
+            c.post(f"/api/reviews/{row['id']}", json=dict(base=0, label="benign"))
+        advice = c.get(url).json
+        self.assertEqual(advice["suggestions"][0]["cases"], 3)
+        self.assertEqual(advice["suggestions"][0]["rule"], "PROFILE_TYPE")
+        self.assertEqual(c.get("/api/policies").json["version"], 1)
+        path = f"/api/reviews/{rows[0]['id']}"
+        c.post(path, json=dict(base=1, label="malicious"))
+        self.assertEqual(c.get(url).json["suggestions"], [])
+        c.post(path, json=dict(base=2, label="benign"))
+        publish(c, base=1)
+        self.assertEqual(c.get(url).json["considered"], 0)
+        self.assertEqual(c.get(url).json["suggestions"], [])
+
     def test_enforced_and_paging(self):
         c = client("journal", mode="enforce")
         publish(c)

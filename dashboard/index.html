@@ -1009,6 +1009,7 @@
       <button class="filter-btn" onclick="loadReviews()">Latest cases</button></div>
     <p id="review-status" role="status"></p>
     <div id="review-rules"></div>
+    <div id="review-advice" style="margin:14px 0"></div>
     <small>Counts cover this page. A request may match several rules. Labels never change enforcement.</small>
   </div>
   <div class="card glass glass-edge">
@@ -1265,7 +1266,7 @@ let reviewEpoch=0, reviewCursor=null, pendingOnly=false;
 const reviewEl = key => document.getElementById('review-'+key);
 function clearReviews(){
   ++reviewEpoch;
-  for(const key of ['status','rules','cases']) reviewEl(key).replaceChildren();
+  for(const key of ['status','rules','cases','advice']) reviewEl(key).replaceChildren();
   reviewEl('older').hidden=true;
 }
 async function loadReviews(before=null, change=null){
@@ -1295,7 +1296,7 @@ async function loadReviews(before=null, change=null){
       chip.textContent=rule+' · '+(counts.benign||0)+' benign / '+Object.values(counts).reduce((a,b)=>a+b,0)+' matches';
       reviewEl('rules').append(chip);
     }
-    reviewEl('older').hidden=!data.before;
+    reviewEl('older').hidden = !data.before;
     reviewEl('older').onclick=()=>loadReviews(data.before);
     const list=reviewEl('cases');
     for(const item of data.items){
@@ -1317,6 +1318,30 @@ async function loadReviews(before=null, change=null){
       row.append(info,tools);list.append(row);
     }
     if(!list.childElementCount) list.textContent=pendingOnly?'No pending reviews on this page.':'No new engine blocks recorded for this application.';
+    if(!before && data.application){
+      const res=await fetch('/api/reviews/recommendations',{headers:ah()});
+      if(epoch!==reviewEpoch) return;
+      if(res.status===401) return handleUnauth();
+      if(!res.ok) throw Error('Policy recommendations unavailable.');
+      const advice=await res.json();
+      if(epoch!==reviewEpoch) return;
+      const panel=reviewEl('advice');
+      const heading=document.createElement('strong');
+      heading.textContent='Policy review · v'+advice.revision+' · '+advice.considered+' shadow cases';
+      panel.append(heading);
+      if(!advice.suggestions.length){
+        const info=document.createElement('p');
+        info.textContent='Suggestions need three benign reviews for the same route and rule, with no conflicting or open cases on this page.';
+        info.style.fontSize='13px';panel.append(info);
+      }
+      for(const s of advice.suggestions){
+        const box=document.createElement('div');box.className='review-row';
+        const info=document.createElement('div');info.className='review-text';
+        const name=document.createElement('strong');
+        name.textContent=s.method+' '+s.path+' · '+s.rule+' · '+s.cases+' reviewed';
+        info.append(name,s.advice);box.append(info);panel.append(box);
+      }
+    }
   } catch(error){if(epoch===reviewEpoch) status.textContent=error.message}
 }
 reviewEl('filter').onclick=()=>{

@@ -5,6 +5,7 @@ from datetime import timezone
 from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
+from api import policies
 from api.audit import record
 from storage.db import db, RequestLog, ReviewCase, Feedback
 
@@ -50,6 +51,45 @@ def list_cases():
             groups[rule][row["label"]] += 1
     return jsonify(application=current_app.config["POLICY_APP"], items=rows, before=cursor,
                    rules=groups, labels=Counter(r["label"] for r in rows))
+
+
+GUIDANCE = {
+    "PROFILE_FIELD": "Compare the approved query and form fields with the application schema. Test any new field in shadow.",
+    "PROFILE_ROUTE": "Check the route inventory and method with the application owner before drafting a new contract.",
+    "PROFILE_TYPE": "Check whether this field really requires decimal input on every supported client.",
+    "PROFILE_MULTIPLICITY": "Compare repeated keys with documented array fields and retest the allowed count.",
+    "PROFILE_FORM_REQUIRED": "Verify that every supported form sends the required key, including alternate clients.",
+    "PROFILE_JSON_REQUIRED": "Review required fields for partial updates before testing a schema change.",
+    "PROFILE_JSON_TYPE": "Compare JSON types across supported versions of the client.",
+    "PROFILE_JSON_FIELD": "Check the payload schema for a newly supported property.",
+    "NW-SQL-003": "Review the matched punctuation against a minimized editor fixture. Keep independent SQL checks enabled.",
+}
+
+
+def recommendations():
+    application = current_app.config["POLICY_APP"]
+    if not application:
+        return jsonify(application="", revision=0, considered=0, suggestions=[])
+    current = policies.revisions().first()
+    revision = current.version if current else 0
+    rows, _ = recent()
+    groups = defaultdict(list)
+    for row in rows:
+        if row["shadow"] and row["revision"] == revision:
+            groups[row["method"], row["path"]].append(row)
+    suggestions = []
+    for (method, path), samples in groups.items():
+        # One unresolved or contrary label on this route suppresses all advice.
+        if any(s["label"] != "benign" for s in samples):
+            continue
+        supported = Counter(rule for s in samples for rule in set(s["rules"]))
+        for rule, count in supported.items():
+            if count >= 3:
+                suggestions.append(dict(method=method, path=path, rule=rule, cases=count,
+                    advice=GUIDANCE.get(rule, "Reproduce the match with reviewed benign fixtures and verify recall before changing this rule.")))
+    suggestions.sort(key=lambda x: (-x["cases"], x["rule"], x["method"], x["path"]))
+    return jsonify(application=application, revision=revision, considered=sum(map(len, groups.values())),
+                   suggestions=suggestions[:20])
 
 
 def label_case(case_id):
