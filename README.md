@@ -133,6 +133,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **What the scores mean.** The bundled generator produces 406 synthetic examples, split evenly between benign and attack labels. The [saved report](ml/saved_models/training_report.json) shows F1 of 1.00 for each model on 82 held-out examples after training on 324. The scaler is fitted separately for each training fold. These results describe one small synthetic dataset. The book search above illustrates why real traffic needs separate evaluation.
 
+[Build a local release candidate](docs/releases.md) · Versioned images from committed sources with an installed-package inventory and dependency checks.
+
 ## Multi-worker staging
 
 [Private multi-host template](docs/private-pilot.md) · Two workers on distinct hosts, private ingress rules and a certificate request. The [read-only rollout check](docs/private-pilot.md#check-the-running-pilot) compares pod placement, endpoints and certificate status. Tested offline. Live cluster testing remains open.

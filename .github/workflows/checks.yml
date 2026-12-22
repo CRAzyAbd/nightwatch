@@ -84,6 +84,8 @@ jobs:
         run: systemd-analyze verify deploy/backup/nightwatch-backup.service deploy/backup/nightwatch-backup.timer
       - name: Back up synthetic data and restore from an encrypted archive
         run: python scripts/backup.py drill
+      - name: Build an unpublished candidate and inventory its installed packages
+        run: python scripts/release.py v0.0.0 "$RUNNER_TEMP/inventory"
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: python scripts/pilot.py down
