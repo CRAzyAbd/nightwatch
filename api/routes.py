@@ -16,7 +16,7 @@ import os
 import time
 from ipaddress import ip_address
 
-from api import policies
+from api import policies, reviews
 from api.auth import require_operator
 from api.audit import AuditEvent, record
 from storage.db import (
@@ -32,6 +32,9 @@ from core.threat_intel import block_ip, unblock_ip, get_blocked_ips
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 api_bp.add_url_rule("/policies", "policies", policies.manage, methods=["GET", "POST"])
+
+api_bp.add_url_rule("/reviews", "reviews", reviews.list_cases)
+api_bp.add_url_rule("/reviews/<int:case_id>", "feedback", reviews.label_case, methods=["POST"])
 
 VIEWER_ENDPOINTS = frozenset({
     "api.dashboard_data", "api.stats", "api.daily_stats", "api.get_logs",

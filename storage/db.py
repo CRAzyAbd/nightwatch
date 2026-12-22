@@ -97,6 +97,25 @@ class RequestLog(db.Model):
         }
 
 
+class ReviewCase(db.Model):
+    __tablename__ = "review_cases"
+    id = db.Column(db.Integer, db.ForeignKey("request_logs.id", ondelete="CASCADE"), primary_key=True)
+    application = db.Column(db.String(48), nullable=False)
+    revision = db.Column(db.Integer, nullable=False)
+    __table_args__ = (db.Index("ix_case_app_id", "application", "id"),)
+
+
+class Feedback(db.Model):
+    __tablename__ = "review_feedback"
+    id = db.Column(db.Integer, primary_key=True)
+    case_id = db.Column(db.Integer, db.ForeignKey("review_cases.id", ondelete="CASCADE"), nullable=False)
+    version = db.Column(db.Integer, nullable=False)
+    label = db.Column(db.String(24), nullable=False)
+    actor = db.Column(db.String(128), nullable=False)
+    created = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (db.UniqueConstraint("case_id", "version"),)
+
+
 class BlockedIP(db.Model):
     """
     Persistent IP blocklist.
@@ -222,6 +241,10 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
             ml_agreement = ml_agreement,
         )
         db.session.add(log)
+        if "review_scope" in result:
+            application, revision = result["review_scope"]
+            db.session.flush()
+            db.session.add(ReviewCase(id=log.id, application=application, revision=revision))
 
         # Update daily stats
         _update_daily_stats(result, attack_types)

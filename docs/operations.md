@@ -27,6 +27,14 @@ docker compose --env-file .env.staging --env-file .env.app-editorial-blog -f com
 - Confirm the application name in **Policies** and the shadow warning. Check a harmless read against the expected target. Readiness checks internal services only. Verify the certificate chain, redirects, login cookies, URL generation and any reserved management paths before expanding traffic. Run the smoke/load scripts only with the bundled target.
 - Keep the upstream inaccessible to public clients. This setup still binds a single local host. It does not issue a public certificate or configure DNS.
 
+## Investigate engine decisions
+
+Open **Investigate** as an administrator. New engine blocks and shadow would-blocks appear under the deployment's `POLICY_APP` with the policy revision used during analysis. Existing logs are unassigned and excluded. Use distinct application IDs when sharing SQL. Leave the unnamed local scope for a single isolated application. IP bans, rate denials and direct API simulations stay outside this queue.
+
+The latest 200 cases display path, method, timestamp, matched rule IDs, reviewer and label. Paths can still contain personal data. Use approved independent evidence before marking a case benign or malicious. Choose uncertain when evidence is incomplete. The count beside each rule covers matches on this page, including overlap. A benign label is not proof that a specific matching rule caused a false block.
+
+`GET /api/reviews` accepts a `before` cursor. `POST /api/reviews/<case_id>` accepts `{"base":0,"label":"benign"}` for an initial review. Corrections append a new version, require the current base and write an operator event. Stale writes return 409. Labels never change enforcement. New tables `review_cases` and `review_feedback` must exist before workers start. Back up the history with request logs and include it in retention procedures.
+
 ## Application policies
 
 Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment. Use lowercase letters, digits and hyphens, starting with a letter, up to 48 characters. Use the same value and shared database across its replicas. One deployment has one upstream. A request header cannot select an application. Leave `ROUTE_PROFILE` unset. Existing file profiles continue to work with management disabled.

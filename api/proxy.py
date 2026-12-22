@@ -24,7 +24,7 @@ import time
 import json
 import logging
 import requests as req_lib
-from flask import Blueprint, current_app, request, Response, jsonify
+from flask import Blueprint, current_app, g, request, Response, jsonify
 
 from core.engine import analyze
 from core.threat_intel import check_ip, block_ip
@@ -198,6 +198,8 @@ def proxy(path):
 
     # ── Step 3: Analyze ────────────────────────────────────────────
     result = analyze(waf_request, route_policy=active())
+    if result["verdict"] == "BLOCK":
+        result = dict(result, review_scope=(current_app.config["POLICY_APP"], g.policy_revision))
     if current_app.config["WAF_MODE"] == "shadow":
         result = dict(result, shadow_verdict=result["verdict"])
         if result["verdict"] == "BLOCK":

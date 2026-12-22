@@ -44,6 +44,7 @@ def decode(raw):
 
 
 def active():
+    g.policy_revision = 0
     if not current_app.config["POLICY_APP"]:
         return profile.configured()
     row = revisions().first()
@@ -53,6 +54,7 @@ def active():
         # Never silently switch an existing blocking policy to monitor.
         from werkzeug.exceptions import ServiceUnavailable
         raise ServiceUnavailable("Policy mode is disabled on this replica")
+    g.policy_revision = row.version
     return decode(row.document), row.mode
 
 

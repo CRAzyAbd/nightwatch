@@ -247,7 +247,7 @@
     .topbar-sep { width: 1px; height: 22px; background: var(--glass-bd); flex-shrink: 0; }
     .topbar-mid { flex: 1; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 200px; }
     .tab {
-      padding: 6px 14px; border-radius: 10px;
+      padding: 6px 8px; border-radius: 10px;
       font-size: 12px; font-weight: 500; color: var(--text-dim);
       cursor: pointer; transition: all .2s; border: 1px solid transparent; background: none;
       font-family: var(--font-d);
@@ -637,6 +637,14 @@
     ::view-transition-old(root) { z-index:1; } ::view-transition-new(root) { z-index:9999; }
 
       body.viewer .block-form, body.viewer .btn-unblock, body.viewer .admin-only { display:none !important; }
+    .review-row { padding:15px 0; border-top:1px solid var(--purple-bd); display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+    .review-text { flex:1 1 300px; min-width:0; font:13px/1.6 var(--font-m); overflow-wrap:anywhere }
+    .review-text strong { display:block; color:var(--cyan) }
+    .review-text small { display:block; color:var(--text-muted); font-size:12px }
+    .review-tools {display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+    #review-status {color:var(--cyan); margin:10px 0; font-size:13px}
+    #review-rules {display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px}
+    #review-rules span {border-radius:8px; background:var(--purple-bg); padding:8px 12px; font:12px var(--font-m)}
   </style>
 </head>
 <body data-threat="calm" class="pre-data">
@@ -698,6 +706,7 @@
     <button class="tab" onclick="switchTab('threats',this)">Threats</button>
     <button class="tab" onclick="switchTab('rules',this)">Rules</button>
     <button class="tab" onclick="switchTab('models',this)">ML Models</button>
+    <button class="tab admin-only" onclick="switchTab('reviews',this)">Investigate</button>
     <button class="tab admin-only" onclick="switchTab('policies',this)">Policies</button>
     <button class="tab" onclick="switchTab('blocklist',this)">Blocklist</button>
   </div>
@@ -994,6 +1003,22 @@
 </div>
 
 <!-- ════════ PAGE: BLOCKLIST ════════ -->
+<div id="page-reviews" class="page admin-only">
+  <div class="card glass glass-edge mb14">
+    <div class="card-head"><h3>Block investigations</h3>
+      <button class="filter-btn" onclick="loadReviews()">Latest cases</button></div>
+    <p id="review-status" role="status"></p>
+    <div id="review-rules"></div>
+    <small>Counts cover this page. A request may match several rules. Labels never change enforcement.</small>
+  </div>
+  <div class="card glass glass-edge">
+    <div class="review-tools">
+      <button class="filter-btn active" id="review-filter">Show pending only</button>
+      <button class="filter-btn" id="review-older" hidden>Older cases</button>
+    </div>
+    <div id="review-cases"></div>
+  </div>
+</div>
 <div id="page-policies" class="page admin-only">
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3 id="policy-heading">Application policies</h3>
@@ -1236,6 +1261,70 @@ function showRole(role) {
   document.getElementById('signout').textContent = role === 'admin' ? 'Sign out' : 'Read only · Sign out';
 }
 
+let reviewEpoch=0, reviewCursor=null, pendingOnly=false;
+const reviewEl = key => document.getElementById('review-'+key);
+function clearReviews(){
+  ++reviewEpoch;
+  for(const key of ['status','rules','cases']) reviewEl(key).replaceChildren();
+  reviewEl('older').hidden=true;
+}
+async function loadReviews(before=null, change=null){
+  clearReviews();
+  const epoch=reviewEpoch;
+  reviewCursor=before;
+  const status=reviewEl('status');
+  status.textContent='Loading reviews…';
+  try {
+    if(change){
+      const res=await fetch('/api/reviews/'+change.id,{method:'POST',
+        headers:{...ah(),'Content-Type':'application/json'},body:JSON.stringify({label:change.label,base:change.base})});
+      if(epoch!==reviewEpoch) return;
+      if(res.status===401) return handleUnauth();
+      if(!res.ok) throw Error(res.status===409?'Another review was saved. Reload latest cases.':'Review could not be saved.');
+    }
+    const response=await fetch('/api/reviews'+(before?'?before='+before:''),{headers:ah()});
+    if(epoch!==reviewEpoch) return;
+    if(response.status===401) return handleUnauth();
+    if(!response.ok) throw Error('Reviews unavailable.');
+    const data=await response.json();
+    if(epoch!==reviewEpoch) return;
+    status.textContent=[data.application||'Local',data.items.length+' cases',(data.labels.pending||0)+' pending',
+      (data.labels.benign||0)+' benign',(data.labels.malicious||0)+' malicious',(data.labels.uncertain||0)+' uncertain'].join(' · ');
+    for(const [rule,counts] of Object.entries(data.rules)){
+      const chip=document.createElement('span');
+      chip.textContent=rule+' · '+(counts.benign||0)+' benign / '+Object.values(counts).reduce((a,b)=>a+b,0)+' matches';
+      reviewEl('rules').append(chip);
+    }
+    reviewEl('older').hidden=!data.before;
+    reviewEl('older').onclick=()=>loadReviews(data.before);
+    const list=reviewEl('cases');
+    for(const item of data.items){
+      if(pendingOnly && item.label!=='pending') continue;
+      const row=document.createElement('div'); row.className='review-row';
+      const info=document.createElement('div'); info.className='review-text';
+      const title=document.createElement('strong');
+      title.textContent=(item.shadow?'Would block':'Blocked')+' · '+item.method+' '+item.path;
+      const meta=document.createElement('small');
+      meta.textContent='#'+item.id+' · v'+item.revision+' · '+fmtDateTime(item.timestamp)+' · '+item.label+(item.reviewer?' by '+item.reviewer:'');
+      info.append(title,item.rules.join(' · ')||'Engine score',meta);
+      const tools=document.createElement('div'); tools.className='review-tools';
+      for(const label of ['benign','malicious','uncertain']){
+        const b=document.createElement('button'); b.className='filter-btn'+(label===item.label?' active':'');
+        b.textContent=label[0].toUpperCase()+label.slice(1); b.disabled=label===item.label;
+        b.onclick=()=>loadReviews(before,{id:item.id,base:item.version,label});
+        tools.append(b);
+      }
+      row.append(info,tools);list.append(row);
+    }
+    if(!list.childElementCount) list.textContent=pendingOnly?'No pending reviews on this page.':'No new engine blocks recorded for this application.';
+  } catch(error){if(epoch===reviewEpoch) status.textContent=error.message}
+}
+reviewEl('filter').onclick=()=>{
+  pendingOnly=!pendingOnly;
+  reviewEl('filter').textContent=pendingOnly?'Show all cases':'Show pending only';
+  loadReviews(reviewCursor);
+};
+
 let policyState, reviewedPolicy, policyRequest = 0;
 const policyEl = name => document.getElementById('policy-'+name);
 function invalidateReview() {
@@ -1310,6 +1399,7 @@ policyEl('apply').onclick = async ()=>{
   if(await policyCall('',reviewedPolicy)) await loadPolicies();
 };
 async function doLogout() {
+  clearReviews();
   clearPolicies();
   const revoke = fetch('/auth/logout', {method:'POST', headers:ah(), keepalive:true})
     .then(r => r.ok || r.status === 401).catch(() => false);
@@ -1322,6 +1412,7 @@ async function doLogout() {
 }
 function ah() { return _token ? {'Authorization':'Bearer '+_token} : {}; }
 function handleUnauth() {
+  clearReviews();
   clearPolicies();
   _token=''; sessionStorage.removeItem('nw_token');
   if (_pollId) { clearInterval(_pollId); _pollId = null; }
@@ -1337,6 +1428,7 @@ function switchTab(name, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   setSector(name);
+  if (name === 'reviews') loadReviews();
   if (name === 'policies' && !policyState) loadPolicies();
   if (el) el.classList.add('active');
   else {

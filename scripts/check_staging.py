@@ -121,6 +121,13 @@ def main():
             result = call(TRAFFIC + "/search?q=books")
             assert result.status_code == 200 and result.headers["X-Nightwatch-Verdict"] == "MONITOR"
         assert all(row["shadow_verdict"] == "BLOCK" for row in dashboard()["recent_logs"][:4])
+        reviews = OPERATOR + "/api/reviews"
+        queue = call(reviews, headers=auth).json()
+        assert len(queue["items"]) == 4 and all(row["shadow"] for row in queue["items"])
+        for item in queue["items"][:3]:
+            feedback = reviews + "/" + str(item["id"])
+            assert call(feedback, "POST", headers=auth, json=dict(base=0, label="benign")).status_code == 201
+        assert call(reviews, headers=auth).json()["rules"]["PROFILE_FIELD"]["benign"] == 3
         assert call(url, "POST", headers=auth, json=dict(base=1, restore=0)).status_code == 201
         assert call(TRAFFIC + "/search?q=books").headers["X-Nightwatch-Verdict"] == "ALLOW"
         print("Policy activation, shadow forwarding and rollback verified.")

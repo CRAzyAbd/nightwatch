@@ -23,7 +23,7 @@ class PolicyTests(unittest.TestCase):
         for rule in self.app.url_map.iter_rules():
             if not rule.endpoint.startswith("api.") or rule.endpoint == "api.health":
                 continue
-            path = rule.rule.replace("<ip>", "192.0.2.1")
+            path = rule.rule.replace("<ip>", "192.0.2.1").replace("<int:case_id>", "1")
             with self.subTest(path=path):
                 method = "GET" if "GET" in rule.methods else "POST"
                 self.assertEqual(self.client.open(path, method=method).status_code, 401)

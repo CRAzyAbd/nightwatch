@@ -1,0 +1,77 @@
+"""Exercise real proxy outcomes, operator labels and isolation with inert requests."""
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from app import create_app
+from api.audit import AuditEvent
+from storage.db import Feedback
+
+PROFILE = json.dumps({"GET /posts": {"limits": {"query.page": 1}, "numeric": ["query.page"]}})
+
+
+def client(name, role="admin", mode="shadow"):
+    with patch.dict(os.environ, POLICY_APP=name, POLICY_ALLOW_BLOCKS="1", WAF_MODE=mode):
+        c = create_app().test_client()
+    res = c.post("/auth/login", json=dict(username=role, password=os.environ[role.upper() + "_PASSWORD"]))
+    c.environ_base["HTTP_AUTHORIZATION"] = "Bearer " + res.json["token"]
+    return c
+
+
+def publish(c, base=0):
+    res = c.post("/api/policies", json=dict(base=base, mode="known_routes", document=PROFILE))
+    if res.status_code != 201:
+        raise AssertionError("Could not set up fixture policy")
+
+
+def visit(c):
+    with patch("api.proxy._forward_request", return_value="ok"):
+        return c.get("/posts?page=last")
+
+
+class ReviewTests(unittest.TestCase):
+    def test_scope_and_corrections(self):
+        c = client("blog")
+        publish(c)
+        self.assertEqual(visit(c).status_code, 200)
+        data = c.get("/api/reviews").json
+        self.assertNotIn("last", str(data))
+        self.assertEqual(data["rules"]["PROFILE_TYPE"]["pending"], 1)
+        row = data["items"][0]
+        self.assertTrue(row["shadow"])
+        self.assertEqual(row["revision"], 1)
+        path = "/api/reviews/" + str(row["id"])
+        other = client("store")
+        self.assertEqual(other.get("/api/reviews").json["items"], [])
+        self.assertEqual(other.post(path, json=dict(base=0, label="benign")).status_code, 404)
+        viewer = client("blog", "viewer")
+        self.assertEqual(viewer.get("/api/reviews").status_code, 403)
+        self.assertEqual(viewer.post(path, json={}).status_code, 403)
+        for body in (dict(label="allow", base=0), dict(label="benign", base=True), {}):
+            self.assertEqual(c.post(path, json=body).status_code, 400)
+        self.assertEqual(c.post(path, json=dict(label="benign", base=0)).status_code, 201)
+        self.assertEqual(c.post(path, json=dict(label="malicious", base=0)).status_code, 409)
+        self.assertEqual(c.post(path, json=dict(label="uncertain", base=1)).status_code, 201)
+        self.assertEqual(c.get("/api/reviews").json["labels"], {"uncertain": 1})
+        with c.application.app_context():
+            self.assertEqual(Feedback.query.filter_by(case_id=row["id"]).count(), 2)
+            self.assertGreaterEqual(AuditEvent.query.filter_by(action="api.feedback", status=201).count(), 2)
+
+    def test_enforced_and_paging(self):
+        c = client("journal", mode="enforce")
+        publish(c)
+        self.assertEqual(visit(c).status_code, 403)
+        first = c.get("/api/reviews").json["items"][0]
+        self.assertFalse(first["shadow"])
+        c.post(f"/api/reviews/{first['id']}", json=dict(base=0, label="benign"))
+        self.assertEqual(visit(c).status_code, 403)
+        with patch("api.reviews.WINDOW", 1):
+            page = c.get("/api/reviews").json
+            older = c.get("/api/reviews?before=" + str(page["before"])).json
+            self.assertEqual(older["items"][0]["id"], first["id"])
+        self.assertEqual(c.get("/api/reviews?before=bad").status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

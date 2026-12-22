@@ -22,11 +22,11 @@ createdb --template=template0 "$destination"
 created=yes
 pg_restore --exit-on-error --single-transaction --dbname="$destination" "$scratch/backup.dump"
 
-for table in request_logs stats_daily blocked_ips otp_counters operator_events policy_versions; do
+for table in request_logs stats_daily blocked_ips otp_counters operator_events policy_versions review_cases review_feedback; do
     query="COPY (SELECT * FROM public.$table ORDER BY id) TO STDOUT"
     psql -Xq -v ON_ERROR_STOP=1 -d nightwatch -c "$query" > "$scratch/original"
     psql -Xq -v ON_ERROR_STOP=1 -d "$destination" -c "$query" > "$scratch/restored"
-    if [ "$table" != blocked_ips ] && [ "$table" != policy_versions ] && [ ! -s "$scratch/original" ]; then
+    if [ "$table" != blocked_ips ] && [ "$table" != policy_versions ] && [ "$table" != review_cases ] && [ "$table" != review_feedback ] && [ ! -s "$scratch/original" ]; then
         echo "Missing $table data. Run the staging smoke test first." >&2
         exit 1
     fi
