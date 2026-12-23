@@ -22,6 +22,8 @@ COPY dashboard/index.html dashboard/
 COPY ml/drift_detector.py ml/
 COPY ml/saved_models/*.json ml/saved_models/
 COPY scripts/serve.py scripts/
+# Normalize source modes from group-writable Git archives and local checkouts.
+RUN chmod -R go-w /app
 USER 1000:1000
 EXPOSE 8000
 CMD ["python", "-m", "scripts.serve"]
