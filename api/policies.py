@@ -43,11 +43,16 @@ def decode(raw):
     return profile.parse(raw) if raw else None
 
 
+_LATEST = (db.select(Revision.version, Revision.mode, Revision.document)
+           .where(Revision.application == db.bindparam("app_name"))
+           .order_by(Revision.version.desc()).limit(1))
+
+
 def active():
     g.policy_revision = 0
     if not current_app.config["POLICY_APP"]:
         return profile.configured()
-    row = revisions().first()
+    row = db.session.execute(_LATEST, {"app_name": current_app.config["POLICY_APP"]}).first()
     if not row:
         return None, "monitor"
     if row.mode not in allowed():

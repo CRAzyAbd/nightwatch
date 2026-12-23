@@ -327,6 +327,12 @@ docker compose --env-file .env.staging -f compose.staging.yml up -d --wait waf p
 
 Wait for the one-minute test window to expire before sending normal traffic. The result includes both network hops and database writes. Compare runs on the same host using the same worker count, policy, payload and database size.
 
+### Isolate the database path
+
+Run `python -m benchmark.storage` from the project environment. A temporary SQLite database receives 200 warm-ups and 2,000 timed requests. Each sample checks a current IP decision, reads the latest active policy and commits the request and daily counter together. All 2,200 records must reconcile. The run excludes HTTP, rule evaluation and upstream time.
+
+In two local passes before and after the query changes, median time fell from 0.57 / 0.56 ms to 0.39 / 0.40 ms. P95 changed from 0.87 / 0.72 to 0.53 / 0.60 ms. SQL statement definitions are reused. Live bans and policy revisions are still read on every request. These figures describe a single local process.
+
 ### Sustained HTTPS check
 
 Use the built-in echo target with no other traffic, the two default replicas and the default 60-second window. Leave the upstream URL unset. Wait a minute after other traffic. The command below temporarily raises the single-source quota on the disposable stack and restores it on shell exit. Use a POSIX shell.

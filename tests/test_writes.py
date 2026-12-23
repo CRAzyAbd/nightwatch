@@ -29,6 +29,12 @@ class LogTransactions(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(RequestLog.query.count(), 96)
             self.assertEqual(ReviewCase.query.filter_by(application="store", revision=7).count(), 32)
+            cases = {case.id for case in ReviewCase.query.all()}
+            for log in RequestLog.query.all():
+                index = int(log.url.rsplit("/", 1)[-1])
+                self.assertIsNotNone(log.timestamp)
+                self.assertEqual(log.verdict, ("ALLOW", "MONITOR", "BLOCK")[index % 3])
+                self.assertEqual(log.id in cases, log.verdict == "BLOCK")
             rows = StatsDaily.query.all()
             for field, expected in (("total", 96), ("allowed", 32), ("monitored", 32), ("blocked", 32)):
                 self.assertEqual(sum(getattr(row, field) for row in rows), expected)

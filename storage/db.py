@@ -213,6 +213,15 @@ def init_db(app):
         print("[Storage] Database ready")
 
 
+# Reuse compiled SQL on the proxy path. Read current values on every request.
+_LOG = RequestLog.__table__.insert().inline()
+_CASE_LOG = RequestLog.__table__.insert().returning(RequestLog.id)
+_IP_STATUS = (db.select(BlockedIP.id, BlockedIP.reason)
+              .where(BlockedIP.ip == db.bindparam("address"),
+                     db.or_(BlockedIP.expires_at.is_(None), BlockedIP.expires_at > db.bindparam("now")))
+              .limit(1))
+
+
 def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
     """
     Save one analyzed request to the database.
@@ -231,7 +240,7 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
     headers    = request_data.get("headers", {})
     user_agent = headers.get("User-Agent") or headers.get("user-agent", "")
 
-    log = RequestLog(
+    log = dict(
         ip           = request_data.get("ip", "unknown"),
         method       = request_data.get("method", "GET")[:10],
         url          = request_data.get("url", "/").partition("?")[0][:500],
@@ -251,11 +260,12 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
         db.session.connection()
     with writer if writer is not None else nullcontext():
         try:
-            db.session.add(log)
             if "review_scope" in result:
                 application, revision = result["review_scope"]
-                db.session.flush()
-                db.session.add(ReviewCase(id=log.id, application=application, revision=revision))
+                log_id = db.session.execute(_CASE_LOG, log).scalar_one()
+                db.session.add(ReviewCase(id=log_id, application=application, revision=revision))
+            else:
+                db.session.execute(_LOG, log)
             _update_daily_stats(result, attack_types)
             db.session.commit()
         except Exception:
@@ -325,7 +335,7 @@ def _active():
 
 
 def db_check_ip(ip):
-    row = _active().filter_by(ip=ip).first()
+    row = db.session.execute(_IP_STATUS, {"address": ip, "now": datetime.now(timezone.utc)}).first()
     return {"ip": ip, "is_blocked": row is not None, "reason": row.reason if row else None}
 
 
