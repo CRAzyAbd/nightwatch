@@ -107,7 +107,7 @@ jobs:
       - name: Back up synthetic data and restore from an encrypted archive
         run: python scripts/backup.py drill
       - name: Build an unpublished candidate and inventory its installed packages
-        run: python scripts/release.py v0.0.0 "$RUNNER_TEMP/inventory"
+        run: python scripts/release.py v0.0.0 "$RUNNER_TEMP/inventory" --rules-only
       - name: Sign the inventory with a disposable test identity
         run: |
           umask 077

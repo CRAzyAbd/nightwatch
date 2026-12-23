@@ -12,21 +12,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc g++ libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY requirements*.txt ./
+ARG NIGHTWATCH_PROFILE=full
 RUN pip install --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    case "$NIGHTWATCH_PROFILE" in \
+        rules) pip install --no-cache-dir -r requirements-runtime.txt ;; \
+        full) pip install --no-cache-dir -r requirements.txt ;; \
+        *) exit 1 ;; \
+    esac && pip check && python -m pip uninstall -y pip
 
 # ── Final stage ───────────────────────────────────────────────────
 FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
 
 WORKDIR /app
 
-# Runtime deps only (LightGBM needs libgomp at runtime)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
+# Remove the base installer before copying the checked dependencies.
+ARG NIGHTWATCH_PROFILE=full
+LABEL io.nightwatch.profile=$NIGHTWATCH_PROFILE
+RUN python -m pip uninstall -y pip && \
+    if [ "$NIGHTWATCH_PROFILE" = full ]; then \
+        apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
 
-# Copy installed packages from builder
 COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 

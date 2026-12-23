@@ -71,7 +71,9 @@ services:
         run_fixture_cli eval 'wp_insert_user(["user_login"=>"fixtureeditor","role"=>"editor","user_pass"=>getenv("EDITOR_PASSWORD"),"user_email"=>"editor@example.invalid"]);'
         run_fixture_cli eval '$$item = new WC_Product_Simple(); $$item->set_name("Field notes"); $$item->set_regular_price("12.50"); $$item->set_status("publish"); $$item->save();'
   probe:
-    build: .
+    build:
+      context: .
+      args: {NIGHTWATCH_PROFILE: rules}
     command: ["python", "-m", "benchmark.wordpress_shadow"]
     environment:
       EDITOR_PASSWORD: ${EDITOR_PASSWORD:-}

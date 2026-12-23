@@ -14,7 +14,9 @@ services:
       peer: {condition: service_healthy}
 
   waf: &firewall
-    build: .
+    build:
+      context: .
+      args: {NIGHTWATCH_PROFILE: rules}
     command: ["python", "-m", "scripts.serve"]
     init: true
     stop_grace_period: 30s
