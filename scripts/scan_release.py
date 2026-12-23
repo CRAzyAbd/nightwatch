@@ -21,21 +21,44 @@ def check_db(metadata, now):
         raise ValueError("Refresh the local Trivy database before scanning")
 
 
+def normalize(package):
+    return re.sub(r"[-_.]+", "-", package.lower())
+
+
+def os_version(row):
+    epoch = str(row["Epoch"]) + ":" if row.get("Epoch") else ""
+    suffix = "-" + row["Release"] if row.get("Release") else ""
+    return epoch + row["Version"] + suffix
+
+
 def summarize(inventory, report):
     if report["Metadata"]["ImageID"] != inventory["image"]:
         raise ValueError("Scan covered a different image")
+    distribution = inventory.get("distribution", "debian")
+    if distribution not in ("debian", "alpine"):
+        raise ValueError("Unknown release distribution")
+    if report["Metadata"].get("OS", {}).get("Family") != distribution:
+        raise ValueError("Unexpected OS in scan")
     groups = {}
     for result in report["Results"]:
         kind = result["Type"]
-        if kind not in ("debian", "python-pkg"):
+        if kind not in (distribution, "python-pkg"):
             continue
         if kind in groups or not result.get("Packages"):
             raise ValueError("Unexpected or incomplete package scan")
+        if kind == distribution:
+            scanned = {(p["Name"], os_version(p)) for p in result["Packages"]}
+            expected = {(k.split(":")[0], v) for k, v in inventory["system"].items()}
+        else:
+            scanned = {(normalize(p["Name"]), p["Version"]) for p in result["Packages"]}
+            expected = {(normalize(p["name"]), p["version"]) for p in inventory["python"]}
+        if not expected or not expected <= scanned:
+            raise ValueError("Missing packages or version mismatch in scan")
         items = result.get("Vulnerabilities", [])
         counts = Counter(v["Severity"] for v in items)
         groups[kind] = dict(packages=len(result["Packages"]), findings=dict(counts),
                             with_fix=sum(bool(v.get("FixedVersion")) for v in items))
-    if set(groups) != {"debian", "python-pkg"}:
+    if set(groups) != {distribution, "python-pkg"}:
         raise ValueError("Both operating system and Python results are required")
     return groups
 

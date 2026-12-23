@@ -73,7 +73,8 @@ services:
   probe:
     build:
       context: .
-      args: {NIGHTWATCH_PROFILE: rules}
+      dockerfile: Dockerfile.rules
+      target: probe
     command: ["python", "-m", "benchmark.wordpress_shadow"]
     environment:
       EDITOR_PASSWORD: ${EDITOR_PASSWORD:-}

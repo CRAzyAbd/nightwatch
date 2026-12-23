@@ -16,7 +16,8 @@ services:
   waf: &firewall
     build:
       context: .
-      args: {NIGHTWATCH_PROFILE: rules}
+      dockerfile: Dockerfile.rules
+      target: release
     command: ["python", "-m", "scripts.serve"]
     init: true
     stop_grace_period: 30s

@@ -10,6 +10,8 @@ Choose `--rules-only` for the smaller image used by staging and the WordPress fi
 
 The example version is illustrative. CI reserves `v0.0.0` for disposable checks. Each tag includes the first 12 characters of the commit, and the image labels retain the full revision and version. A Git archive excludes untracked credentials and working changes. The script refuses to replace a local release tag or inventory.
 
+The rules-only build uses a separate digest-pinned Alpine base in `Dockerfile.rules`. It updates OS packages at build time and installs binary Python wheels only. The proxy runs as UID and GID 1000 with root-owned application files. Only the test target includes WordPress fixture code. The staging service supplies the writable temporary directory, shared database and cache. The full ML lab uses the Debian Dockerfile. Use a fresh build with `--no-cache` when refreshing OS patches.
+
 The builder uses a digest-pinned Python base. It runs `pip check` during the build and uninstalls pip from the runtime. The release script checks imports and duplicate package names in a read-only, network-disabled container and records the installed Python distributions, Debian packages, image ID and architecture in JSON before tagging. The JSON is a package inventory. It does not certify the dependency chain. Build dependencies and package repositories can change, so two builds from the same revision may differ. Keep the tested image itself and record the registry digest separately if approved for publication. A local image ID cannot substitute for a registry digest in the Kubernetes template.
 
 The command performs no registry push, Git tag creation, installation or remote rollout. Inspect dependencies, review the image and test restoration before deployment.
@@ -47,6 +49,6 @@ trivy image --disable-telemetry --cache-dir "$CACHE" --download-db-only
 python3 scripts/scan_release.py "$INVENTORY" "$CACHE" "$REPORT" --trusted-key "$TRUSTED_PUBLIC_KEY" --fail-high
 ```
 
-The command checks database dates, exact image ID and presence of both Debian and Python package results. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. This is a separate release check. The staging rehearsal does not run it automatically.
+The command checks database dates, exact image ID and coverage of the installed Alpine or Debian packages and Python distributions, including versions. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. This is a separate release check. The staging rehearsal does not run it automatically.
 
 Counts are package findings, so a single advisory can appear several times. Bundled dependency inventories can contain additional components. Review the affected layer, usage and available fixes. Keep detailed findings private and share a minimized report with the maintainer through an authorized private channel.
