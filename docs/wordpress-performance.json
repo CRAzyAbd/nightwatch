@@ -694,5 +694,359 @@
         "verified_logs": 213
       }
     ]
+  },
+  "optimized": {
+    "carts_verified": 84,
+    "verified_logs": 2982,
+    "windows": [
+      {
+        "cart_signatures_with_double_dash": 0,
+        "carts_verified": 6,
+        "clients": 6,
+        "decisions": {
+          "ALLOW": 192,
+          "MONITOR": 21
+        },
+        "latency_ms": {
+          "max": 63.63,
+          "p50": 37.47,
+          "p95": 50.98,
+          "p99": 60.85
+        },
+        "peak_in_flight": 6,
+        "probe": {
+          "average_cores": 0.57,
+          "cpu_seconds": 0.786,
+          "peak_rss_mib": 99.94,
+          "rss_samples": 29
+        },
+        "requests": 213,
+        "requests_per_second": 154.48,
+        "seconds": 1.379,
+        "stage_ms": {
+          "engine": {
+            "max": 0.37,
+            "p50": 0.15,
+            "p95": 0.28,
+            "p99": 0.32
+          },
+          "ip": {
+            "max": 4.47,
+            "p50": 0.59,
+            "p95": 1.67,
+            "p99": 2.21
+          },
+          "policy": {
+            "max": 4.08,
+            "p50": 0.32,
+            "p95": 1.92,
+            "p99": 2.58
+          },
+          "storage": {
+            "max": 9.92,
+            "p50": 0.71,
+            "p95": 3.68,
+            "p99": 4.33
+          },
+          "upstream": {
+            "max": 61.18,
+            "p50": 33.32,
+            "p95": 46.81,
+            "p99": 52.39
+          }
+        },
+        "verified_logs": 213
+      },
+      {
+        "cart_signatures_with_double_dash": 0,
+        "carts_verified": 12,
+        "clients": 12,
+        "decisions": {
+          "ALLOW": 384,
+          "MONITOR": 42
+        },
+        "latency_ms": {
+          "max": 136.54,
+          "p50": 57.46,
+          "p95": 88.04,
+          "p99": 105.72
+        },
+        "peak_in_flight": 12,
+        "probe": {
+          "average_cores": 0.959,
+          "cpu_seconds": 2.113,
+          "peak_rss_mib": 106.16,
+          "rss_samples": 43
+        },
+        "requests": 426,
+        "requests_per_second": 193.29,
+        "seconds": 2.204,
+        "stage_ms": {
+          "engine": {
+            "max": 0.52,
+            "p50": 0.22,
+            "p95": 0.34,
+            "p99": 0.42
+          },
+          "ip": {
+            "max": 15.02,
+            "p50": 1.61,
+            "p95": 5.94,
+            "p99": 10.59
+          },
+          "policy": {
+            "max": 10.61,
+            "p50": 1.08,
+            "p95": 4.72,
+            "p99": 7.67
+          },
+          "storage": {
+            "max": 25.03,
+            "p50": 6.59,
+            "p95": 14.78,
+            "p99": 18.69
+          },
+          "upstream": {
+            "max": 88.51,
+            "p50": 40.73,
+            "p95": 65.1,
+            "p99": 78.19
+          }
+        },
+        "verified_logs": 426
+      },
+      {
+        "cart_signatures_with_double_dash": 0,
+        "carts_verified": 24,
+        "clients": 24,
+        "decisions": {
+          "ALLOW": 768,
+          "MONITOR": 84
+        },
+        "latency_ms": {
+          "max": 278.83,
+          "p50": 115.58,
+          "p95": 183.81,
+          "p99": 214.03
+        },
+        "peak_in_flight": 24,
+        "probe": {
+          "average_cores": 0.962,
+          "cpu_seconds": 4.236,
+          "peak_rss_mib": 121.12,
+          "rss_samples": 85
+        },
+        "requests": 852,
+        "requests_per_second": 193.42,
+        "seconds": 4.405,
+        "stage_ms": {
+          "engine": {
+            "max": 3.42,
+            "p50": 0.2,
+            "p95": 0.37,
+            "p99": 0.46
+          },
+          "ip": {
+            "max": 37.23,
+            "p50": 3.05,
+            "p95": 15.39,
+            "p99": 24.93
+          },
+          "policy": {
+            "max": 32.15,
+            "p50": 1.02,
+            "p95": 9.32,
+            "p99": 17.18
+          },
+          "storage": {
+            "max": 98.48,
+            "p50": 29.3,
+            "p95": 68.26,
+            "p99": 81.21
+          },
+          "upstream": {
+            "max": 195.78,
+            "p50": 61.98,
+            "p95": 129.38,
+            "p99": 147.6
+          }
+        },
+        "verified_logs": 852
+      },
+      {
+        "cart_signatures_with_double_dash": 0,
+        "carts_verified": 24,
+        "clients": 24,
+        "decisions": {
+          "ALLOW": 768,
+          "MONITOR": 84
+        },
+        "latency_ms": {
+          "max": 295.3,
+          "p50": 114.89,
+          "p95": 202.03,
+          "p99": 239.67
+        },
+        "peak_in_flight": 24,
+        "probe": {
+          "average_cores": 0.941,
+          "cpu_seconds": 4.214,
+          "peak_rss_mib": 123.86,
+          "rss_samples": 85
+        },
+        "requests": 852,
+        "requests_per_second": 190.23,
+        "seconds": 4.479,
+        "stage_ms": {
+          "engine": {
+            "max": 1.38,
+            "p50": 0.19,
+            "p95": 0.37,
+            "p99": 0.47
+          },
+          "ip": {
+            "max": 37.46,
+            "p50": 2.99,
+            "p95": 14.93,
+            "p99": 21.59
+          },
+          "policy": {
+            "max": 40.62,
+            "p50": 1.09,
+            "p95": 9.48,
+            "p99": 15.97
+          },
+          "storage": {
+            "max": 153.47,
+            "p50": 29.67,
+            "p95": 66.46,
+            "p99": 90.09
+          },
+          "upstream": {
+            "max": 212.7,
+            "p50": 62.32,
+            "p95": 143.63,
+            "p99": 170.92
+          }
+        },
+        "verified_logs": 852
+      },
+      {
+        "cart_signatures_with_double_dash": 1,
+        "carts_verified": 12,
+        "clients": 12,
+        "decisions": {
+          "ALLOW": 384,
+          "MONITOR": 42
+        },
+        "latency_ms": {
+          "max": 113.54,
+          "p50": 62.16,
+          "p95": 92.53,
+          "p99": 103.54
+        },
+        "peak_in_flight": 12,
+        "probe": {
+          "average_cores": 0.946,
+          "cpu_seconds": 2.213,
+          "peak_rss_mib": 125.58,
+          "rss_samples": 45
+        },
+        "requests": 426,
+        "requests_per_second": 182.05,
+        "seconds": 2.34,
+        "stage_ms": {
+          "engine": {
+            "max": 0.67,
+            "p50": 0.22,
+            "p95": 0.36,
+            "p99": 0.51
+          },
+          "ip": {
+            "max": 19.69,
+            "p50": 1.64,
+            "p95": 6.12,
+            "p99": 8.86
+          },
+          "policy": {
+            "max": 15.13,
+            "p50": 1.38,
+            "p95": 5.14,
+            "p99": 8.82
+          },
+          "storage": {
+            "max": 23.38,
+            "p50": 6.81,
+            "p95": 16.5,
+            "p99": 21.51
+          },
+          "upstream": {
+            "max": 87.55,
+            "p50": 44.53,
+            "p95": 68.99,
+            "p99": 81.62
+          }
+        },
+        "verified_logs": 426
+      },
+      {
+        "cart_signatures_with_double_dash": 0,
+        "carts_verified": 6,
+        "clients": 6,
+        "decisions": {
+          "ALLOW": 192,
+          "MONITOR": 21
+        },
+        "latency_ms": {
+          "max": 66.72,
+          "p50": 42.15,
+          "p95": 57.33,
+          "p99": 64.67
+        },
+        "peak_in_flight": 6,
+        "probe": {
+          "average_cores": 0.563,
+          "cpu_seconds": 0.871,
+          "peak_rss_mib": 125.83,
+          "rss_samples": 32
+        },
+        "requests": 213,
+        "requests_per_second": 137.77,
+        "seconds": 1.546,
+        "stage_ms": {
+          "engine": {
+            "max": 0.45,
+            "p50": 0.17,
+            "p95": 0.27,
+            "p99": 0.37
+          },
+          "ip": {
+            "max": 4.15,
+            "p50": 0.72,
+            "p95": 2.43,
+            "p99": 3.54
+          },
+          "policy": {
+            "max": 3.66,
+            "p50": 0.4,
+            "p95": 2.35,
+            "p99": 3.55
+          },
+          "storage": {
+            "max": 5.76,
+            "p50": 1.06,
+            "p95": 4.28,
+            "p99": 5.06
+          },
+          "upstream": {
+            "max": 59.58,
+            "p50": 37.59,
+            "p95": 51.38,
+            "p99": 56.39
+          }
+        },
+        "verified_logs": 213
+      }
+    ]
   }
 }

@@ -165,6 +165,16 @@ histogram_quantile(0.95, sum by (le, stage) (rate(nightwatch_stage_seconds_bucke
 
 [Paired local measurements](wordpress-performance.json) show 24-client storage p99 at 835 / 736 ms before and 117 / 104 ms after serializing log writes per Flask application process. End-to-end p99 fell from 896 / 793 to 198 / 205 ms, and throughput rose from 171 / 171 to 188 / 180 requests per second. The median rose from 82 / 79 to 123 / 130 ms. At six clients end-to-end p99 also increased, with more time in WordPress forwarding. Each configuration completed two windows per level on the same machine. Two other attempts stopped on unexpected cart decisions and are excluded from timing comparisons.
 
+The second change reuses a parameterized counter update and reads the category JSON only when categories change. It runs on SQLite and PostgreSQL. This final run also included the cart punctuation setting. All 2,982 requests and 84 carts reconciled again.
+
+| Clients | Baseline p99 (ms) | Final p99 (ms) | Final p50 (ms) | Final requests per second |
+|---:|---:|---:|---:|---:|
+| 6 | 62 / 62 | 61 / 65 | 37 / 42 | 154 / 138 |
+| 12 | 136 / 132 | 106 / 104 | 57 / 62 | 193 / 182 |
+| 24 | 896 / 793 | 214 / 240 | 116 / 115 | 193 / 190 |
+
+At 24 clients storage p99 improved further to 81 / 90 ms. Upstream p99 rose to 148 / 171 ms. End-to-end p99 was higher than in the serialization-only run, and the median remained higher than baseline. These measurements cover the SQLite lab only.
+
 A writer obtains a connection before waiting. Each request still commits its log, optional review case and counters together before forwarding. There is no background buffer. The lock is local to one process. PostgreSQL and other workers retain their own database concurrency controls. Repeat under the intended deployment mix before choosing an operating limit.
 
 ### Compare shadow policies on WordPress

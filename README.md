@@ -173,7 +173,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Compare shadow policies](docs/operations.md#compare-shadow-policies-on-wordpress)** · On the same 71 scripted WordPress actions, an isolated candidate reduced would-blocks from 12 to zero while keeping both malformed requests flagged. No default policy changed.
 
-**[Store concurrency](docs/operations.md#higher-concurrency-on-the-store-fixture)** · All 2,982 requests matched their logs. Doubling from 12 to 24 clients pushed p95 from 91–112 ms to 227–250 ms on the local fixture.
+**[Store concurrency](docs/operations.md#sqlite-write-contention)** · With 24 clients, p99 fell from **793–896 ms to 214–240 ms** and throughput rose from 171 to 190–193 requests per second. Median latency rose from 79–82 ms to 115–116 ms. All 2,982 decisions and 84 isolated carts reconciled in each completed run. [Stage timings](docs/wordpress-performance.json) cover a local SQLite fixture with WooCommerce.
 
 **[Sustained concurrent store test](docs/operations.md#sustained-concurrent-store-test)** · `python3 scripts/check_wordpress.py --shop --sustained` exercises 54 isolated carts and checks 1,917 decisions across nine windows.
 

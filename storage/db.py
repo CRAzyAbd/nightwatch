@@ -267,17 +267,32 @@ def _insert(model):
     return (pg_insert if db.engine.dialect.name == "postgresql" else sqlite_insert)(model)
 
 
+# Both supported databases implement this upsert. Bind values so SQLAlchemy
+# can reuse the compiled statement even when the verdict or UTC date changes.
+_INCREMENT = """
+    INSERT INTO stats_daily (date, total, allowed, monitored, blocked, attack_breakdown)
+    VALUES (:day, 1, :allowed, :monitored, :blocked, '{}')
+    ON CONFLICT (date) DO UPDATE SET
+        total = stats_daily.total + 1,
+        allowed = stats_daily.allowed + excluded.allowed,
+        monitored = stats_daily.monitored + excluded.monitored,
+        blocked = stats_daily.blocked + excluded.blocked
+"""
+_DAY = db.bindparam("day", type_=db.Date)
+_COUNTS = db.text(_INCREMENT).bindparams(_DAY)
+_COUNTS_AND_CATEGORIES = db.text(_INCREMENT + " RETURNING attack_breakdown").bindparams(_DAY)
+
+
 def _update_daily_stats(result: Dict[str, Any], attack_types: List[str]) -> None:
-    """Serialize the JSON increment behind the same per-day row lock as the counters."""
+    """Read the locked JSON breakdown only for requests with categories."""
     today = datetime.now(timezone.utc).date()
     field = {"BLOCK": "blocked", "MONITOR": "monitored", "ALLOW": "allowed"}[result["verdict"]]
-    statement = _insert(StatsDaily).values(date=today, total=1, **{field: 1})
-    statement = statement.on_conflict_do_update(
-        index_elements=["date"],
-        set_={"total": StatsDaily.total + 1, field: getattr(StatsDaily, field) + 1},
-    ).returning(StatsDaily.attack_breakdown)
-    previous = db.session.execute(statement).scalar_one()
-    if attack_types:
+    params = dict(day=today, allowed=0, monitored=0, blocked=0)
+    params[field] = 1
+    if not attack_types:
+        db.session.execute(_COUNTS, params)
+    else:
+        previous = db.session.execute(_COUNTS_AND_CATEGORIES, params).scalar_one()
         breakdown = json.loads(previous or "{}")
         for category in attack_types:
             breakdown[category] = breakdown.get(category, 0) + 1
