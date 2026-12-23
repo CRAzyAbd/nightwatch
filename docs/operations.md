@@ -157,6 +157,12 @@ The scale report now includes per-window `stage_ms` percentiles. Each request mu
 histogram_quantile(0.95, sum by (le, stage) (rate(nightwatch_stage_seconds_bucket[5m])))
 ```
 
+#### SQLite write contention
+
+[Paired local measurements](wordpress-performance.json) show 24-client storage p99 at 835 / 736 ms before and 117 / 104 ms after serializing log writes per Flask application process. End-to-end p99 fell from 896 / 793 to 198 / 205 ms, and throughput rose from 171 / 171 to 188 / 180 requests per second. The median rose from 82 / 79 to 123 / 130 ms. At six clients end-to-end p99 also increased, with more time in WordPress forwarding. Each configuration completed two windows per level on the same machine. Two other attempts stopped on unexpected cart decisions and are excluded from timing comparisons.
+
+A writer obtains a connection before waiting. Each request still commits its log, optional review case and counters together before forwarding. There is no background buffer. The lock is local to one process. PostgreSQL and other workers retain their own database concurrency controls. Repeat under the intended deployment mix before choosing an operating limit.
+
 ### Compare shadow policies on WordPress
 
 Run `python3 scripts/check_wordpress.py --shop --compare` to compare two revisions against the same freshly provisioned store. Each pass starts signed out, with the same 59 visitor requests, 12 valid REST pagination requests and two malformed protocol controls. The assigned labels come from the scripted actions. Both rounds verify actual WordPress responses, compare returned post IDs for pagination, check every logged decision and confirm the application and revision. The launcher restores the original empty policy afterward.

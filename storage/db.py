@@ -13,6 +13,9 @@ Switch to PostgreSQL in production by changing DATABASE_URL in .env:
 """
 
 import os
+from contextlib import nullcontext
+from threading import Lock
+from flask import current_app
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
@@ -200,6 +203,8 @@ def init_db(app):
         )
 
     db.init_app(app)
+    if db_path.startswith("sqlite"):
+        app.extensions["nightwatch_writer"] = Lock()
 
     if os.getenv("AUTO_CREATE_TABLES", "true").lower() != "true":
         return
@@ -213,47 +218,49 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
     Save one analyzed request to the database.
     Called by the proxy after every analysis.
     """
-    try:
-        matched_rules = result.get("matched_rules", [])
-        attack_types  = list(set(r["attack_type"] for r in matched_rules))
-        rules_fired   = [r["id"] for r in matched_rules]
+    matched_rules = result.get("matched_rules", [])
+    attack_types  = list(set(r["attack_type"] for r in matched_rules))
+    rules_fired   = [r["id"] for r in matched_rules]
 
-        if result.get("shadow_verdict"):
-            rules_fired.append("@shadow:" + result["shadow_verdict"])
+    if result.get("shadow_verdict"):
+        rules_fired.append("@shadow:" + result["shadow_verdict"])
 
-        ml_result   = result.get("ml_result") or {}
-        ml_agreement = ml_result.get("agreement")
+    ml_result   = result.get("ml_result") or {}
+    ml_agreement = ml_result.get("agreement")
 
-        headers    = request_data.get("headers", {})
-        user_agent = headers.get("User-Agent") or headers.get("user-agent", "")
+    headers    = request_data.get("headers", {})
+    user_agent = headers.get("User-Agent") or headers.get("user-agent", "")
 
-        log = RequestLog(
-            ip           = request_data.get("ip", "unknown"),
-            method       = request_data.get("method", "GET")[:10],
-            url          = request_data.get("url", "/").partition("?")[0][:500],
-            user_agent   = str(user_agent)[:300],
-            verdict      = result.get("verdict", "ALLOW"),
-            risk_score   = result.get("risk_score", 0.0),
-            regex_score  = result.get("regex_score", 0.0),
-            ml_score     = result.get("ml_score", 0.0),
-            attack_types = json.dumps(attack_types),
-            rules_fired  = json.dumps(rules_fired),
-            ml_agreement = ml_agreement,
-        )
-        db.session.add(log)
-        if "review_scope" in result:
-            application, revision = result["review_scope"]
-            db.session.flush()
-            db.session.add(ReviewCase(id=log.id, application=application, revision=revision))
-
-        # Update daily stats
-        _update_daily_stats(result, attack_types)
-
-        db.session.commit()
-
-    except Exception:
-        db.session.rollback()
-        raise
+    log = RequestLog(
+        ip           = request_data.get("ip", "unknown"),
+        method       = request_data.get("method", "GET")[:10],
+        url          = request_data.get("url", "/").partition("?")[0][:500],
+        user_agent   = str(user_agent)[:300],
+        verdict      = result.get("verdict", "ALLOW"),
+        risk_score   = result.get("risk_score", 0.0),
+        regex_score  = result.get("regex_score", 0.0),
+        ml_score     = result.get("ml_score", 0.0),
+        attack_types = json.dumps(attack_types),
+        rules_fired  = json.dumps(rules_fired),
+        ml_agreement = ml_agreement,
+    )
+    # SQLite has one writer. Avoid lock retries while other request threads
+    # hold connections. Always check out before waiting to avoid pool inversion.
+    writer = current_app.extensions.get("nightwatch_writer")
+    if writer is not None:
+        db.session.connection()
+    with writer if writer is not None else nullcontext():
+        try:
+            db.session.add(log)
+            if "review_scope" in result:
+                application, revision = result["review_scope"]
+                db.session.flush()
+                db.session.add(ReviewCase(id=log.id, application=application, revision=revision))
+            _update_daily_stats(result, attack_types)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
 
 
 def _insert(model):
