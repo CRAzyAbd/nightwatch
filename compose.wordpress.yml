@@ -14,6 +14,8 @@ services:
       MARIADB_ROOT_PASSWORD: ${FIXTURE_ROOT:?Use scripts/check_wordpress.py}
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      # Leave room for initial schema setup on cold CI workers.
+      start_period: 45s
       interval: 3s
       timeout: 5s
       retries: 30
