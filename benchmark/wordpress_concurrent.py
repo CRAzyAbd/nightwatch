@@ -1,5 +1,7 @@
 """Fixed concurrency on the loopback WordPress fixture. No external target option."""
 from collections import Counter
+from contextlib import contextmanager, nullcontext
+from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from math import ceil
 import re
@@ -37,6 +39,28 @@ def peak_in_flight(intervals):
     return peak
 
 
+@contextmanager
+def measure_stages():
+    """Only the isolated probe runs both clients and the proxy in this process."""
+    from api import operations
+
+    samples = {name: [] for name in operations.STAGES}
+    observe = operations.observe_stage
+
+    def record(name, seconds):
+        samples[name].append(seconds * 1000)
+        observe(name, seconds)
+
+    with patch.object(operations, "observe_stage", record):
+        yield samples
+
+
+def stage_report(samples, count):
+    if any(len(values) != count for values in samples.values()):
+        raise RuntimeError("Incomplete proxy timings")
+    return {name: summarize(values) for name, values in samples.items()}
+
+
 def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False):
     from benchmark.wordpress_shadow import check_response, require, visitors
 
@@ -62,7 +86,8 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
                 intervals.append((start, monotonic()))
                 verdict = "MONITOR" if path == "/wp-login.php" or method == "POST" and payload else "ALLOW"
                 require(result.status_code == status and result.headers.get("X-Nightwatch-Verdict") == verdict,
-                        f"Unexpected concurrent response on visitor {index + 1}: HTTP {result.status_code}")
+                        f"Unexpected concurrent response on visitor {index + 1}: HTTP {result.status_code}, "
+                        f"expected {verdict}, received {result.headers.get('X-Nightwatch-Verdict')}")
                 expected.append((method, path.partition("?")[0], verdict, verdict))
                 return result
 
@@ -104,9 +129,14 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
         sampler.start()
     start, cpu = monotonic(), process_time()
     try:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        with (measure_stages() if measure else nullcontext()) as stages, ThreadPoolExecutor(
+                max_workers=workers) as pool:
             results = list(pool.map(visitor, range(workers)))
         duration, used = monotonic() - start, process_time() - cpu
+    except RuntimeError as exc:
+        # Workers have drained. Report only aggregate rule IDs, never headers or cart data.
+        rules = Counter(rule for row in read_logs() if row["id"] > last_id for rule in row["rules_fired"])
+        raise RuntimeError(f"{exc}. Window rule counts: {dict(rules)}") from exc
     finally:
         if measure:
             done.set()
@@ -120,6 +150,7 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
                 latency_ms=summarize(timings), verified_logs=logged,
                 decisions=Counter(row[-1] for row in expected))
     if measure:
+        report["stage_ms"] = stage_report(stages, logged)
         report["probe"] = dict(cpu_seconds=round(used, 3), average_cores=round(used / duration, 3),
                                peak_rss_mib=round(max(rss) / 1024, 2), rss_samples=len(rss))
     return report, timings, peak_in_flight(intervals)

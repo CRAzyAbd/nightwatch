@@ -151,6 +151,12 @@ Run `python3 scripts/check_wordpress.py --shop --scale` to compare unpaced batch
 
 Throughput changed little from 12 to 24 while tail latency rose sharply. CPU time and resident memory cover the client and threaded proxy together in one Python process. RSS is sampled every 50 ms, and the process retains memory across windows. WordPress and its database run separately. These short runs cannot isolate the bottleneck or predict a production limit.
 
+The scale report now includes per-window `stage_ms` percentiles. Each request must contribute a timing for IP checks, policy loading, engine analysis, durable logging and upstream handling. The protected Prometheus metric `nightwatch_stage_seconds` uses the same five fixed stage names. It includes failed calls, and skipped stages have no observations. For example, use the following query to locate slow stages. Percentiles from different stages cannot be added.
+
+```promql
+histogram_quantile(0.95, sum by (le, stage) (rate(nightwatch_stage_seconds_bucket[5m])))
+```
+
 ### Compare shadow policies on WordPress
 
 Run `python3 scripts/check_wordpress.py --shop --compare` to compare two revisions against the same freshly provisioned store. Each pass starts signed out, with the same 59 visitor requests, 12 valid REST pagination requests and two malformed protocol controls. The assigned labels come from the scripted actions. Both rounds verify actual WordPress responses, compare returned post IDs for pagination, check every logged decision and confirm the application and revision. The launcher restores the original empty policy afterward.

@@ -15,6 +15,11 @@ class ConcurrentTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 reconcile(changed, expected, 4)
 
+    def test_partial_stage_measurements_fail(self):
+        with self.assertRaises(RuntimeError):
+            concurrent.stage_report({"storage": [4], "engine": [1, 2]}, 2)
+        self.assertEqual(concurrent.stage_report({"storage": [1, 5]}, 2)["storage"]["p95"], 5)
+
     def test_scale_confirms_overlapping_clients_and_log_ranges(self):
         cursors = []
 

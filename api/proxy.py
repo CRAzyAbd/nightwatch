@@ -29,7 +29,7 @@ from flask import Blueprint, current_app, g, request, Response, jsonify
 from core.engine import analyze
 from core.threat_intel import check_ip, block_ip
 from api.policies import active
-from api.operations import observe_decision
+from api.operations import observe_decision, stage
 from storage.db import log_request
 
 
@@ -169,10 +169,12 @@ def proxy(path):
     ip = _get_client_ip()
 
     # ── Step 1: IP blocklist check ( ──
-    ip_status = check_ip(ip)
+    with stage("ip"):
+        ip_status = check_ip(ip)
     if ip_status["is_blocked"]:
         result = {"verdict": "BLOCK", "risk_score": 1.0, "matched_rules": []}
-        log_request(result, {"ip": ip, "method": request.method, "url": request.path})
+        with stage("storage"):
+            log_request(result, {"ip": ip, "method": request.method, "url": request.path})
         observe_decision(result, ip_status["source"])
         logger.warning("Request denied by IP policy")
         resp = Response(
@@ -197,7 +199,10 @@ def proxy(path):
     }
 
     # ── Step 3: Analyze ────────────────────────────────────────────
-    result = analyze(waf_request, route_policy=active())
+    with stage("policy"):
+        policy = active()
+    with stage("engine"):
+        result = analyze(waf_request, route_policy=policy)
     if result["verdict"] == "BLOCK":
         result = dict(result, review_scope=(current_app.config["POLICY_APP"], g.policy_revision))
     if current_app.config["WAF_MODE"] == "shadow":
@@ -206,7 +211,8 @@ def proxy(path):
             result.update(verdict="MONITOR", blocked=False)
     verdict = result["verdict"]
     observe_decision(result, "engine")
-    log_request(result, waf_request)
+    with stage("storage"):
+        log_request(result, waf_request)
 
     elapsed = round((time.time() - start_time) * 1000, 2)
 
@@ -223,4 +229,5 @@ def proxy(path):
 
         return _block_response(result, ip)
 
-    return _forward_request(ip, verdict)
+    with stage("upstream"):
+        return _forward_request(ip, verdict)

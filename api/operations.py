@@ -1,4 +1,5 @@
 """Process-aware instrumentation. Metric labels never include request data."""
+from contextlib import contextmanager
 import hmac
 import os
 import time
@@ -26,6 +27,10 @@ REQUESTS = Counter("nightwatch_requests", "Completed proxy requests", ("status_c
 DURATION = Histogram("nightwatch_proxy_seconds", "Time through upstream response",
                      buckets=(.001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5, 10),
                      registry=REGISTRY)
+STAGE = Histogram("nightwatch_stage_seconds", "Time spent in each proxy stage", ("stage",),
+                  buckets=(.00025, .0005, .001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5, 10),
+                  registry=REGISTRY)
+STAGES = {name: STAGE.labels(name) for name in ("ip", "policy", "engine", "storage", "upstream")}
 CLASSES = Counter("nightwatch_matches", "Requests per matched category", ("category",), registry=REGISTRY)
 REVIEWS = Counter("nightwatch_ml_reviews", "Uncorroborated model alerts", registry=REGISTRY)
 ERRORS = Counter("nightwatch_failures", "Unavailable dependencies", ("dependency",), registry=REGISTRY)
@@ -43,6 +48,19 @@ for verdict in ("ALLOW", "MONITOR", "BLOCK"):
     DECISIONS.labels(verdict, "engine")
 for source in ("rate_limit", "local_blocklist", "abuseipdb"):
     DECISIONS.labels("BLOCK", source)
+
+
+def observe_stage(name, seconds):
+    STAGES[name].observe(seconds)
+
+
+@contextmanager
+def stage(name):
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        observe_stage(name, time.perf_counter() - start)
 
 
 def observe_decision(result, source):

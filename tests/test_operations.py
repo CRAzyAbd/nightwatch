@@ -74,6 +74,8 @@ class OperationsTests(unittest.TestCase):
         r = self.client.get("/metrics", headers={"Authorization": "Bearer " + self.token})
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"nightwatch_proxy_seconds_bucket", r.data)
+        for name in ("ip", "policy", "engine", "storage", "upstream"):
+            self.assertRegex(r.data.decode(), rf'nightwatch_stage_seconds_count\{{stage="{name}"\}} [1-9]')
         self.assertNotIn(b"private-value", r.data)
         self.assertNotIn(b"/items", r.data)
 
