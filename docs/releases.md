@@ -35,3 +35,16 @@ python3 scripts/rollout.py ../nightwatch-inventories/v1.2.3-0123456789ab.json --
 Substitute the exact inventory path printed by the builder. The controller verifies the revision, version, candidate image ID, source settings and both healthy starting images. It replaces the peer first, waits for health and checks loopback HTTPS, then repeats for the other replica. The rehearsal rejects the candidate after both replacements. It restores the prior images in reverse order, including any partially replaced service, and verifies both IDs and HTTPS readiness. A real failure still exits unsuccessfully, including when rollback itself is incomplete.
 
 Use `--activate` only for a reviewed fixture candidate that should stay running after successful checks. A later base Compose recreation can replace it. This controller handles failures during the command. It cannot recover from a host crash or revert data changes. Retain the original image references separately and verify the desired release after any interruption.
+
+## Inspect dependency findings
+
+Use a trusted local installation of Trivy (tested with 0.77.0). Refresh the public database separately on an approved connected machine. The scan uses local Docker only. Give the report a fresh path in a private directory outside the checkout.
+
+```bash
+trivy image --disable-telemetry --cache-dir "$CACHE" --download-db-only
+python3 scripts/scan_release.py "$INVENTORY" "$CACHE" "$REPORT" --trusted-key "$TRUSTED_PUBLIC_KEY" --fail-high
+```
+
+The command checks database dates, exact image ID and presence of both Debian and Python package results. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. This is a separate release check. The staging rehearsal does not run it automatically.
+
+Counts are package findings, so a single advisory can appear several times. Bundled dependency inventories can contain additional components. Review the affected layer, usage and available fixes. Keep detailed findings private and share a minimized report with the maintainer through an authorized private channel.
