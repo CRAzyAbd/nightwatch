@@ -1,4 +1,5 @@
 """Benign editorial regression fixtures and boundaries."""
+from base64 import urlsafe_b64encode
 import json
 import os
 import unittest
@@ -54,6 +55,31 @@ class SoakTests(unittest.TestCase):
                 shadow.soak("http://fixture.invalid", lambda: logs, 0)
             with self.assertRaisesRegex(RuntimeError, "count"):
                 shadow.soak("http://fixture.invalid", lambda: logs[1:], 0)
+
+
+class CartTests(unittest.TestCase):
+    @patch.object(engine, "ML_AVAILABLE", False)
+    def test_comment_rule_only_on_store_cart_signature(self):
+        claims = b'{"user_id":"t_fixture","exp":1800000000,"iss":"store-api","iat":1700000000}'
+        token = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
+                 urlsafe_b64encode(claims).decode().rstrip("=") + ".--" + "A" * 41)
+        req = dict(url="/?rest_route=/wc/store/v1/cart", method="GET", headers={"Cart-Token": token})
+
+        def matches(record):
+            return {r["id"] for r in engine.analyze(record)["matched_rules"]}
+
+        self.assertIn("NW-SQL-003", matches(req))
+        with patch.dict(os.environ, WOOCOMMERCE_CART_TOKENS="1"):
+            self.assertEqual(matches(req), set())
+            self.assertEqual(matches(dict(req, method="POST", url="/wp-json/wc/store/v1/cart/add-item")), set())
+            for bad in (dict(req, method="POST"), dict(req, url="/news"), dict(req, body="Item #5"),
+                        dict(req, headers={"Cart-Token": token, "X-Note": "#5"}),
+                        dict(req, headers={"Cart-Token": token, "cart-token": token}),
+                        dict(req, headers={"Cart-Token": token.replace(token.split(".")[1], "YQ")}),
+                        dict(req, headers={"Cart-Token": token[:-1]}),
+                        dict(req, headers={"Cart-Token": token + "#"})):
+                self.assertIn("NW-SQL-003", matches(bad))
+        self.assertEqual(req["headers"]["Cart-Token"], token)
 
 
 class EditorTests(unittest.TestCase):

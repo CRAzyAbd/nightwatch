@@ -113,6 +113,10 @@ The SQL comment rule originally flagged the paragraph markers. The fixture sets 
 
 [Local extended run](wordpress-shop.json) · WordPress 7.2 with WooCommerce 11.4.1 returned the expected responses on 69 benign requests. There were 61 ALLOW and eight MONITOR decisions, including the draft edit, with no BLOCK decisions. The additional incomplete form still triggered the control and was forwarded. This covers a small set of scripted flows on a fresh installation.
 
+The fixture also sets `WOOCOMMERCE_CART_TOKENS=1`. The SQL comment rule can mistake two adjacent dashes in an opaque cart signature for a comment. On the pinned Store API cart read and three item-write routes, this opt-in setting excludes only the signature from that one rule when the header, claim layout and encoding match. All other inputs and checks remain in place. This is a format check. WooCommerce must authenticate the original, unchanged token. Leave the option off for unreviewed backends.
+
+One of 84 carts in a 2,982-request local run contained this punctuation. All decisions and cart quantities matched. The report counts affected signatures without storing their values. A deterministic synthetic regression covers the same case when no randomly issued signature contains it.
+
 ### Concurrent visitors and isolated carts
 
 Run `python3 scripts/check_wordpress.py --shop --concurrent` with the same prerequisites as the store test. The launcher creates a new internal project. After the sequential checks, six local sessions share three passes over the 59 visitor actions. Each client also gets a fresh cart, adds a distinct quantity, waits until all six have added items, reads its own quantity back, updates it and empties its cart. All requests go through the local threaded proxy with a 500-per-minute fixture quota. The runner verifies responses, effective decisions, contiguous log IDs and the exact counts by method, path and decision before restoring the policy.

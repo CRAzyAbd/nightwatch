@@ -73,6 +73,7 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
 
     def visitor(index):
         intervals, expected = [], []
+        punctuation = False
         with requests.Session() as client:
             client.trust_env = False
 
@@ -101,6 +102,7 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
                 cart = send(STORE + "cart")
                 require(cart.json()["items_count"] == 0, "Unexpected cart state")
                 client.headers["Cart-Token"] = cart.headers["Cart-Token"]
+                punctuation = "--" in client.headers["Cart-Token"].rsplit(".", 1)[-1]
                 amount = index + 1
                 added = send(STORE + "cart/add-item", payload={"id": products[0]["id"],
                                                               "quantity": amount}, status=201).json()
@@ -113,7 +115,7 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
                 require(updated["items_count"] == amount + 1, "Cart update failed")
                 removed = send(STORE + "cart/remove-item", payload={"key": key}).json()
                 require(removed["items_count"] == 0, "Cart removal failed")
-        return intervals, expected
+        return intervals, expected, punctuation
 
     done = Event()
     rss = []
@@ -141,11 +143,12 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
         if measure:
             done.set()
             sampler.join()
-    intervals = [v for t, _ in results for v in t]
+    intervals = [v for t, _, _ in results for v in t]
     timings = [(end - start) * 1000 for start, end in intervals]
-    expected = [v for _, cases in results for v in cases]
+    expected = [v for _, cases, _ in results for v in cases]
     logged = reconcile(read_logs(), expected, last_id)
     report = dict(clients=workers, carts_verified=workers if shop else 0, seconds=round(duration, 3),
+                  cart_signatures_with_double_dash=sum(flag for _, _, flag in results),
                 requests=len(timings), requests_per_second=round(len(timings)/duration, 2),
                 latency_ms=summarize(timings), verified_logs=logged,
                 decisions=Counter(row[-1] for row in expected))

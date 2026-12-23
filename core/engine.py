@@ -128,10 +128,15 @@ def analyze(request: Dict[str, Any], *, route_policy=None) -> Dict[str, Any]:
         if rule.id in seen_ids:
             continue
         inspected = targets
-        if rule.id == "NW-SQL-003" and os.getenv("WORDPRESS_BLOCKS") == "1":
-            body = wordpress.comment_body(request)
-            if body is not None:
-                inspected = _collect_targets(dict(request, body=body))
+        if rule.id == "NW-SQL-003":
+            if os.getenv("WORDPRESS_BLOCKS") == "1":
+                body = wordpress.comment_body(request)
+                if body is not None:
+                    inspected = _collect_targets(dict(request, body=body))
+            if os.getenv("WOOCOMMERCE_CART_TOKENS") == "1":
+                headers = wordpress.cart_comment_headers(request)
+                if headers is not None:
+                    inspected = _collect_targets(dict(request, headers=headers))
         for target in inspected:
             if rule.pattern.search(target):
                 matched_rules.append({

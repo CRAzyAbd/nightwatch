@@ -1,4 +1,5 @@
 """Strict WordPress post-body recognition for the SQL comment rule only."""
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 import json
 import re
 
@@ -36,3 +37,34 @@ def comment_body(req):
                             for ascii_only in (True, False)):
         return None
     return body.replace(START, " ").replace(END, " ")
+
+
+CART_ROUTE = re.compile(r"(?:/wp-json|/\?rest_route=)/wc/store/v1/cart(/(?:add|update|remove)-item)?")
+CART_TOKEN = re.compile(r"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.([A-Za-z0-9_-]{1,256})\.([A-Za-z0-9_-]{43})")
+CART_CLAIMS = re.compile(rb'{"user_id":"[A-Za-z0-9_-]{1,64}","exp":[0-9]{10},"iss":"store-api","iat":[0-9]{10}}')
+
+
+def cart_comment_headers(req):
+    """Recognize punctuation in an opaque WooCommerce signature. Never authenticate here."""
+    route = CART_ROUTE.fullmatch(req.get("url", ""))
+    if not route or req.get("method") != ("POST" if route[1] else "GET"):
+        return None
+    headers = req.get("headers") or {}
+    keys = [key for key in headers if key.lower() == "cart-token"]
+    if len(keys) != 1:
+        return None
+    key = keys[0]
+    value = headers[key]
+    token = CART_TOKEN.fullmatch(value) if isinstance(value, str) else None
+    if not token or "--" not in token[2]:
+        return None
+    try:
+        claims = urlsafe_b64decode(token[1] + "===")
+        signature = urlsafe_b64decode(token[2] + "=")
+    except ValueError:
+        return None
+    if (not CART_CLAIMS.fullmatch(claims)
+            or urlsafe_b64encode(claims).rstrip(b"=") != token[1].encode()
+            or urlsafe_b64encode(signature).rstrip(b"=") != token[2].encode()):
+        return None
+    return {**headers, key: value[:token.start(2)]}

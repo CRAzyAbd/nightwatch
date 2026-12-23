@@ -82,6 +82,7 @@ services:
       WP_COMPARE: ${WP_COMPARE:-0}
       WP_SOAK: ${WP_SOAK:-0}
       WORDPRESS_BLOCKS: "1"
+      WOOCOMMERCE_CART_TOKENS: "1"
       WAF_MODE: shadow
       TARGET_URL: http://wordpress
       DATABASE_URL: sqlite:////tmp/fixture.db
