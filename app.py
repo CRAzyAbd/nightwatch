@@ -58,7 +58,9 @@ def create_app() -> Flask:
     configure_operations(app)
 
     from api.routes import api_bp
-    from api.auth import auth_bp
+    from api.auth import auth_bp, _VERSIONS
+    from api import sso
+    sso.configure(app, _VERSIONS)
     from api.proxy import proxy_bp
 
     app.register_blueprint(api_bp)

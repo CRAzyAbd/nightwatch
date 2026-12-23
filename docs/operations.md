@@ -295,6 +295,32 @@ Each command prepares a new owner-only `.env.operators.next.json` and refuses to
 
 Changes take effect only after replacing the secret and recreating **every** worker. For urgent revocation, isolate outdated replicas immediately. Verify the old session is rejected on each instance and check that another administrator can still sign in. Keep one authoritative directory and avoid concurrent edits. Never roll back to a file with previously revoked account versions.
 
+### Optional single sign-on
+
+Keep the provider disabled until you have a dedicated operator HTTPS origin, shared Redis and named accounts. The optional integration supports one [OpenID Connect provider](https://openid.net/specs/openid-connect-core-1_0.html) using an authorization code, [PKCE S256](https://www.rfc-editor.org/rfc/rfc9700.html), client secret basic authentication and a pinned RS256 public key. Configure a confidential web client with exactly one registered callback. Use separate operator and traffic hostnames. Keep query strings out of all access logs.
+
+Store a private `.env.oidc.json` beside the operator file. Replace the illustrative values with trusted provider settings. Put only public verification key material in `public_key`. The provider must return a fresh ID token with a single client audience and an exact `acr` value that your organization has confirmed requires MFA.
+
+```json
+{
+  "issuer": "https://id.example.invalid",
+  "authorization_endpoint": "https://id.example.invalid/authorize",
+  "token_endpoint": "https://id.example.invalid/token",
+  "redirect_uri": "https://ops.example.invalid/auth/sso/callback",
+  "client_id": "nightwatch",
+  "client_secret": "replace-privately",
+  "public_key": "replace-with-PEM-public-key",
+  "acr": "replace-with-provider-mfa-class",
+  "subjects": {"provider-subject-id": "robin"}
+}
+```
+
+Use `-f compose.staging.yml -f compose.operators.yml -f compose.sso.yml` together with the staging environment file. Ensure UID 1000 can read both secret mounts. Direct deployments set `OIDC_FILE` and `OPERATOR_FILE` on each replica. The pilot's internal networking may require separately approved outbound access to the token endpoint. No external service is included.
+
+Mapped operators use **Sign in with SSO**. Their password login is disabled. The local directory supplies roles. Keep a separate, unmapped MFA administrator for recovery. State expires after five minutes and is consumed once across replicas. Provider tokens stay server-side. The local session expires after at most ten minutes, cannot refresh and is bound to the provider mapping and account version. Logout ends the local session. Provider-side logout and instant deprovisioning are separate operations.
+
+To remove an operator, remove both the mapping and the named account, then replace all workers. Removing only the mapping restores local password access. Coordinate public key rotation across all replicas. Test against an approved provider before deployment. Automated checks use ephemeral keys and synthetic identities.
+
 ### Operator audit log
 
 Administrators can call `GET /api/audit?limit=50` and page back with `before=<oldest returned id>` (maximum 200 records). The table stores UTC time, authenticated account and role when known, action, status and the target IP of successful manual blocklist changes. Those changes share a transaction with their audit entry. Login, refresh, logout and API access denials are also recorded. Failed logins use an anonymous actor. There are no submitted names on failed logins, credentials, tokens, OTPs, request bodies or free-form reasons in these events.

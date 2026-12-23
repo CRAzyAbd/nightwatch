@@ -36,7 +36,7 @@ def install(app):
         status = response.status_code
         if request.method == "OPTIONS" or status >= 500:
             return response
-        if request.endpoint in {"auth.login", "auth.logout", "auth.refresh"} or (
+        if request.endpoint in {"auth.sso_complete", "auth.login", "auth.logout", "auth.refresh"} or (
                 request.blueprint == "api" and status in (401, 403)):
             record(status)
         return response

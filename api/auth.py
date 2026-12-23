@@ -30,10 +30,12 @@ from flask import Blueprint, request, jsonify, g
 from dotenv import load_dotenv
 from core.limits import count_attempt
 from core import sessions
+from api import sso
 
 load_dotenv()
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
+sso.install(auth_bp)
 
 # ── Config ────────────────────────────────────────────────────────────
 JWT_SECRET  = os.environ["JWT_SECRET_KEY"]
@@ -92,20 +94,22 @@ def valid_code(role, code):
     return accept_step(role, step)
 
 
-def _generate_token(username: str) -> str:
-    """Generate a signed JWT token valid for JWT_EXPIRY hours."""
+def _generate_token(username: str, *, ttl=None) -> str:
+    """Issue a local session bounded by the operator or provider expiry."""
     import uuid
+    ttl = JWT_EXPIRY * 3600 if ttl is None else min(ttl, JWT_EXPIRY * 3600)
     payload = {
         "sub":  username,
         "iat":  datetime.datetime.now(datetime.timezone.utc),
-        "exp":  datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=JWT_EXPIRY),
+        "exp":  datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=ttl),
         "role": _ACCOUNTS[username][0],
         "mfa": bool(_MFA),
+        "identity": sso.binding(username),
         "account_version": _VERSIONS.get(username),
         "jti":  str(uuid.uuid4()),
     }
     token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
-    sessions.register(payload["jti"], JWT_EXPIRY * 3600)
+    sessions.register(payload["jti"], ttl)
     return token
 
 
@@ -118,6 +122,8 @@ def _verify_token(token: str) -> dict:
                          options={"require": ["exp", "sub", "iat", "jti", "role"]})
     if _MFA and payload.get("mfa") is not True:
         raise jwt.InvalidTokenError("Sign in with MFA")
+    if payload.get("identity") != sso.binding(payload["sub"]):
+        raise jwt.InvalidTokenError("Identity mapping changed")
     account = _ACCOUNTS.get(payload["sub"])
     if payload.get("account_version") != _VERSIONS.get(payload["sub"]):
         raise jwt.InvalidTokenError("Sign in again")
@@ -190,7 +196,7 @@ def login():
 
     # bcrypt password verification (timing-safe)
     role, hashed = _ACCOUNTS.get(username, next(iter(_ACCOUNTS.values())))
-    if not bcrypt.checkpw(password.encode(), hashed) or username not in _ACCOUNTS:
+    if not bcrypt.checkpw(password.encode(), hashed) or username not in _ACCOUNTS or sso.binding(username):
         return jsonify({"error": "Invalid credentials"}), 401
 
     if not valid_code(username if _VERSIONS else role, data.get("otp")):
@@ -212,6 +218,8 @@ def login():
 @jwt_required
 def refresh():
     """Exchange a valid (non-expired) token for a new one."""
+    if g.token_payload.get("identity"):
+        return jsonify(error="Sign in through the provider again"), 403
     if not sessions.active(g.token_payload["jti"], consume=True):
         return jsonify(error="Session expired"), 401
     new_token = _generate_token(g.current_user)

@@ -1,0 +1,10 @@
+# Use with compose.staging.yml and compose.operators.yml.
+services:
+  waf: &sso
+    environment:
+      OIDC_FILE: /run/secrets/oidc
+    secrets: [operators, oidc]
+  peer: *sso
+secrets:
+  oidc:
+    file: ./.env.oidc.json
