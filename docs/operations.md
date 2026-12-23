@@ -161,6 +161,12 @@ The scale report now includes per-window `stage_ms` percentiles. Each request mu
 histogram_quantile(0.95, sum by (le, stage) (rate(nightwatch_stage_seconds_bucket[5m])))
 ```
 
+#### Correlate a slow request
+
+Set `TRACE_PERCENT=1` for a one percent sample, or use an integer up to 100 on a disposable stack. Recreate both workers and enable INFO logs. At zero (default), forwarding behavior is unchanged. When enabled, the proxy removes client and upstream `traceparent`, `tracestate`, `baggage` and `X-Nightwatch-Trace-Id` values even for unsampled traffic.
+
+For sampled requests, match the returned `X-Nightwatch-Trace-Id` to the `proxy_trace` JSON log and the W3C `traceparent` sent to the application. The proxy starts a fresh trace. A tracing-aware backend can continue it. The log contains generated IDs, status, total and executed stage durations in microseconds. No paths, customer IDs or headers are included in that record. Trace IDs are correlation hints only. Set retention and limit log access before enabling sampling. No external collector is configured.
+
 #### SQLite write contention
 
 [Paired local measurements](wordpress-performance.json) show 24-client storage p99 at 835 / 736 ms before and 117 / 104 ms after serializing log writes per Flask application process. End-to-end p99 fell from 896 / 793 to 198 / 205 ms, and throughput rose from 171 / 171 to 188 / 180 requests per second. The median rose from 82 / 79 to 123 / 130 ms. At six clients end-to-end p99 also increased, with more time in WordPress forwarding. Each configuration completed two windows per level on the same machine. Two other attempts stopped on unexpected cart decisions and are excluded from timing comparisons.

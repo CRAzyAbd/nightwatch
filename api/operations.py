@@ -1,10 +1,12 @@
 """Process-aware instrumentation. Metric labels never include request data."""
 from contextlib import contextmanager
 import hmac
+import json
+import secrets
 import os
 import time
 
-from flask import Response, g, jsonify, request
+from flask import Response, current_app, g, jsonify, request
 from prometheus_client import (
     CollectorRegistry, Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest, multiprocess,
 )
@@ -60,7 +62,10 @@ def stage(name):
     try:
         yield
     finally:
-        observe_stage(name, time.perf_counter() - start)
+        elapsed = time.perf_counter() - start
+        observe_stage(name, elapsed)
+        if "trace" in g:
+            g.trace["stage_us"][name] = round(elapsed * 1e6)
 
 
 def observe_decision(result, source):
@@ -77,6 +82,10 @@ def observe_decision(result, source):
 
 def configure_operations(app):
     app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_BODY_BYTES", 1048576))
+    sample = int(os.getenv("TRACE_PERCENT", "0"))
+    if not 0 <= sample <= 100:
+        raise ValueError("TRACE_PERCENT must be between 0 and 100")
+    app.config["TRACE_PERCENT"] = sample
     secret = os.getenv("METRICS_TOKEN", "")
     if secret and len(secret.strip()) < 32:
         raise RuntimeError("METRICS_TOKEN requires at least 32 characters")
@@ -90,11 +99,19 @@ def configure_operations(app):
                 return "", 404
         if request.blueprint == "proxy":
             g.proxy_start = time.perf_counter()
+            rate = current_app.config["TRACE_PERCENT"]
+            if rate and secrets.randbelow(100) < rate:
+                g.trace = dict(trace_id=secrets.token_hex(16), span_id=secrets.token_hex(8), stage_us={})
 
     @app.after_request
     def finish(response):
         if "proxy_start" in g:
-            DURATION.observe(time.perf_counter() - g.proxy_start)
+            elapsed = time.perf_counter() - g.proxy_start
+            DURATION.observe(elapsed)
+            if "trace" in g:
+                response.headers["X-Nightwatch-Trace-Id"] = g.trace["trace_id"]
+                current_app.logger.info("proxy_trace %s", json.dumps(
+                    dict(g.trace, status=response.status_code, total_us=round(elapsed * 1e6))))
             REQUESTS.labels(f"{response.status_code // 100}xx").inc()
         if request.blueprint == "auth":
             response.headers["Cache-Control"] = "no-store"

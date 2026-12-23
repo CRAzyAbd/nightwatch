@@ -1,5 +1,6 @@
 """Defensive regressions for the proxy, operator boundary and service failures."""
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -78,6 +79,38 @@ class OperationsTests(unittest.TestCase):
             self.assertRegex(r.data.decode(), rf'nightwatch_stage_seconds_count\{{stage="{name}"\}} [1-9]')
         self.assertNotIn(b"private-value", r.data)
         self.assertNotIn(b"/items", r.data)
+
+    def test_sampled_trace_is_local_and_redacted(self):
+        inbound = {"Traceparent": "untrusted", "Baggage": "client-secret", "Tracestate": "a=b",
+                   "X-Nightwatch-Trace-Id": "spoofed"}
+        with (patch.dict(self.app.config, TRACE_PERCENT=100),
+              patch("api.proxy.req_lib.request") as upstream,
+              self.assertLogs(self.app.logger, "INFO") as logs):
+            reply = upstream.return_value
+            reply.status_code, reply.content = 200, b"ok"
+            reply.raw.headers = inbound
+            response = self.client.get("/private?customer=alice", headers=inbound)
+        sent = {k.lower(): v for k, v in upstream.call_args.kwargs["headers"].items()}
+        trace = json.loads(next(line.split("proxy_trace ")[1] for line in logs.output if "proxy_trace " in line))
+        self.assertEqual(response.headers["X-Nightwatch-Trace-Id"], trace["trace_id"])
+        self.assertRegex(sent["traceparent"], "^00-[0-9a-f]{32}-[0-9a-f]{16}-01$")
+        self.assertEqual(sent["traceparent"], f"00-{trace['trace_id']}-{trace['span_id']}-01")
+        self.assertEqual(set(trace["stage_us"]), {"ip", "policy", "engine", "storage", "upstream"})
+        for key in inbound:
+            self.assertNotIn(inbound[key], sent.values())
+            self.assertNotIn(inbound[key], response.headers.values())
+        self.assertEqual(set(trace), {"trace_id", "span_id", "stage_us", "status", "total_us"})
+        self.assertNotIn("alice", json.dumps(trace))
+
+    def test_unsampled_context_is_stripped_when_tracing(self):
+        with (patch.dict(self.app.config, TRACE_PERCENT=1), patch("api.operations.secrets.randbelow", return_value=99),
+              patch("api.proxy.req_lib.request") as upstream):
+            reply = upstream.return_value
+            reply.status_code, reply.content = 200, b"ok"
+            reply.raw.headers = {"X-Nightwatch-Trace-Id": "spoofed"}
+            response = self.client.get("/books", headers={"Traceparent": "external"})
+        self.assertNotIn("traceparent", {k.lower() for k in upstream.call_args.kwargs["headers"]})
+        self.assertNotIn("X-Nightwatch-Trace-Id", response.headers)
 
     def test_login_limit_precedes_verification(self):
         with patch("api.auth.count_attempt", return_value=13), patch("api.auth.bcrypt.checkpw") as verify:

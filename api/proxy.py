@@ -59,6 +59,9 @@ HOP_BY_HOP = {
 }
 
 
+TRACE_HEADERS = frozenset({"traceparent", "tracestate", "baggage", "x-nightwatch-trace-id"})
+
+
 def _get_client_ip() -> str:
     """ProxyFix handles the optional trusted Nginx hop."""
     return request.remote_addr or "unknown"
@@ -104,10 +107,15 @@ def _forward_request(ip: str, verdict: str) -> Response:
     target_url = upstream + request.full_path.rstrip("?")
 
     # Build headers to forward
+    excluded = HOP_BY_HOP
+    if current_app.config["TRACE_PERCENT"]:
+        excluded = excluded | TRACE_HEADERS
     forward_headers = {
         k: v for k, v in request.headers.items()
-        if k.lower() not in HOP_BY_HOP
+        if k.lower() not in excluded
     }
+    if "trace" in g:
+        forward_headers["traceparent"] = f"00-{g.trace['trace_id']}-{g.trace['span_id']}-01"
     forward_headers["X-Forwarded-For"]   = ip
     forward_headers["X-Nightwatch-Verdict"] = verdict
     forward_headers["Host"] = upstream.split("//", 1)[1]
@@ -123,7 +131,7 @@ def _forward_request(ip: str, verdict: str) -> Response:
         )
 
         # Build Flask response from backend response
-        excluded = HOP_BY_HOP | {"content-encoding", "content-length"}
+        excluded = excluded | {"content-encoding", "content-length"}
         # Preserve repeated fields such as multiple Set-Cookie lines.
         response_headers = [
             (k, v) for k, v in backend_resp.raw.headers.items()
