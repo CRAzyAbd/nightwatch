@@ -108,8 +108,15 @@ jobs:
         run: python scripts/backup.py drill
       - name: Build an unpublished candidate and inventory its installed packages
         run: python scripts/release.py v0.0.0 "$RUNNER_TEMP/inventory"
+      - name: Sign the inventory with a disposable test identity
+        run: |
+          umask 077
+          openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$RUNNER_TEMP/test.key"
+          openssl pkey -in "$RUNNER_TEMP/test.key" -pubout -out "$RUNNER_TEMP/test.pub"
+          python scripts/release_signature.py sign "$RUNNER_TEMP"/inventory/*.json "$RUNNER_TEMP/test.key"
+          rm "$RUNNER_TEMP/test.key"
       - name: Force a synthetic rejection and verify both original images
-        run: python scripts/rollout.py "$RUNNER_TEMP"/inventory/*.json --rehearse
+        run: python scripts/rollout.py "$RUNNER_TEMP"/inventory/*.json --rehearse --trusted-key "$RUNNER_TEMP/test.pub"
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: python scripts/pilot.py down

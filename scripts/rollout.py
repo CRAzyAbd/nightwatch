@@ -9,9 +9,11 @@ from tempfile import TemporaryDirectory
 if __package__:
     from .pilot import ROOT, COMPOSE, ready
     from .release import version_tag
+    from .release_signature import load_inventory
 else:
     from pilot import ROOT, COMPOSE, ready
     from release import version_tag
+    from release_signature import load_inventory
 
 REPLICAS = ("peer", "waf")
 
@@ -69,11 +71,13 @@ def replace(name, build):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path)
+    parser.add_argument("--trusted-key", type=Path,
+                        help="Require a detached signature from this trusted public key before touching Docker")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--rehearse", action="store_true", help="Fail the last acceptance check and verify recovery")
     mode.add_argument("--activate", action="store_true", help="Leave a passing candidate running on the fixture")
     args = parser.parse_args()
-    data = json.loads(args.inventory.read_text())
+    data = load_inventory(args.inventory, args.trusted_key)
     tag = data["tag"]
     version = inspect("image", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.version"}}', tag)
     revision = inspect("image", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.revision"}}', tag)

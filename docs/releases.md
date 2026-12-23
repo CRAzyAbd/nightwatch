@@ -12,6 +12,18 @@ The builder uses a digest-pinned Python base. It runs `pip check` in an isolated
 
 The command performs no registry push, Git tag creation, installation or remote rollout. Inspect dependencies, review the image and test restoration before deployment.
 
+## Sign and verify the inventory
+
+On a trusted builder, review the inventory and use an approved OpenSSL signing key stored outside the project. Give the verifier a separately trusted public key. Keep the detached `.json.sig` beside the inventory.
+
+```bash
+python3 scripts/release_signature.py sign "$INVENTORY" "$SIGNING_KEY"
+python3 scripts/release_signature.py verify "$INVENTORY" "$TRUSTED_PUBLIC_KEY"
+python3 scripts/rollout.py "$INVENTORY" --trusted-key "$TRUSTED_PUBLIC_KEY" --rehearse
+```
+
+Set the variables to file paths. The signature covers the exact inventory bytes, including revision, package list and image ID. The rollout verifies before any Docker operation and compares the local image with the signed ID. Omitting `--trusted-key` retains the unsigned lab workflow. Use a fixed trusted path in controlled automation. CI exercises this path with a disposable key. No production key or registry signature is provisioned.
+
 ## Rehearse automatic rollback
 
 Use only the clean two-replica staging project with the bundled target, `POLICY_APP=staging-fixture`, `WAF_MODE=shadow` and `POLICY_ALLOW_BLOCKS=1`. Retain the same Compose project, settings, credentials and trusted checkout throughout. Do not run concurrent deployments, change any image tags or prune the Docker cache. Back up the database before a rollout. Only use a candidate compatible with the existing schema.
