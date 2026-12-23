@@ -28,7 +28,7 @@
   "comparison": {
     "baseline": {
       "controls": {
-        "PROFILE_FIELD": 1,
+        "PROFILE_FIELD": 4,
         "PROFILE_FORM_REQUIRED": 1
       },
       "revision": 1,
@@ -37,11 +37,13 @@
         "BLOCK": 12,
         "MONITOR": 1
       },
-      "verified_logs": 73
+      "verified_logs": 76
     },
     "candidate": {
       "controls": {
         "PROFILE_FORM_REQUIRED": 1,
+        "PROFILE_MULTIPLICITY": 1,
+        "PROFILE_QUERY_CONTEXT": 2,
         "PROFILE_TYPE": 1
       },
       "revision": 2,
@@ -50,7 +52,7 @@
         "BLOCK": 0,
         "MONITOR": 1
       },
-      "verified_logs": 73
+      "verified_logs": 76
     }
   },
   "control": {

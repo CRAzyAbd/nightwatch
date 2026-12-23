@@ -185,11 +185,23 @@ A writer obtains a connection before waiting. Each request still commits its log
 
 ### Compare shadow policies on WordPress
 
-Run `python3 scripts/check_wordpress.py --shop --compare` to compare two revisions against the same freshly provisioned store. Each pass starts signed out, with the same 59 visitor requests, 12 valid REST pagination requests and two malformed protocol controls. The assigned labels come from the scripted actions. Both rounds verify actual WordPress responses, compare returned post IDs for pagination, check every logged decision and confirm the application and revision. The launcher restores the original empty policy afterward.
+Run `python3 scripts/check_wordpress.py --shop --compare` to compare two revisions against the same freshly provisioned store. Each pass starts signed out, with the same 59 visitor requests, 12 valid REST pagination requests and five policy controls. The assigned labels come from the scripted actions. Both rounds verify actual WordPress responses, compare returned post IDs for pagination, check every logged decision and confirm the application and revision. The launcher restores the original empty policy afterward.
 
-The first profile omits `query.offset`. The candidate allows it once and requires digits. Both rounds must forward and flag the nonnumeric offset and missing heartbeat field, and WordPress must return HTTP 400 for both. The controls measure schema validation. They cannot establish malicious recall. The candidate only exists in the disposable fixture. The shared `GET /` route handles more than REST requests, so allowing a numeric offset there also affects other root requests. Review route scope and backend-specific limits before considering a deployment.
+The baseline omits `query.offset`. The candidate allows one decimal offset only when `rest_route` selects the posts collection. Both the field and its selector must be declared in `limits` with a maximum of one. The condition compares decoded query values exactly and applies only when the dependent field is present. Use public routing constants. Never put personal data or secrets into a policy.
 
-[Observed local results](wordpress-compare.json) · Of 71 valid actions per revision, 12 would have been blocked by the first policy and zero by the candidate. The login page remained MONITOR. All 146 comparison logs matched, both controls stayed flagged and the original policy was restored. The scripted cases deliberately emphasize the missing field. They cannot estimate how often it occurs on another site.
+```json
+{
+  "GET /": {
+    "limits": {"query.rest_route": 1, "query.offset": 1},
+    "numeric": ["query.offset"],
+    "query_requires": {"query.offset": {"query.rest_route": "/wp/v2/posts"}}
+  }
+}
+```
+
+This minimal example omits other fields supported in the fixture. Review the full application contract before deployment. The script checks a nonnumeric offset, a missing heartbeat field, an absent selector, a different collection and a repeated offset. The first two must return HTTP 400 from WordPress. All five must be flagged in shadow mode. They test application constraints and cannot establish malicious recall.
+
+[Observed local results](wordpress-compare.json) · Of 71 valid actions per revision, 12 would have been blocked by the first policy and zero by the candidate. The login page remained MONITOR. All 152 comparison logs matched, all five controls stayed flagged and the original policy was restored. The scripted cases deliberately emphasize pagination. They cannot estimate how often it occurs on another site.
 
 ## Run an isolated stack
 

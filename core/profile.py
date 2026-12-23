@@ -72,12 +72,28 @@ def load(path):
     return parse(Path(path).read_text(encoding="utf-8"))
 
 
+def valid_conditions(spec):
+    """Only explicit public query selectors. Never infer values from observed traffic."""
+    conditions = spec["query_requires"]
+    if not isinstance(conditions, dict) or not 1 <= len(conditions) <= 32:
+        return False
+    for field, condition in conditions.items():
+        if not isinstance(condition, dict) or len(condition) != 1:
+            return False
+        selector, value = next(iter(condition.items()))
+        if (selector == field or any(not re.fullmatch(r"query\.[a-zA-Z0-9_-]{1,64}", key)
+                                     or spec["limits"].get(key) != 1 for key in (field, selector))
+                or not isinstance(value, str) or not re.fullmatch(r"[a-zA-Z0-9_./-]{1,128}", value)):
+            return False
+    return True
+
+
 def parse(raw):
     routes = json.loads(raw, object_pairs_hook=contracts.unique_object, parse_constant=contracts.invalid_constant)
     if not isinstance(routes, dict) or not routes:
         raise ValueError("Expected a non-empty route map")
     for key, spec in routes.items():
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires"}
                 or ("review_bare_flag" in spec and (spec["review_bare_flag"] is not True
                     or not key.startswith("GET /") or key.endswith("/") or "json" in spec
                     or "required_form" in spec))
@@ -85,6 +101,7 @@ def parse(raw):
                 or (key.startswith("@") and (key.count(contracts.SLOT) != 1
                     or contracts.SLOT not in key.split("/")))
                 or not isinstance(spec["limits"], dict) or not isinstance(spec["numeric"], list)
+                or ("query_requires" in spec and not valid_conditions(spec))
                 or ("required_form" in spec and (
                     "json" in spec or not isinstance(spec["required_form"], list) or not 1 <= len(spec["required_form"]) <= 128
                     or any(not isinstance(n, str) or not n.startswith("form.") or n not in spec["limits"]
@@ -133,6 +150,11 @@ def deviation(routes, req):
             return "MULTIPLICITY"
     if any(n in spec["numeric"] and not numeric(v) for n, v in pairs):
         return "TYPE"
+    if "query_requires" in spec:
+        values = dict(pairs)  # Validator and multiplicity checks require single values here.
+        for name, condition in spec["query_requires"].items():
+            if name in values and not condition.items() <= values.items():
+                return "QUERY_CONTEXT"
     if "required_form" in spec and not set(spec["required_form"]).issubset(n for n, _ in pairs):
         return "FORM_REQUIRED"
     if "json" in spec:

@@ -29,9 +29,24 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(profile.deviation(proposed, dict(request, url="/?" + query)), reason)
         self.assertNotIn("query.offset", shadow.POLICY["GET /"]["numeric"])
 
+    def test_requires_single_exact_public_selector(self):
+        proposed = wordpress_compare.candidate(shadow.POLICY)
+        profile.parse(json.dumps(proposed))
+        for query, reason in (("offset=1", "QUERY_CONTEXT"),
+                              ("rest_route=/wp/v2/pages&offset=1", "QUERY_CONTEXT"),
+                              ("rest_route=%2Fwp%2Fv2%2Fposts&offset=1", None),
+                              ("rest_route=/wp/v2/posts&rest_route=/wp/v2/posts&offset=1", "MULTIPLICITY"),
+                              ("rest_route=/wp/v2/posts&offset=1&extra=x", "FIELD")):
+            self.assertEqual(profile.deviation(proposed, {"url": "/?" + query}), reason)
+        for rule in ({}, [], {"query.offset": {"query.offset": "1"}},
+                     {"query.offset": {"query.rest_route": []}}, {"query.unlisted": {"query.p": "1"}}):
+            proposed["GET /"]["query_requires"] = rule
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps(proposed))
+
     def test_plan_keeps_protocol_controls_separate(self):
         cases = list(wordpress_compare.actions())
-        self.assertEqual(len(cases), 73)
+        self.assertEqual(len(cases), 76)
         self.assertEqual(len({path for kind, path, _ in cases if kind == "offset"}), 12)
         self.assertEqual([c[0] for c in cases[-2:]], ["invalid_number", "missing_field"])
 

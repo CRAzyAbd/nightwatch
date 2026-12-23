@@ -12,6 +12,7 @@ def candidate(policy):
     route = proposed["GET /"]
     route["limits"]["query.offset"] = 1
     route["numeric"].append("query.offset")
+    route["query_requires"] = {"query.offset": {"query.rest_route": "/wp/v2/posts"}}
     return proposed
 
 
@@ -22,6 +23,9 @@ def actions():
             for offset in (0, 1):
                 query = urlencode(dict(rest_route="/wp/v2/posts", order=order, per_page=size, offset=offset))
                 yield "offset", "/?" + query, None
+    yield "missing_selector", "/?offset=1", None
+    yield "other_selector", "/?rest_route=/wp/v2/pages&offset=1", None
+    yield "repeated_offset", "/?rest_route=/wp/v2/posts&offset=0&offset=1", None
     yield "invalid_number", "/?rest_route=/wp/v2/posts&offset=unknown", None
     yield "missing_field", "/wp-admin/admin-ajax.php", {"interval": 30}
 
@@ -48,6 +52,10 @@ def compare(send, auth, policy, last, reset_cookies):
                         "Expected WordPress to reject a nonnumeric offset")
             elif kind == "missing_field":
                 require(result.status_code == 400 and result.content.strip() == b"0", "Missing form control")
+            elif kind == "missing_selector":
+                check_response("home", result)
+            elif kind in ("other_selector", "repeated_offset"):
+                require(result.status_code == 200 and isinstance(result.json(), list), "Unexpected REST response")
             elif kind == "offset":
                 check_response("rest_list", result)
                 returned.append([post["id"] for post in result.json()])
@@ -68,6 +76,12 @@ def compare(send, auth, policy, last, reset_cookies):
                     and row["method"] == ("POST" if data else "GET")
                     and row["verdict"] == decision == ("MONITOR" if shadow == "BLOCK" else shadow),
                     "Paired log mismatch")
+            if kind in ("missing_selector", "other_selector", "repeated_offset"):
+                rule = "PROFILE_FIELD" if version == 1 else (
+                    "PROFILE_MULTIPLICITY" if kind == "repeated_offset" else "PROFILE_QUERY_CONTEXT")
+                require(shadow == "BLOCK" and rule in row["rules_fired"], "Unexpected selector decision")
+                controls[rule] += 1
+                continue
             if kind in ("invalid_number", "missing_field"):
                 rule = "PROFILE_FORM_REQUIRED" if kind == "missing_field" else (
                     "PROFILE_FIELD" if version == 1 else "PROFILE_TYPE")

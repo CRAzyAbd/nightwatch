@@ -68,6 +68,7 @@ def list_cases():
 GUIDANCE = {
     "PROFILE_FIELD": "Compare the approved query and form fields with the application schema. Test any new field in shadow.",
     "PROFILE_ROUTE": "Check the route inventory and method with the application owner before drafting a new contract.",
+    "PROFILE_QUERY_CONTEXT": "Verify which public route selector must accompany this query field.",
     "PROFILE_TYPE": "Check whether this field really requires decimal input on every supported client.",
     "PROFILE_MULTIPLICITY": "Compare repeated keys with documented array fields and retest the allowed count.",
     "PROFILE_FORM_REQUIRED": "Verify that every supported form sends the required key, including alternate clients.",
