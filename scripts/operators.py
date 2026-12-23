@@ -23,8 +23,8 @@ def main():
     for item in args.users:
         name, _, role = item.partition("=")
         if (not re.fullmatch(r"[a-z][a-z0-9_.-]{0,15}", name) or name in ("admin", "viewer", "anonymous")
-                or name in rows or role not in ("admin", "viewer")):
-            parser.error("Use distinct names up to 16 characters and admin or viewer roles")
+                or name in rows or role not in ("admin", "reviewer", "viewer")):
+            parser.error("Use distinct names up to 16 characters and admin, reviewer or viewer roles")
         rows[name] = {"role": role}
     if len(rows) > 64 or not any(row["role"] == "admin" for row in rows.values()):
         parser.error("Include an administrator and at most 64 users")

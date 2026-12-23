@@ -29,11 +29,11 @@ docker compose --env-file .env.staging --env-file .env.app-editorial-blog -f com
 
 ## Investigate engine decisions
 
-Open **Investigate** as an administrator. New engine blocks and shadow would-blocks appear under the deployment's `POLICY_APP` with the policy revision used during analysis. Existing logs are unassigned and excluded. Use distinct application IDs when sharing SQL. Leave the unnamed local scope for a single isolated application. IP bans, rate denials and direct API simulations stay outside this queue.
+Open **Investigate** as a reviewer or administrator. New engine blocks and shadow would-blocks appear under the deployment's `POLICY_APP` with the policy revision used during analysis. Existing logs are unassigned and excluded. Use distinct application IDs when sharing SQL. Leave the unnamed local scope for a single isolated application. IP bans, rate denials and direct API simulations stay outside this queue.
 
 The **Investigation history** chart shows seven or 30 UTC days of retained cases. Each bar separates blocks from shadow decisions. Choose a bar to open that day, including older pages. The search field filters the current page by method, path or rule. The label menu also applies to that page. Clear filters to return to current cases and recommendations. Counts use the latest label for the original request day, so a correction can change prior totals. Retention and the partial current day affect comparisons. The chart includes engine cases only and cannot estimate false-positive rates.
 
-The admin endpoints `GET /api/reviews/history?days=7` and `GET /api/reviews?day=YYYY-MM-DD` use the server's configured application. The first returns aggregate counts and the second accepts dates within the last 30 UTC calendar days.
+The admin and reviewer endpoints `GET /api/reviews/history?days=7` and `GET /api/reviews?day=YYYY-MM-DD` use the server's configured application. The first returns aggregate counts and the second accepts dates within the last 30 UTC calendar days.
 
 The latest 200 cases display path, method, timestamp, matched rule IDs, reviewer and label. Paths can still contain personal data. Use approved independent evidence before marking a case benign or malicious. Choose uncertain when evidence is incomplete. The count beside each rule covers matches on this page, including overlap. A benign label is not proof that a specific matching rule caused a false block.
 
@@ -238,19 +238,23 @@ The server accepts a clock difference of one interval. SQL persists the last acc
 
 New staging files include a read-only `viewer`. For existing installations, set a unique 12–72 byte `VIEWER_PASSWORD` and recreate the WAF. Omitting it disables that account. Grafana uses separate credentials.
 
-| Capability | Viewer | Admin |
-| --- | --- | --- |
-| Dashboard, logs, rules, model report, rate settings, blocklist and daily stats | Read | Read |
-| Record analysis, query reputation, block or release sources | Denied | Allowed |
-| Refresh or revoke own token | Allowed | Allowed |
+| Capability | Viewer | Reviewer | Admin |
+| --- | --- | --- | --- |
+| Dashboard, logs, rules, model report, rate settings, blocklist and daily stats | Read | Read | Read |
+| Investigate cases, see recommendations and submit labels | Denied | Allowed | Allowed |
+| Export incidents, inspect operator audit or manage policy | Denied | Denied | Allowed |
+| Record analysis, query reputation, block or release sources | Denied | Denied | Allowed |
+| Refresh or revoke own token | Allowed | Allowed | Allowed |
 
-Viewers see IPs, paths, user agents and block reasons. Only grant access to authorized personnel. Use individual identities, MFA and audited access before onboarding customers.
+Reviewer access requires a named account. The server records each successful label with the actor and role. Labels do not change enforcement.
+
+Viewers and reviewers see IPs, paths, user agents and block reasons. Only grant access to authorized personnel. Use individual identities, MFA and audited access before onboarding customers.
 
 Redis shares session IDs between workers. The lab keeps up to 4,096 in memory. A missing ID requires a new login and a store outage returns 503. Tokens expire after an hour by default. Refresh consumes the previous ID and logout revokes it server-side. Sign in again after upgrading. Rotate the JWT key across workers to end all sessions.
 
 ### Named operators
 
-Use `python -m scripts.operators alice=admin sam=viewer` in a fresh checkout with the project virtual environment. Supply different passwords through the interactive prompts. This creates an owner-only `.env.operators.json` with bcrypt hashes, unique TOTP seeds and account versions. Treat it as secret material. Provision each user privately with only their own seed. Never send the file to operators or put it in an image.
+Use `python -m scripts.operators alice=admin robin=reviewer sam=viewer` in a fresh checkout with the project virtual environment. Supply different passwords through the interactive prompts. This creates an owner-only `.env.operators.json` with bcrypt hashes, unique TOTP seeds and account versions. Treat it as secret material. Provision each user privately with only their own seed. Never send the file to operators or put it in an image.
 
 Mount this file read-only at the path named by `OPERATOR_FILE` on **every** instance. A staging overlay is included.
 

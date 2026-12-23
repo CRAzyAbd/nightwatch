@@ -39,6 +39,7 @@ api_bp.add_url_rule("/reviews/report", "incident", reviews.incident)
 api_bp.add_url_rule("/reviews", "reviews", reviews.list_cases)
 api_bp.add_url_rule("/reviews/<int:case_id>", "feedback", reviews.label_case, methods=["POST"])
 
+REVIEW_ENDPOINTS = frozenset({"api.reviews", "api.review_history", "api.recommendations"})
 VIEWER_ENDPOINTS = frozenset({
     "api.dashboard_data", "api.stats", "api.daily_stats", "api.get_logs",
     "api.list_rules", "api.list_blocklist", "api.top_attackers", "api.model_report",
@@ -52,9 +53,17 @@ def protect_management_api():
         error = require_operator()
         if error is not None:
             return error
-        if g.token_payload["role"] != "admin" and (
-                request.endpoint not in VIEWER_ENDPOINTS or request.method not in ("GET", "HEAD")):
-            return jsonify(error="Administrator access required"), 403
+        role = g.token_payload["role"]
+        if role == "admin":
+            return
+        if request.method in ("GET", "HEAD"):
+            if role in ("viewer", "reviewer") and request.endpoint in VIEWER_ENDPOINTS:
+                return
+            if role == "reviewer" and request.endpoint in REVIEW_ENDPOINTS:
+                return
+        if role == "reviewer" and request.method == "POST" and request.endpoint == "api.feedback":
+            return
+        return jsonify(error="Insufficient permissions"), 403
 
 
 @api_bp.after_request

@@ -636,7 +636,7 @@
     ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
     ::view-transition-old(root) { z-index:1; } ::view-transition-new(root) { z-index:9999; }
 
-      body.viewer .block-form, body.viewer .btn-unblock, body.viewer .admin-only { display:none !important; }
+      body.viewer:not(.reviewer) .review-only, body.viewer .block-form, body.viewer .btn-unblock, body.viewer .admin-only { display:none !important; }
     .review-row { padding:15px 0; border-top:1px solid var(--purple-bd); display:flex; flex-wrap:wrap; gap:10px; align-items:center }
     .review-text { flex:1 1 300px; min-width:0; font:13px/1.6 var(--font-m); overflow-wrap:anywhere }
     .review-text strong { display:block; color:var(--cyan) }
@@ -721,7 +721,7 @@
     <button class="tab" onclick="switchTab('threats',this)">Threats</button>
     <button class="tab" onclick="switchTab('rules',this)">Rules</button>
     <button class="tab" onclick="switchTab('models',this)">ML Models</button>
-    <button class="tab admin-only" onclick="switchTab('reviews',this)">Investigate</button>
+    <button class="tab review-only" onclick="switchTab('reviews',this)">Investigate</button>
     <button class="tab admin-only" onclick="switchTab('policies',this)">Policies</button>
     <button class="tab" onclick="switchTab('blocklist',this)">Blocklist</button>
   </div>
@@ -1018,12 +1018,12 @@
 </div>
 
 <!-- ════════ PAGE: BLOCKLIST ════════ -->
-<div id="page-reviews" class="page admin-only">
+<div id="page-reviews" class="page review-only">
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3>Investigation history</h3>
       <div class="review-tools">
         <select id="review-period" aria-label="History period"><option value="7">7 days</option><option value="30">30 days</option></select>
-      <button class="filter-btn" id="incident-export">24h report ↓</button>
+      <button class="filter-btn admin-only" id="incident-export">24h report ↓</button>
       <button class="filter-btn" id="review-latest">Latest cases</button></div></div>
     <div class="case-trends">
       <div id="review-totals"></div>
@@ -1295,7 +1295,9 @@ document.addEventListener('keydown', e => {
 
 function showRole(role) {
   document.body.classList.toggle('viewer', role !== 'admin');
-  document.getElementById('signout').textContent = role === 'admin' ? 'Sign out' : 'Read only · Sign out';
+  document.body.classList.toggle('reviewer', role === 'reviewer');
+  document.getElementById('signout').textContent = role === 'admin' ? 'Sign out' :
+    role === 'reviewer' ? 'Reviewer · Sign out' : 'Read only · Sign out';
 }
 
 let reviewEpoch=0, reviewCursor=null, reviewDay='';

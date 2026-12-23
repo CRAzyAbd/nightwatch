@@ -16,7 +16,7 @@ def directory(path):
         if (not re.fullmatch(r"[a-z][a-z0-9_.-]{0,15}", user) or user in ("admin", "viewer", "anonymous")
                 or not isinstance(row, dict) or set(row) != {"role", "hash", "seed", "version"}
                 or not all(isinstance(v, str) for v in row.values())
-                or row["role"] not in ("admin", "viewer")
+                or row["role"] not in ("admin", "reviewer", "viewer")
                 or not re.fullmatch(r"\$2b\$12\$[./A-Za-z0-9]{53}", row["hash"])
                 or not re.fullmatch(r"[A-Z2-7]{32}", row["seed"]) or row["seed"] in seeds.values()
                 or not re.fullmatch(r"[a-f0-9]{32}", row["version"]) or row["version"] in versions.values()):

@@ -203,11 +203,11 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 ## Investigate false positives
 
-Open **Investigate** as an administrator to explore seven or 30 days of history. Select a day, search for a rule or route and filter by review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Operators retain control over publication and rollback. Download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
+Open **Investigate** as a reviewer or administrator to explore seven or 30 days of history. Select a day, search for a rule or route and filter by review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Administrators control publication and rollback and can download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
 
 ## Operator API
 
-[Named operators](docs/operations.md#named-operators) can use individual passwords and authenticator codes with admin or viewer access. The default staging accounts are for the local demo.
+[Named operators](docs/operations.md#named-operators) can use individual passwords and authenticator codes with admin, reviewer or viewer access. The default staging accounts are for the local demo.
 
 `GET /api/health` checks process health and `GET /readyz` checks dependencies. Sign in with `POST /auth/login` using JSON fields `username` and `password`. Staging also requires `otp`, a six-digit string from the [enrolled authenticator](docs/operations.md#operator-access). Send `Authorization: Bearer <token>` on all other management API requests. The [viewer role](docs/operations.md#operator-access) can inspect dashboards and logs. Admin access is required for analysis, reputation queries and policy changes. Refresh rotates the token and logout revokes it server-side.
 
