@@ -267,7 +267,21 @@ Ensure the container UID 1000 can read the mount using a scoped secret mount or 
 
 - Named mode replaces shared sign-ins and requires MFA on every login. The staging base file still requires its setup variables. Only the named accounts authenticate. A missing or invalid configured directory stops startup.
 - The server tracks one consumed TOTP step per username. The policy journal and operator audit log record the authenticated username. Use stable names of up to 16 characters. Do not recycle identities.
-- To revoke access, remove the user from the secret and replace all workers. Regenerate the version whenever rotating credentials. Regenerating the entire directory invalidates prior named sessions and requires re-enrollment. No hot reload is provided. Verify denial on every replica after rotation. This is local provisioning. Centralized identity lifecycle management remains a deployment task.
+#### Change one named account
+
+In a private working directory with the current `.env.operators.json`, run one of these commands from the trusted project checkout.
+
+```bash
+python -m scripts.operator_update add pat --role reviewer
+python -m scripts.operator_update role robin --role viewer
+python -m scripts.operator_update rotate robin
+python -m scripts.operator_update revoke robin
+python -m scripts.operator_update remove robin
+```
+
+Each command prepares a new owner-only `.env.operators.next.json` and refuses to overwrite an existing file. It preserves other accounts and requires at least one administrator. **Revoke** invalidates existing sessions by changing the account version. The user can sign in again. **Remove** disables access. **Rotate** replaces both the password hash and authenticator seed. Enroll added and rotated users privately.
+
+Changes take effect only after replacing the secret and recreating **every** worker. For urgent revocation, isolate outdated replicas immediately. Verify the old session is rejected on each instance and check that another administrator can still sign in. Keep one authoritative directory and avoid concurrent edits. Never roll back to a file with previously revoked account versions.
 
 ### Operator audit log
 

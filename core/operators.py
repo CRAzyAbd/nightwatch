@@ -9,6 +9,10 @@ from core.contracts import unique_object
 
 def directory(path):
     rows = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    return validate(rows)
+
+
+def validate(rows):
     if not isinstance(rows, dict) or not 1 <= len(rows) <= 64:
         raise ValueError("Expected 1 to 64 named operators")
     accounts, seeds, versions = {}, {}, {}
