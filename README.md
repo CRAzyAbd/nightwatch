@@ -133,6 +133,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **What the scores mean.** The bundled generator produces 406 synthetic examples, split evenly between benign and attack labels. The [saved report](ml/saved_models/training_report.json) shows F1 of 1.00 for each model on 82 held-out examples after training on 324. The scaler is fitted separately for each training fold. These results describe one small synthetic dataset. The book search above illustrates why real traffic needs separate evaluation.
 
+**[Rules-only container](docs/hardening.md#container-comparison)** · The patched Alpine image measured 195 MB, down from 393 MB. The local scan matched all 38 OS packages and 29 Python distributions against the inventory and reported zero findings. Rescan every release.
+
 [Build a local release candidate](docs/releases.md) · Choose a rules-only or full image. [Sign the inventory](docs/releases.md#sign-and-verify-the-inventory), [scan installed packages](docs/releases.md#inspect-dependency-findings) and rehearse a rollback on both staging replicas.
 
 ## Multiple applications
@@ -153,7 +155,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ![Grafana during local traffic and rate limit checks](screenshots/12-grafana.png)
 
-**[Sustained HTTPS test](docs/operations.md#sustained-https-check)** · 9,000 requests over three minutes at 50 requests/second across four routes. All 9,000 returned the expected result and were recorded in PostgreSQL. No missed slots or response errors. The p50 / p95 / p99 latencies were **7.75 / 9.73 / 11.60 ms** on this local Docker Desktop ARM64 run. This measurement predates the second replica. Two workers ran the rules-only policy with a temporary higher quota. This measures one load level. Maximum capacity and long-term stability remain untested.
+**[Sustained HTTPS test](docs/hardening.md#mixed-https-traffic)** · Two replicas handled 9,000 requests over three minutes at 50 requests per second. All responses matched the expected result and every request was recorded in PostgreSQL. The median was **7.11 ms** and p99 was **10.22 ms** on the local ARM64 fixture. The [dependency drill](docs/operations.md#verify-dependency-outages) also verifies that neither replica forwards traffic during a database or Redis outage.
 
 ## Detection validation
 
@@ -171,7 +173,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Editor and store check](docs/operations.md#wordpress-editor-and-store)** · Add `--shop` to exercise WooCommerce and a signed-in draft edit. A narrow, optional WordPress setting prevents the SQL comment rule from mistaking a standard paragraph for a threat.
 
-**[Compare shadow policies](docs/operations.md#compare-shadow-policies-on-wordpress)** · On the same 71 scripted WordPress actions, an isolated candidate reduced would-blocks from 12 to zero while keeping both malformed requests flagged. No default policy changed.
+**[Compare shadow policies](docs/operations.md#compare-shadow-policies-on-wordpress)** · On the same 71 scripted WordPress actions, an isolated candidate reduced would-blocks from 12 to zero while flagging all five policy controls, including missing or mismatched collection selectors. No default policy changed.
 
 **[Store concurrency](docs/operations.md#sqlite-write-contention)** · With 24 clients, p99 fell from **793–896 ms to 214–240 ms** and throughput rose from 171 to 190–193 requests per second. Median latency rose from 79–82 ms to 115–116 ms. All 2,982 decisions and 84 isolated carts reconciled in each completed run. [Stage timings](docs/wordpress-performance.json) cover a local SQLite fixture with WooCommerce.
 
