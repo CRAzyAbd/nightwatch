@@ -35,7 +35,7 @@ def summarize(inventory, report):
     if report["Metadata"]["ImageID"] != inventory["image"]:
         raise ValueError("Scan covered a different image")
     distribution = inventory.get("distribution", "debian")
-    if distribution not in ("debian", "alpine"):
+    if distribution not in ("debian", "alpine", "wolfi"):
         raise ValueError("Unknown release distribution")
     if report["Metadata"].get("OS", {}).get("Family") != distribution:
         raise ValueError("Unexpected OS in scan")

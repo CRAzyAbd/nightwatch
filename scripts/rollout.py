@@ -78,7 +78,11 @@ def main():
     mode.add_argument("--activate", action="store_true", help="Leave a passing candidate running on the fixture")
     args = parser.parse_args()
     data = load_inventory(args.inventory, args.trusted_key)
+    if data.get("profile") != "rules":
+        raise SystemExit("Staging requires a rules-only inventory")
     tag = data["tag"]
+    if inspect("image", "inspect", "-f", '{{index .Config.Labels "io.nightwatch.profile"}}', tag) != "rules":
+        raise SystemExit("Unexpected staging image profile")
     version = inspect("image", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.version"}}', tag)
     revision = inspect("image", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.revision"}}', tag)
     if version_tag(version, revision) != tag or data["revision"] != revision:

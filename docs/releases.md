@@ -40,6 +40,14 @@ Substitute the exact inventory path printed by the builder. The controller verif
 
 Use `--activate` only for a reviewed fixture candidate that should stay running after successful checks. A later base Compose recreation can replace it. This controller handles failures during the command. It cannot recover from a host crash or revert data changes. Retain the original image references separately and verify the desired release after any interruption.
 
+## Offline training image
+
+Use a separate version for the CPU trainer. It has its own Wolfi inventory and cannot be rolled into staging. Scan it separately and retain the result even if the proxy passes. Both proxies use the same runtime lock. Re-resolve the two wheel sets in clean CPython 3.12 environments for AMD64 and ARM64. Review changes to PyPI wheel hashes and versions for both platforms before replacing either lock. Each build requires binary wheels with matching hashes. The release check compares all installed distribution names and versions with the lock from the same Git revision.
+
+```bash
+python3 scripts/release.py v1.2.4 ../nightwatch-inventories --trainer
+```
+
 ## Inspect dependency findings
 
 Use a trusted local installation of Trivy (tested with 0.77.0). Refresh the public database separately on an approved connected machine. The scan uses local Docker only. Give the report a fresh path in a private directory outside the checkout.
@@ -49,6 +57,6 @@ trivy image --disable-telemetry --cache-dir "$CACHE" --download-db-only
 python3 scripts/scan_release.py "$INVENTORY" "$CACHE" "$REPORT" --trusted-key "$TRUSTED_PUBLIC_KEY" --fail-high
 ```
 
-The command checks database dates, exact image ID and coverage of the installed Alpine or legacy Debian packages and Python distributions, including versions. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. This is a separate release check. The staging rehearsal does not run it automatically.
+The command checks database dates, exact image ID and coverage of the installed Alpine, Wolfi or legacy Debian packages and Python distributions, including versions. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. This is a separate release check. The staging rehearsal does not run it automatically.
 
 Counts are package findings, so a single advisory can appear several times. Bundled dependency inventories can contain additional components. Review the affected layer, usage and available fixes. Keep detailed findings private and share a minimized report with the maintainer through an authorized private channel.
