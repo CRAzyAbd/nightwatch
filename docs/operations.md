@@ -353,6 +353,12 @@ Nginx balances two Gunicorn services and retries eligible connection failures ag
 - Prometheus uses its own token on the internal network. The edge does not expose `/metrics`. The [rules](../monitoring/alerts.yml) cover scrape failures, dependency errors and sustained 5xx rates. Connect an alert receiver before relying on notifications. Metric labels exclude paths, IPs and payloads.
 - Logs still contain IPs, request paths and user agents. The SQL request log drops query strings. Developer tools and upstream services may retain their own logs. Set retention and redaction policies before collecting sensitive traffic.
 
+## Verify dependency outages
+
+Run `python -m scripts.check_dependencies` from the repository root. It creates a new private Compose project with temporary credentials and no published ports. Both proxies handle a synthetic search and a readiness check. The drill stops PostgreSQL, tests both proxies, restarts PostgreSQL and repeats for Redis. It always attempts to restart the stopped dependency before cleanup.
+
+During each outage, both probes must receive HTTP 503 with a generic failure response, and the target must receive no additional traffic. After each restart both proxies must recover. Six successful searches must match the target log, database and daily counters. The reported time includes startup, health checks and verification. Redis restart loses volatile sessions and quotas. Run this drill only with its disposable services. It tests a single host.
+
 ## Measure throughput locally
 
 Use a fresh test window and the disposable backend. The temporary quota below is specific to this capacity test. Restore the default immediately afterward. The script accepts no custom destination and verifies the verdict and returned search value for each request.
