@@ -23,13 +23,7 @@ import sys
 import json
 import warnings
 import numpy as np
-import pandas as pd
 import joblib
-import matplotlib
-matplotlib.use("Agg")   # non-interactive backend (no GUI needed)
-import matplotlib.pyplot as plt
-import seaborn as sns
-
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
 from sklearn.metrics import (
@@ -70,6 +64,7 @@ def load_data():
     Load dataset.csv, drop non-feature columns, split X/y.
     """
     print(f"\n[Trainer] Loading dataset: {DATA_PATH}")
+    import pandas as pd
     df = pd.read_csv(DATA_PATH)
 
     print(f"  Total rows    : {len(df)}")
@@ -201,6 +196,10 @@ def train_and_evaluate(X_train, X_test, y_train, y_test, models: dict) -> tuple[
 
 def plot_confusion_matrices(results: dict, y_test):
     """Save confusion matrix plots for all three models."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import seaborn as sns
     fig, axes = plt.subplots(1, 3, figsize=(15, 4))
     fig.suptitle("NIGHTWATCH — Confusion Matrices (", fontsize=14, fontweight="bold")
 
