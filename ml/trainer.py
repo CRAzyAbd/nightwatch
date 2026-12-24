@@ -326,6 +326,8 @@ def main():
     plot_confusion_matrices(results, y_test)
 
     # ── Save ──────────────────────────────────────────────────────
+    from ml.export import export
+    export(models, scaler, feature_names, X, os.path.join(MODELS_DIR, "ensemble.json"))
     save_models(results, scaler, feature_names)
 
     print("\n[Trainer] Training complete.")

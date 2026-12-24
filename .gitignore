@@ -49,3 +49,5 @@ nightwatch.db
 
 # Keep models out of git (too large)
 ml/saved_models/*.joblib
+
+ml/saved_models/ensemble.json

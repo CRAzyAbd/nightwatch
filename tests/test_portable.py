@@ -1,0 +1,40 @@
+import json
+import unittest
+
+from ml.portable import FEATURES, MAX_BYTES, PortableEnsemble
+
+
+class PortableTests(unittest.TestCase):
+    def model(self, **overrides):
+        split = [0, 0, 0, 1]
+        config = dict(format="nightwatch-trees-v1", features=FEATURES,
+                      mean=[0] * len(FEATURES), scale=[1] * len(FEATURES),
+                      rf=[split], xgb=[split], lgbm=[split], bias=0)
+        return PortableEnsemble(json.dumps(config | overrides).encode())
+
+    def test_split_boundary_and_vote(self):
+        row = dict.fromkeys(FEATURES, 0)
+        model = self.model()
+        result = model.predict(row)
+        self.assertEqual(result["model_probabilities"],
+                         {"RandomForest": 0.0, "LightGBM": 0.5, "XGBoost": 0.7311})
+        self.assertEqual(result["label"], "benign")
+        row[FEATURES[0]] = 1
+        self.assertEqual(model.predict(row)["agreement"], "unanimous_attack")
+
+    def test_reject_incompatible_or_unbounded_models(self):
+        deep = 1
+        for _ in range(17):
+            deep = [0, 1, deep, 0]
+        for changes in (dict(features=FEATURES[::-1]), dict(format="unknown"),
+                        dict(rf=[]), dict(rf=[2]), dict(lgbm=[deep]), dict(xgb=[0] * 201),
+                        dict(mean=[]), dict(scale=[0] * len(FEATURES)), dict(bias=float("inf")),
+                        dict(rf=[[len(FEATURES), 0, 0, 1]]), dict(xgb=[[1, 1]])):
+            with self.subTest(fields=changes.keys()), self.assertRaises(ValueError):
+                self.model(**changes)
+        with self.assertRaisesRegex(ValueError, "Oversize"):
+            PortableEnsemble(b" " * (MAX_BYTES + 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
