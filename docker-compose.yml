@@ -30,6 +30,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     container_name: nightwatch_waf
     expose:
       - "8000"
@@ -47,7 +51,9 @@ services:
       ADMIN_USERNAME:          ${ADMIN_USERNAME:-admin}
       JWT_EXPIRY_HOURS:        ${JWT_EXPIRY_HOURS:-1}
       TRUST_PROXY:             "1"
-      DATABASE_URL:            sqlite:////app/data/nightwatch.db
+      DATABASE_URL:            sqlite:////data/nightwatch.db
+      ML_BUNDLE_SHA256: ${ML_BUNDLE_SHA256:-}
+      REQUIRE_ML: ${REQUIRE_ML:-0}
       ABUSEIPDB_API_KEY:       ${ABUSEIPDB_API_KEY:-}
       ABUSEIPDB_ENABLED:       ${ABUSEIPDB_ENABLED:-false}
       ABUSEIPDB_BLOCK_THRESHOLD: ${ABUSEIPDB_BLOCK_THRESHOLD:-50}
@@ -57,9 +63,9 @@ services:
       LOG_LEVEL:               ${LOG_LEVEL:-INFO}
     volumes:
       # Persist SQLite DB between container restarts
-      - nightwatch_db:/app/data
+      - nightwatch_db:/data
       # Persist trained ML models
-      - nightwatch_models:/app/ml/saved_models
+      - nightwatch_models:/bundle:ro
     depends_on:
       - target
     restart: unless-stopped
@@ -71,6 +77,19 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
+
+  trainer:
+    profiles: [training]
+    build:
+      context: .
+      dockerfile: Dockerfile.trainer
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp, "/app/data:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - nightwatch_models:/bundle
 
   # ── Vulnerable Target App ────────────────────────────────────────
   target:

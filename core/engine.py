@@ -25,14 +25,19 @@ from typing import Dict, Any, List
 from .regex_rules import RULES
 from . import feature_extractor, profile, wordpress
 
-# ── Try to load ML ensemble (graceful fallback if not trained yet) ────
-try:
-    from ml.models import get_ensemble
-    _ensemble = get_ensemble() if os.getenv("ML_ENABLED", "true").lower() == "true" else None
-    ML_AVAILABLE = bool(_ensemble and _ensemble.loaded)
-except Exception:
-    _ensemble    = None
-    ML_AVAILABLE = False
+# A configured portable bundle must validate. A fresh lab can still start on rules.
+_ensemble = None
+if os.getenv("ML_ENABLED", "true").lower() == "true":
+    if os.getenv("ML_BACKEND") == "portable":
+        from ml.portable import get_ensemble
+        _ensemble = get_ensemble()
+    else:
+        try:
+            from ml.models import get_ensemble
+            _ensemble = get_ensemble()
+        except ImportError:
+            pass
+ML_AVAILABLE = bool(_ensemble and _ensemble.loaded)
 
 # ── Try to load drift detector ────────────────────────────────────────
 try:

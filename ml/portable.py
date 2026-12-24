@@ -1,4 +1,6 @@
 """Bounded data-only inference for NIGHTWATCH's binary, numerical tree models."""
+import hashlib
+import os
 import json
 import math
 from pathlib import Path
@@ -7,7 +9,7 @@ from struct import Struct
 from core.feature_extractor import extract
 from ml.voting import vote
 
-BUNDLE = Path(__file__).parent / "saved_models" / "ensemble.json"
+BUNDLE = Path("/bundle/ensemble.json")
 FEATURES = list(extract({}))
 MAX_BYTES = 8 * 1024 * 1024
 FLOAT = Struct("f")
@@ -85,8 +87,14 @@ class PortableEnsemble:
 
 
 def get_ensemble():
+    digest = os.getenv("ML_BUNDLE_SHA256", "")
     try:
         with BUNDLE.open("rb") as stream:
-            return PortableEnsemble(stream.read(MAX_BYTES + 1))
+            raw = stream.read(MAX_BYTES + 1)
     except FileNotFoundError:
+        if digest or os.getenv("REQUIRE_ML") == "1" or (BUNDLE.parent / "rf.joblib").exists():
+            raise RuntimeError("Missing portable ensemble. Run the offline trainer.")
         return None
+    if digest and hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("Unexpected model digest")
+    return PortableEnsemble(raw)

@@ -37,7 +37,7 @@ def build(version, directory, *, rules_only=False, no_cache=False):
         sp.run(["git", "archive", "--format=tar", "-o", archive, revision], check=True, cwd=ROOT)
         with archive.open("rb") as stream:
             sp.run(["docker", "build", *(["--no-cache"] if no_cache else []),
-                    "-f", "Dockerfile.rules" if rules_only else "Dockerfile",
+                    "--target", "release" if rules_only else "full",
                     "--label", "org.opencontainers.image.version=" + version,
                     "--label", "org.opencontainers.image.revision=" + revision,
                     "--iidfile", str(Path(tmp) / "id"), "-"], stdin=stream, check=True, cwd=ROOT)
@@ -49,28 +49,28 @@ def build(version, directory, *, rules_only=False, no_cache=False):
                                "dict(name=p.name, version=p.version) for p in m.distributions()]))"))
     python.sort(key=lambda row: row["name"].lower())
     names = [row["name"].lower() for row in python]
-    if len(names) != len(set(names)) or "pip" in names or ("lightgbm" in names) == rules_only:
+    forbidden = {"pip", "joblib", "lightgbm", "xgboost", "xgboost-cpu", "scikit-learn", "numpy", "pandas"}
+    if len(names) != len(set(names)) or forbidden.intersection(names):
         raise ValueError("Unexpected runtime package set")
-    sp.run([*run, "python", "-I", "-c", "import flask, gunicorn, psycopg, redis, requests" +
-            ("" if rules_only else ", lightgbm, xgboost, sklearn")], check=True)
-    if rules_only:
-        packages = json.loads(output(*run, "apk", "--no-network", "query", "--installed",
-                                     "--format", "json", "--fields", "name,version", "*"))
-        system = {row["name"]: row["version"] for row in packages}
-        sp.run([*run, "python", "-I", "-c",
-                "import os, pathlib, shutil; root = pathlib.Path('/app'); "
-                "assert os.getuid() == os.getgid() == 1000 and shutil.which('gunicorn'); "
-                "assert not any((root / name).exists() for name in ('benchmark','tests','.git','.env')); "
-                "assert all(p.stat().st_uid == 0 and not p.stat().st_mode & 0o022 "
-                "for p in [root, *root.rglob('*')])"], check=True)
-    else:
-        packages = output(*run, "dpkg-query", "-W", "-f=${binary:Package}\t${Version}\n")
-        system = dict(line.split("\t", 1) for line in packages.splitlines())
+    sp.run([*run, "python", "-I", "-c", "import flask, gunicorn, psycopg, redis, requests"], check=True)
+    packages = json.loads(output(*run, "apk", "--no-network", "query", "--installed",
+                                 "--format", "json", "--fields", "name,version", "*"))
+    system = {row["name"]: row["version"] for row in packages}
+    sp.run([*run, "python", "-I", "-c",
+            "import os, pathlib, shutil; root = pathlib.Path('/app'); "
+            "assert os.getuid() == os.getgid() == 1000 and shutil.which('gunicorn'); "
+            "assert not any((root / name).exists() for name in "
+            "('benchmark','tests','.git','.env','ml/models.py','ml/trainer.py','ml/dataset_builder.py')); "
+            "assert all(p.stat().st_uid == 0 and not p.stat().st_mode & 0o022 "
+            "for p in [root, *root.rglob('*')]); "
+            f"assert (root / 'ml/portable.py').exists() == {not rules_only}"], check=True)
+    if not rules_only:
+        sp.run([*run, "python", "-c", "from ml.portable import get_ensemble; assert get_ensemble() is None"], check=True)
     platform = output("docker", "image", "inspect", "-f", "{{.Os}}/{{.Architecture}}", image)
     if not system or not python:
         raise ValueError("Missing runtime dependency inventory")
     record = dict(tag=tag, revision=revision, image=image, platform=platform, profile=profile,
-                  distribution="alpine" if rules_only else "debian", python=python, system=system)
+                  distribution="alpine", python=python, system=system)
     with name.open("x") as stream:
         json.dump(record, stream, indent=2, sort_keys=True)
         stream.write("\n")

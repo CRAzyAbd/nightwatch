@@ -82,12 +82,12 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Visit [the Compose dashboard](http://127.0.0.1:8080/ui). To train inside the model volume, run the following commands after the WAF is healthy.
+Visit [the Compose dashboard](http://127.0.0.1:8080/ui). The proxy starts in rules mode on a fresh volume. To add the three-model ensemble to this local lab, run the offline trainer. Retrain existing model volumes once during migration. The proxy reads only the new numeric export.
 
 ```bash
-docker compose exec waf python ml/dataset_builder.py
-docker compose exec waf python ml/trainer.py
-docker compose restart waf
+docker compose stop waf
+docker compose run --rm --build trainer
+REQUIRE_ML=1 docker compose up -d --force-recreate waf
 ```
 
 Run `docker compose down` to stop the lab. Named volumes retain the database and trained models.

@@ -1,63 +1,44 @@
-# ── NIGHTWATCH WAF — Dockerfile ──────────────────────────────────
-# Multi-stage build keeps the final image small.
-# Stage 1: install dependencies
-# Stage 2: copy app + run with Gunicorn
-
-FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS builder
-
+# The rules proxy, WordPress probe and ML proxy share one wheel set.
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS base
 WORKDIR /app
 
-# Install build deps (needed for LightGBM, XGBoost)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc g++ libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
+FROM base AS wheels
+COPY requirements-runtime.lock .
+RUN python -m pip install --require-hashes --no-cache-dir --only-binary=:all: --target /packages -r requirements-runtime.lock \
+    && PYTHONPATH=/packages python -m pip check
 
-COPY requirements*.txt ./
-ARG NIGHTWATCH_PROFILE=full
-RUN pip install --upgrade pip && \
-    case "$NIGHTWATCH_PROFILE" in \
-        rules) pip install --no-cache-dir -r requirements-runtime.txt ;; \
-        full) pip install --no-cache-dir -r requirements.txt ;; \
-        *) exit 1 ;; \
-    esac && pip check && python -m pip uninstall -y pip
-
-# ── Final stage ───────────────────────────────────────────────────
-FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
-
-WORKDIR /app
-
-# Remove the base installer before copying the checked dependencies.
-ARG NIGHTWATCH_PROFILE=full
-LABEL io.nightwatch.profile=$NIGHTWATCH_PROFILE
-RUN python -m pip uninstall -y pip && \
-    if [ "$NIGHTWATCH_PROFILE" = full ]; then \
-        apt-get update && apt-get install -y --no-install-recommends libgomp1 \
-        && rm -rf /var/lib/apt/lists/*; \
-    fi
-
-COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
-
-# Copy application code
-COPY . .
-
-# Create directory for SQLite database volume
-RUN mkdir -p /app/data
-
-# Non-root user for security
-RUN useradd -m -u 1000 nightwatch && chown -R nightwatch:nightwatch /app
-USER nightwatch
-
+FROM base AS runtime
+LABEL io.nightwatch.profile=rules
+ENV PYTHONDONTWRITEBYTECODE=1 ML_ENABLED=false
+RUN apk upgrade --no-cache && python -m pip uninstall -y pip && addgroup -g 1000 nightwatch \
+    && adduser -D -H -u 1000 -G nightwatch nightwatch
+COPY --from=wheels /packages/ /usr/local/lib/python3.12/site-packages/
+COPY --from=wheels /packages/bin/gunicorn /usr/local/bin/gunicorn
+COPY app.py ./
+COPY api/*.py api/
+COPY core/*.py core/
+COPY storage/*.py storage/
+COPY dashboard/index.html dashboard/
+COPY ml/drift_detector.py ml/
+COPY ml/saved_models/feature_names.json ml/saved_models/training_report.json ml/saved_models/
+COPY scripts/serve.py scripts/
+# Normalize source modes from group-writable Git archives and local checkouts.
+RUN chmod -R go-w /app
+USER 1000:1000
 EXPOSE 8000
+CMD ["python", "-m", "scripts.serve"]
 
-# Keep in-memory rate limits and runtime counters consistent in the lab.
-CMD ["gunicorn", \
-     "--workers", "1", \
-     "--worker-class", "sync", \
-     "--bind", "0.0.0.0:8000", \
-     "--timeout", "60", \
-     "--access-logfile", "-", \
-     "--access-logformat", "%(m)s %(s)s %(D)s", \
-     "--error-logfile", "-", \
-     "--log-level", "info", \
-     "app:create_app()"]
+FROM runtime AS probe
+COPY benchmark/wordpress*.py benchmark/__init__.py benchmark/
+
+FROM runtime AS release
+
+
+# The serving process reads bounded numeric trees and never imports native training libraries.
+FROM runtime AS full
+LABEL io.nightwatch.profile=full
+ENV ML_ENABLED=true ML_BACKEND=portable WEB_CONCURRENCY=1 DATABASE_URL=sqlite:////data/nightwatch.db
+USER root
+COPY ml/__init__.py ml/portable.py ml/voting.py ml/
+RUN mkdir /bundle /data && chown 1000:1000 /bundle /data && chmod -R go-w /app
+USER 1000:1000

@@ -1,7 +1,11 @@
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
 
-from ml.portable import FEATURES, MAX_BYTES, PortableEnsemble
+from ml.portable import FEATURES, MAX_BYTES, PortableEnsemble, get_ensemble
 
 
 class PortableTests(unittest.TestCase):
@@ -11,6 +15,19 @@ class PortableTests(unittest.TestCase):
                       mean=[0] * len(FEATURES), scale=[1] * len(FEATURES),
                       rf=[split], xgb=[split], lgbm=[split], bias=0)
         return PortableEnsemble(json.dumps(config | overrides).encode())
+
+    def test_fresh_lab_missing_required_and_unapproved_model(self):
+        with TemporaryDirectory() as folder, patch.dict(os.environ, {}, clear=True):
+            path = Path(folder) / "ensemble.json"
+            with patch("ml.portable.BUNDLE", path):
+                self.assertIsNone(get_ensemble())
+                os.environ["REQUIRE_ML"] = "1"
+                with self.assertRaisesRegex(RuntimeError, "Missing"):
+                    get_ensemble()
+                path.write_text("invalid")
+                os.environ["ML_BUNDLE_SHA256"] = "0" * 64
+                with self.assertRaisesRegex(ValueError, "digest"):
+                    get_ensemble()
 
     def test_split_boundary_and_vote(self):
         row = dict.fromkeys(FEATURES, 0)

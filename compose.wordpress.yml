@@ -73,7 +73,7 @@ services:
   probe:
     build:
       context: .
-      dockerfile: Dockerfile.rules
+      dockerfile: Dockerfile
       target: probe
     command: ["python", "-m", "benchmark.wordpress_shadow"]
     environment:

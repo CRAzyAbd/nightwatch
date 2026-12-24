@@ -16,7 +16,7 @@ services:
   waf: &firewall
     build:
       context: .
-      dockerfile: Dockerfile.rules
+      dockerfile: Dockerfile
       target: release
     command: ["python", "-m", "scripts.serve"]
     init: true

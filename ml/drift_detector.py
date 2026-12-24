@@ -28,6 +28,8 @@ from collections import deque
 from typing import Dict, Any, Optional
 
 MODELS_DIR    = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_models")
+if os.getenv("ML_BACKEND") == "portable":
+    MODELS_DIR = "/bundle"
 REPORT_PATH   = os.path.join(MODELS_DIR, "training_report.json")
 
 # Rolling window size — how many recent predictions to track
