@@ -82,6 +82,7 @@ services:
       PYTHON_DOTENV_DISABLED: "1"
       ML_ENABLED: "false"
       WP_CONCURRENT: ${WP_CONCURRENT:-0}
+      WP_POOL_SIZE: ${WP_POOL_SIZE:-0}
       WP_SCALE: ${WP_SCALE:-0}
       WP_SUSTAINED: ${WP_SUSTAINED:-0}
       WP_COMPARE: ${WP_COMPARE:-0}

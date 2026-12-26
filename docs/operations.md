@@ -141,6 +141,10 @@ The report includes per-window latency percentiles and peak overlapping client c
 
 [Local aggregate results](wordpress-sustained.json) · Over 317.17 seconds all 1,917 requests matched the logs, with 1,728 ALLOW, 189 MONITOR and zero would-blocks. All 54 carts passed. Each window reached six overlapping calls. At 6.04 requests per second overall, p95 was 76.56 ms, p99 was 82.65 ms and the slowest request took 1,044.94 ms. Investigate the latency tail with representative traffic before setting a service objective.
 
+### Connection reuse experiment
+
+Repeat the store scale test with `--pool` to share up to 24 idle upstream connections across isolated visitor sessions. This switch applies only to the disposable HTTP fixture. The probe checks the same cart and request totals in each mode. Separate loopback tests verify cookie and authorization isolation. [Four local scale runs](store-transport.json) verified 11,928 requests and 336 carts in the order off, on, on, off. Three of four paired 24-client windows had higher p99 with reuse, so the deployed proxy retains the existing per-request transport.
+
 ### Higher concurrency on the store fixture
 
 Run `python3 scripts/check_wordpress.py --shop --scale` to compare unpaced batches of 6, 12 and 24 clients, then repeat in reverse order. Each group of six adds 177 visitor actions and 36 cart operations. The disposable quota rises to 3,400 for this mode only. Each batch must reach its intended overlap, preserve every cart quantity and reconcile all requests before the next batch. The on-demand endurance workflow also runs this comparison.

@@ -1,5 +1,8 @@
 """Fixed harmless visitor actions on a new local WordPress. Run via scripts/check_wordpress.py."""
 from collections import Counter
+from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest.mock import patch
 import json
 import os
 import secrets
@@ -217,6 +220,32 @@ def exercise(base):
                 control=dict(shadow="BLOCK", forwarded=True, wordpress_status=400), rollback=True, **extra)
 
 
+@contextmanager
+def transport(pool_size):
+    """Limit connection reuse experiments to the private HTTP fixture."""
+    if not pool_size:
+        yield
+        return
+    from api import proxy
+    adapter = requests.adapters.HTTPAdapter(pool_connections=1, pool_maxsize=pool_size, max_retries=0)
+
+    def send(**kwargs):
+        with requests.Session() as client:
+            client.trust_env = False
+            client.adapters["http://"].close()
+            client.mount("http://", adapter)
+            try:
+                return client.request(**kwargs)
+            finally:
+                del client.adapters["http://"]
+
+    try:
+        with patch.object(proxy, "req_lib", SimpleNamespace(request=send, exceptions=requests.exceptions)):
+            yield
+    finally:
+        adapter.close()
+
+
 def main():
     require(os.getenv("TARGET_URL") == "http://wordpress" and os.getenv("WAF_MODE") == "shadow"
             and os.getenv("POLICY_APP") == "wordpress-fixture"
@@ -229,7 +258,8 @@ def main():
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        report = exercise(f"http://127.0.0.1:{server.server_port}")
+        with transport(int(os.getenv("WP_POOL_SIZE", "0"))):
+            report = exercise(f"http://127.0.0.1:{server.server_port}")
     finally:
         server.shutdown()
         thread.join()
