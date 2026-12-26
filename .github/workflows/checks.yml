@@ -30,6 +30,16 @@ jobs:
       - name: Check the same decisions with trained models
         run: ML_ENABLED=true WORDPRESS_BLOCKS=1 python -m benchmark.regression
 
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Train offline and require a verified model in the locked proxy
+        run: python3 -m scripts.check_ml_release
+
   wordpress:
     runs-on: ubuntu-latest
     timeout-minutes: 20

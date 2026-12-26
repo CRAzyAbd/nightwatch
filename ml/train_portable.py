@@ -1,6 +1,5 @@
 """Train from the bundled synthetic samples in a disposable, offline container."""
 import csv
-import json
 from pathlib import Path
 
 import numpy as np
@@ -25,9 +24,11 @@ def main():
     report = dict(feature_names=FEATURES, training_rows=len(split[0]), test_rows=len(split[1]),
                   baseline_prob_mean=float(np.mean(probabilities)),
                   baseline_prob_std=float(np.std(probabilities)))
-    directory = Path("/bundle")
-    export(models, scaler, FEATURES, x, directory / "ensemble.json")
-    (directory / "training_report.json").write_text(json.dumps(report, allow_nan=False))
+    report["models"] = {
+        name: {k: float(metrics[k]) for k in ("f1", "precision", "recall", "roc_auc")}
+        for name, metrics in results.items()
+    }
+    export(models, scaler, FEATURES, x, Path("/bundle/ensemble.json"), report=report)
 
 
 if __name__ == "__main__":

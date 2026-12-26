@@ -38,6 +38,7 @@ if os.getenv("ML_ENABLED", "true").lower() == "true":
         except ImportError:
             pass
 ML_AVAILABLE = bool(_ensemble and _ensemble.loaded)
+PORTABLE_REPORT = getattr(_ensemble, "report", None)
 
 # ── Try to load drift detector ────────────────────────────────────────
 try:

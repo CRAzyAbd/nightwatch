@@ -319,6 +319,11 @@ def dashboard_data():
 def model_report():
     """Return the training report (metrics + feature names)."""
     import json
+    if os.getenv("ML_BACKEND") == "portable":
+        from core.engine import PORTABLE_REPORT
+        if not PORTABLE_REPORT:
+            return jsonify(error="No active training report"), 404
+        return jsonify(PORTABLE_REPORT)
     report_path = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "ml", "saved_models", "training_report.json"

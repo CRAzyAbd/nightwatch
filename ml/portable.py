@@ -65,6 +65,17 @@ class PortableEnsemble:
         self.mean, self.scale = [[number(x) for x in bundle[k]] for k in ("mean", "scale")]
         if len(self.mean) != len(FEATURES) or len(self.scale) != len(FEATURES) or min(self.scale) < 1e-30:
             raise ValueError("Invalid scaler")
+        self.report = bundle.get("report")
+        if self.report is not None:
+            report = self.report
+            if report["feature_names"] != FEATURES:
+                raise ValueError("Inconsistent report features")
+            for name in ("training_rows", "test_rows", "baseline_prob_mean", "baseline_prob_std"):
+                number(report[name])
+            for model in ("RandomForest", "LightGBM", "XGBoost"):
+                for metric in ("f1", "precision", "recall", "roc_auc"):
+                    if not 0 <= number(report["models"][model][metric]) <= 1:
+                        raise ValueError("Invalid model metric")
         self.bias = number(bundle["bias"])
         for key in ("rf", "xgb", "lgbm"):
             trees = bundle[key]

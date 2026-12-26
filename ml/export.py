@@ -32,14 +32,14 @@ def boosted(node):
             boosted(children[node["yes"]]), boosted(children[node["no"]])]
 
 
-def export(models, scaler, features, rows, output):
+def export(models, scaler, features, rows, output, *, report=None):
     rf, xgb, lgbm = (models[k] for k in ("RandomForest", "XGBoost", "LightGBM"))
     booster = xgb.get_booster()
     config = json.loads(booster.save_config())["learner"]
     if config["objective"]["name"] != "binary:logistic" or config["gradient_booster"]["name"] != "gbtree":
         raise ValueError("Unsupported XGBoost configuration")
     base = float(config["learner_model_param"]["base_score"].strip("[]"))
-    data = dict(format="nightwatch-trees-v1", features=features,
+    data = dict(format="nightwatch-trees-v1", features=features, report=report,
                 mean=scaler.mean_.tolist(), scale=scaler.scale_.tolist(),
                 rf=[forest(est.tree_) for est in rf.estimators_],
                 xgb=[boosted(json.loads(t)) for t in booster.get_dump(dump_format="json")],

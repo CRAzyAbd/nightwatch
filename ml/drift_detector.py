@@ -28,8 +28,6 @@ from collections import deque
 from typing import Dict, Any, Optional
 
 MODELS_DIR    = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_models")
-if os.getenv("ML_BACKEND") == "portable":
-    MODELS_DIR = "/bundle"
 REPORT_PATH   = os.path.join(MODELS_DIR, "training_report.json")
 
 # Rolling window size — how many recent predictions to track
@@ -55,11 +53,14 @@ class DriftDetector:
 
     def load_baseline(self) -> bool:
         """Load baseline confidence stats from training report."""
-        if not os.path.exists(REPORT_PATH):
-            return False
         try:
-            with open(REPORT_PATH) as f:
-                report = json.load(f)
+            if os.getenv("ML_BACKEND") == "portable":
+                from core.engine import PORTABLE_REPORT as report
+                if not report:
+                    return False
+            else:
+                with open(REPORT_PATH) as f:
+                    report = json.load(f)
             self.baseline_mean = report.get("baseline_prob_mean")
             self.baseline_std  = report.get("baseline_prob_std") or 0.1
             self._loaded = True
