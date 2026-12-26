@@ -49,6 +49,10 @@ class NamedOperators(unittest.TestCase):
                     for url in ("analyze", "policies", "blocklist/add", "blocklist/remove"):
                         self.assertEqual(client.post("/api/" + url, headers=headers, json={}).status_code, 403)
                     case = client.get("/api/reviews", headers=headers).json["items"][0]
+                    claimed = client.post(f"/api/reviews/{case['id']}/workflow", headers=headers,
+                                          json={"base": 0, "action": "claim"})
+                    self.assertEqual(claimed.status_code, 201)
+                    self.assertEqual(claimed.json["owner"], name)
                     labeled = client.post(f"/api/reviews/{case['id']}", headers=headers,
                                           json={"base": 0, "label": "benign"})
                     self.assertEqual(labeled.status_code, 201)

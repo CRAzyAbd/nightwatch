@@ -39,7 +39,13 @@ Combine `GET /api/reviews?rule=PROFILE_UNLISTED&revision=3` with an optional UTC
 
 The latest 200 cases display path, method, timestamp, matched rule IDs, reviewer and label. Paths can still contain personal data. Use approved independent evidence before marking a case benign or malicious. Choose uncertain when evidence is incomplete. The count beside each rule covers matches on this page, including overlap. A benign label is not proof that a specific matching rule caused a false block.
 
-`GET /api/reviews` accepts a `before` cursor. `POST /api/reviews/<case_id>` accepts `{"base":0,"label":"benign"}` for an initial review. Corrections append a new version, require the current base and write an operator event. Stale writes return 409. Labels never change enforcement. New tables `review_cases` and `review_feedback` must exist before workers start. Back up the history with request logs and include it in retention procedures.
+`GET /api/reviews` accepts a `before` cursor. `POST /api/reviews/<case_id>` accepts `{"base":0,"label":"benign"}` for an initial review. Corrections append a new version, require the current base and write an operator event. Stale writes return 409. Labels never change enforcement. Tables `review_cases`, `review_feedback` and `case_events` must exist before workers start. With automatic creation disabled, run the schema initializer once with the new code before rolling out workers. Back up the history with request logs and include it in retention procedures.
+
+### Case ownership and resolution
+
+Each review includes `workflow` with a state, owner, version and available actions. Send `POST /api/reviews/<case_id>/workflow` with `{"base":0,"action":"claim"}` using the workflow version, independent of the label version. Open cases start unassigned. Reviewers and administrators can claim work for themselves. Only the owner can resolve it. The owner or an administrator can release it. Any reviewer or administrator in the same application can reopen a resolved case for a new claim. Shared credentials cannot distinguish individuals, so use named operators.
+
+Every transition appends a version and records the operator in one transaction. A stale version returns 409. An unavailable action returns 403. Resolution tracks work status independently of labels, recommendations and policy. Closing a case never suppresses future detections. Include events in backups, access controls and retention.
 
 ### Recommendations from shadow decisions
 

@@ -108,6 +108,18 @@ class ReviewCase(db.Model):
     __table_args__ = (db.Index("ix_case_app_id", "application", "id"),)
 
 
+class CaseEvent(db.Model):
+    """Immutable ownership transitions, versioned independently of labels."""
+    __tablename__ = "case_events"
+    id = db.Column(db.Integer, primary_key=True)
+    case_id = db.Column(db.Integer, db.ForeignKey("review_cases.id", ondelete="CASCADE"), nullable=False)
+    version = db.Column(db.Integer, nullable=False)
+    action = db.Column(db.String(16), nullable=False)
+    actor = db.Column(db.String(128), nullable=False)
+    created = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (db.UniqueConstraint("case_id", "version"),)
+
+
 class Feedback(db.Model):
     __tablename__ = "review_feedback"
     id = db.Column(db.Integer, primary_key=True)

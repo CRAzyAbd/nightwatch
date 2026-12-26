@@ -8,7 +8,7 @@ import time
 COMPOSE = ["docker", "compose", "--env-file", ".env.staging", "-f", "compose.staging.yml"]
 PSQL = ["psql", "-Xq", "-v", "ON_ERROR_STOP=1", "-U", "nightwatch", "-d", "nightwatch", "-c"]
 TABLES = ("request_logs", "stats_daily", "blocked_ips", "otp_counters", "operator_events",
-          "policy_versions", "review_cases", "review_feedback")
+          "policy_versions", "review_cases", "review_feedback", "case_events")
 
 
 def fingerprint(server, query):

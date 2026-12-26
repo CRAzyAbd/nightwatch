@@ -16,7 +16,7 @@ import os
 import time
 from ipaddress import ip_address
 
-from api import policies, reviews
+from api import policies, reviews, workflow
 from api.auth import require_operator
 from api.audit import AuditEvent, record
 from storage.db import (
@@ -38,6 +38,8 @@ api_bp.add_url_rule("/reviews/history", "review_history", reviews.history)
 api_bp.add_url_rule("/reviews/report", "incident", reviews.incident)
 api_bp.add_url_rule("/reviews", "reviews", reviews.list_cases)
 api_bp.add_url_rule("/reviews/<int:case_id>", "feedback", reviews.label_case, methods=["POST"])
+
+api_bp.add_url_rule("/reviews/<int:case_id>/workflow", "workflow", workflow.change, methods=["POST"])
 
 REVIEW_ENDPOINTS = frozenset({"api.reviews", "api.review_history", "api.recommendations"})
 VIEWER_ENDPOINTS = frozenset({
@@ -61,7 +63,7 @@ def protect_management_api():
                 return
             if role == "reviewer" and request.endpoint in REVIEW_ENDPOINTS:
                 return
-        if role == "reviewer" and request.method == "POST" and request.endpoint == "api.feedback":
+        if role == "reviewer" and request.method == "POST" and request.endpoint in ("api.feedback", "api.workflow"):
             return
         return jsonify(error="Insufficient permissions"), 403
 

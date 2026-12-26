@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
-from api import policies
+from api import policies, workflow
 from api.audit import record
 from api.operations import FEEDBACK
 from storage.db import db, RequestLog, ReviewCase, Feedback
@@ -38,11 +38,13 @@ def recent(before=None, day=None, rule=None, revision=None):
               .filter(Feedback.case_id.in_(ids)).group_by(Feedback.case_id).subquery())
     notes = {f.case_id: f for f in Feedback.query.join(
         newest, (Feedback.case_id == newest.c.case_id) & (Feedback.version == newest.c.last))}
+    ownership = workflow.latest(ids)
     items = []
     for case, log in rows:
         note = notes.get(case.id)
         data = log.to_dict()
-        items.append(dict(id=case.id, timestamp=data["timestamp"], method=log.method, path=log.url,
+        items.append(dict(id=case.id, workflow=workflow.describe(ownership.get(case.id)),
+                          timestamp=data["timestamp"], method=log.method, path=log.url,
                           revision=case.revision, rules=data["rules_fired"],
                           shadow=data["shadow_verdict"] == "BLOCK",
                           label=note.label if note else "pending", version=note.version if note else 0,

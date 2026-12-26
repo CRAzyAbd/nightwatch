@@ -159,6 +159,10 @@ def main():
         for item in queue["items"]:
             feedback = reviews + "/" + str(item["id"])
             assert call(feedback, "POST", headers=auth, json=dict(base=0, label="benign")).status_code == 201
+        for base, action in enumerate(("claim", "resolve")):
+            transition = call(feedback + "/workflow", "POST", headers=auth, json=dict(base=base, action=action))
+            assert transition.status_code == 201 and transition.json()["version"] == base + 1
+        assert call(reviews, headers=auth).json()["items"][-1]["workflow"]["state"] == "resolved"
         assert call(reviews, headers=auth).json()["rules"]["PROFILE_FIELD"]["benign"] == 4
         suggestions = call(reviews + "/recommendations", headers=auth).json()["suggestions"]
         assert suggestions[0]["cases"] == 4 and suggestions[0]["rule"] == "PROFILE_FIELD"

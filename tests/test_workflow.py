@@ -1,0 +1,53 @@
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from api.audit import AuditEvent
+from api import workflow
+from storage.db import CaseEvent, Feedback
+from tests.test_reviews import client, publish, visit
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_claim_release_resolve_reopen_and_conflicts(self):
+        c = client("desk")
+        publish(c)
+        visit(c)
+        def first():
+            return c.get("/api/reviews").json["items"][0]
+        case = first()
+        path = f"/api/reviews/{case['id']}/workflow"
+        self.assertEqual(case["workflow"], dict(state="open", owner=None, actions=["claim"], version=0))
+        claim = dict(base=0, action="claim")
+        self.assertEqual(client("other").post(path, json=claim).status_code, 404)
+        self.assertEqual(client("desk", "viewer").post(path, json=claim).status_code, 403)
+        for invalid in ({}, dict(claim, base=False), dict(claim, owner="fake"),
+                        dict(claim, action=[]), dict(claim, action="invalid"), dict(claim, base=2**31)):
+            self.assertEqual(c.post(path, json=invalid).status_code, 400)
+        for i, (action, state) in enumerate([("claim", "assigned"), ("release", "open"),
+                                             ("claim", "assigned"), ("resolve", "resolved"),
+                                             ("reopen", "open")]):
+            result = c.post(path, json=dict(base=i, action=action))
+            self.assertEqual(result.status_code, 201)
+            self.assertEqual(result.json["state"], state)
+            self.assertEqual(result.json["version"], i+1)
+            self.assertEqual(result.json["owner"], "admin" if state == "assigned" else None)
+            self.assertEqual(first()["workflow"], result.json)
+            self.assertEqual(c.post(path, json=claim).status_code, 409)
+        self.assertEqual(c.post(path, json=dict(base=5, action="resolve")).status_code, 403)
+        self.assertEqual(first()["label"], "pending")
+        with c.application.app_context():
+            self.assertEqual(CaseEvent.query.filter_by(case_id=case["id"]).count(), 5)
+            self.assertEqual(AuditEvent.query.filter_by(action="api.workflow", status=201).count(), 5)
+            self.assertIsNone(Feedback.query.filter_by(case_id=case["id"]).first())
+
+    def test_only_owner_resolves_admin_can_release(self):
+        entry = SimpleNamespace(actor="worker", version=2, action="claim")
+        for actor, role, actions in (("other", "reviewer", []), ("other", "admin", ["release"]),
+                                     ("worker", "reviewer", ["release", "resolve"])):
+            with patch.object(workflow, "g", SimpleNamespace(current_user=actor, token_payload={"role": role})):
+                self.assertEqual(workflow.describe(entry)["actions"], actions)
+
+
+if __name__ == "__main__":
+    unittest.main()
