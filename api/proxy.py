@@ -29,7 +29,7 @@ from flask import Blueprint, current_app, g, request, Response, jsonify
 from core.engine import analyze
 from core.threat_intel import check_ip, block_ip
 from api.policies import active
-from api.operations import observe_decision, stage
+from api.operations import REPEATS, observe_decision, stage
 from storage.db import log_request
 
 
@@ -214,6 +214,10 @@ def proxy(path):
     if result["verdict"] == "BLOCK":
         result = dict(result, review_scope=(current_app.config["POLICY_APP"], g.policy_revision))
     if current_app.config["WAF_MODE"] == "shadow":
+        window = current_app.extensions.get("repeat_window")
+        if window and result["verdict"] != "BLOCK" and window.observe(
+                g.policy_revision, request.method, waf_request["url"], body, request.content_type or ""):
+            REPEATS.inc()
         result = dict(result, shadow_verdict=result["verdict"])
         if result["verdict"] == "BLOCK":
             result.update(verdict="MONITOR", blocked=False)

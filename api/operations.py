@@ -23,6 +23,8 @@ REGISTRY = CollectorRegistry()
 FEEDBACK = Counter("nightwatch_feedback", "Review submissions including corrections", ("label",), registry=REGISTRY)
 for label in ("benign", "malicious", "uncertain"):
     FEEDBACK.labels(label)
+REPEATS = Counter("nightwatch_shadow_repeats", "Forwardable requests over the local repeat threshold",
+                  registry=REGISTRY)
 SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
 DECISIONS = Counter("nightwatch_decisions", "Proxy decisions", ("verdict", "source"), registry=REGISTRY)
 REQUESTS = Counter("nightwatch_requests", "Completed proxy requests", ("status_class",), registry=REGISTRY)
@@ -81,6 +83,12 @@ def observe_decision(result, source):
 
 
 def configure_operations(app):
+    threshold = int(os.getenv("SHADOW_REPEAT_LIMIT", "0"))
+    if not 0 <= threshold <= 300:
+        raise ValueError("SHADOW_REPEAT_LIMIT must be between 0 and 300")
+    if threshold and app.config["WAF_MODE"] == "shadow":
+        from core.repeats import RepeatWindow
+        app.extensions["repeat_window"] = RepeatWindow(threshold)
     app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_BODY_BYTES", 1048576))
     sample = int(os.getenv("TRACE_PERCENT", "0"))
     if not 0 <= sample <= 100:

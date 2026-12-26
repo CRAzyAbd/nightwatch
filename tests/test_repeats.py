@@ -1,0 +1,55 @@
+from concurrent.futures import ThreadPoolExecutor
+import os
+import unittest
+from unittest.mock import patch
+
+from api.operations import REGISTRY
+from app import create_app
+from core.repeats import RepeatWindow
+
+
+class RepeatTests(unittest.TestCase):
+    def test_window_boundaries_and_capacity(self):
+        counter = RepeatWindow(2, capacity=2)
+        def observe(path="/a", rev=1):
+            return counter.observe(rev, "GET", path, "", "")
+        with patch("core.repeats.monotonic", side_effect=[0, 1, 59, 61, 62, 63, 64]):
+            self.assertEqual([observe() for _ in range(4)], [False, False, True, False])
+            self.assertFalse(observe(rev=2))
+            self.assertFalse(observe(path="/b"))
+            self.assertFalse(observe())
+        self.assertEqual(len(counter._buckets), 2)
+
+    def test_concurrency_and_field_boundaries(self):
+        counter = RepeatWindow(5)
+        with ThreadPoolExecutor(6) as pool:
+            results = pool.map(lambda _: counter.observe(1, "POST", "/a", "bc", ""), range(80))
+            self.assertEqual(sum(results), 75)
+        self.assertFalse(counter.observe(1, "POST", "/ab", "c", ""))
+        self.assertFalse(counter.observe(1, "POST", "/a", "bc", "text/plain"))
+
+    def test_only_shadow_forwardable_requests_are_counted(self):
+        self.assertNotIn("repeat_window", create_app().extensions)
+        with patch.dict(os.environ, SHADOW_REPEAT_LIMIT="1"):
+            self.assertNotIn("repeat_window", create_app().extensions)
+        with patch.dict(os.environ, SHADOW_REPEAT_LIMIT="301"):
+            with self.assertRaises(ValueError):
+                create_app()
+        with patch.dict(os.environ, WAF_MODE="shadow", SHADOW_REPEAT_LIMIT="1"):
+            app = create_app()
+        metric = "nightwatch_shadow_repeats_total"
+        before = REGISTRY.get_sample_value(metric) or 0
+        client = app.test_client()
+        with patch("api.proxy._forward_request", return_value="ok") as forward:
+            for _ in range(3):
+                self.assertEqual(client.get("/catalog?page=1").status_code, 200)
+                forward.assert_called_with("127.0.0.1", "ALLOW")
+            decision = dict(verdict="BLOCK", blocked=True, risk_score=1.0, matched_rules=[])
+            with patch("api.proxy.analyze", return_value=decision):
+                self.assertEqual(client.get("/catalog?page=1").status_code, 200)
+                forward.assert_called_with("127.0.0.1", "MONITOR")
+        self.assertEqual(REGISTRY.get_sample_value(metric), before + 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -90,6 +90,10 @@ Each publication writes an operator event in the same transaction as its immutab
 
 ## Shadow mode
 
+Optional repeat telemetry is disabled by default. In shadow only, set `SHADOW_REPEAT_LIMIT` to a reviewed count from 1 to 300. The Prometheus counter `nightwatch_shadow_repeats_total` increments for every otherwise forwardable request exceeding that many identical observations within the last 60 seconds. It never changes verdicts, creates a case or identifies a user. Known would-blocks and IP denials are excluded.
+
+One worker tracks up to 1,024 recently used keys per app instance. A keyed digest covers policy revision, method, proxy-visible URL, decoded body and content type. Only digests and bounded timestamps are retained in the counter. Restarts, evictions and traffic distributed across workers can undercount. Different users sharing a popular input can increase the count. Use this only for local aggregate shadow measurements. See [crAPI evidence](public-apps.md#crapi-repeat-coverage) before interpreting a burst.
+
 Keep `WAF_MODE=enforce` (the default) on protected services. For a private pilot, set `WAF_MODE=shadow` in `.env.staging` and recreate all proxy replicas. Confirm the dashboard warning on each replica. In this mode **all engine blocks are forwarded to the backend**, including critical matches. Use an isolated target or an independent layer of protection. The proxy still applies existing IP bans, rate limits and body limits. It skips automatic bans from engine findings. A client cannot switch this setting.
 
 - The Traffic tab's **Would block** filter covers the latest 50 events. The logs API returns `shadow_verdict` for evaluated traffic. Earlier rows and direct IP denials have a null value. The effective verdict for a forwarded would-block is MONITOR.
