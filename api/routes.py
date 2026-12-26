@@ -41,7 +41,9 @@ api_bp.add_url_rule("/reviews/<int:case_id>", "feedback", reviews.label_case, me
 
 api_bp.add_url_rule("/reviews/<int:case_id>/workflow", "workflow", workflow.change, methods=["POST"])
 
-REVIEW_ENDPOINTS = frozenset({"api.reviews", "api.review_history", "api.recommendations"})
+api_bp.add_url_rule("/reviews/<int:case_id>/timeline", "timeline", workflow.timeline)
+
+REVIEW_ENDPOINTS = frozenset({"api.timeline", "api.reviews", "api.review_history", "api.recommendations"})
 VIEWER_ENDPOINTS = frozenset({
     "api.dashboard_data", "api.stats", "api.daily_stats", "api.get_logs",
     "api.list_rules", "api.list_blocklist", "api.top_attackers", "api.model_report",

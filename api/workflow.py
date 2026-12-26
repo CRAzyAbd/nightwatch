@@ -1,9 +1,12 @@
 """Application-scoped incident ownership. This module never changes policy or labels."""
+from datetime import datetime
+
+from sqlalchemy import literal, tuple_
 from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from api.audit import record
-from storage.db import CaseEvent, ReviewCase, db
+from storage.db import CaseEvent, Feedback, ReviewCase, db
 
 STATES = {"claim": "assigned", "release": "open", "resolve": "resolved", "reopen": "open"}
 
@@ -62,3 +65,52 @@ def change(case_id):
         db.session.rollback()
         return jsonify(error="Case changed. Refresh the queue."), 409
     return jsonify(describe(entry)), 201
+
+
+def filter_state(query, state):
+    # Resolve the latest action per case before limiting the application queue.
+    version = (db.select(db.func.max(CaseEvent.version)).where(CaseEvent.case_id == ReviewCase.id)
+               .correlate(ReviewCase).scalar_subquery())
+    query = query.outerjoin(CaseEvent, (CaseEvent.case_id == ReviewCase.id) & (CaseEvent.version == version))
+    if state == "mine":
+        return query.filter(CaseEvent.action == "claim", CaseEvent.actor == g.current_user)
+    matches = CaseEvent.action.in_([action for action, result in STATES.items() if result == state])
+    return query.filter((matches | CaseEvent.id.is_(None)) if state == "open" else matches)
+
+
+PAGE = 25
+
+
+def timeline(case_id):
+    if not visible(case_id):
+        return jsonify(error="Unknown case"), 404
+
+    def stream(model, kind, value):
+        return db.select(model.created.label("moment"), literal(kind).label("kind"),
+                         model.version, model.actor, value.label("value")).where(model.case_id == case_id)
+
+    events = stream(CaseEvent, "workflow", CaseEvent.action).union_all(
+        stream(Feedback, "label", Feedback.label)).subquery()
+    fields = events.c
+    query = db.select(events)
+    # A timestamp alone is ambiguous when a correction and claim share a tick.
+    if "before" in request.args:
+        try:
+            raw = request.args["before"]
+            if len(raw) > 50 or len(request.args.getlist("before")) != 1:
+                raise ValueError
+            moment, kind, version = raw.split("|")
+            moment = datetime.strptime(moment, "%Y-%m-%dT%H:%M:%S.%f")
+            if kind not in ("label", "workflow") or not version.isdecimal() or not 0 < int(version) < 2**31:
+                raise ValueError
+        except ValueError:
+            return jsonify(error="Invalid timeline cursor"), 400
+        query = query.where(tuple_(fields.moment, fields.kind, fields.version) < (moment, kind, int(version)))
+    rows = db.session.execute(query.order_by(fields.moment.desc(), fields.kind.desc(),
+                                              fields.version.desc()).limit(PAGE + 1)).all()
+    cursor = None
+    if len(rows) > PAGE:
+        last = rows[PAGE - 1]
+        cursor = f"{last.moment.isoformat(timespec='microseconds')}|{last.kind}|{last.version}"
+    return jsonify(items=[dict(timestamp=row.moment.isoformat() + "Z", kind=row.kind, actor=row.actor,
+                               version=row.version, value=row.value) for row in rows[:PAGE]], before=cursor)

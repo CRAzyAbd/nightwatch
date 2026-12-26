@@ -19,8 +19,10 @@ def cases():
     return ReviewCase.query.filter_by(application=current_app.config["POLICY_APP"])
 
 
-def recent(before=None, day=None, rule=None, revision=None):
+def recent(before=None, day=None, rule=None, revision=None, state=None):
     query = cases().join(RequestLog, ReviewCase.id == RequestLog.id).add_entity(RequestLog)
+    if state:
+        query = workflow.filter_state(query, state)
     if rule:
         # JSON text stores a list of uppercase IDs. Quote the token and escape
         # SQL wildcard characters (notably underscores in profile rules).
@@ -75,7 +77,11 @@ def list_cases():
                 not re.fullmatch(r"0|[1-9][0-9]{0,9}", revision) or int(revision) >= 2**31):
             return jsonify(error="Invalid policy revision"), 400
         revision = int(revision)
-    rows, cursor = recent(before, day, rule, revision)
+    state = request.args.get("state")
+    if state is not None and (len(request.args.getlist("state")) != 1 or
+                              state not in ("open", "assigned", "mine", "resolved")):
+        return jsonify(error="Invalid workflow state"), 400
+    rows, cursor = recent(before, day, rule, revision, state)
     groups = defaultdict(Counter)
     for row in rows:
         for rule in set(row["rules"]):

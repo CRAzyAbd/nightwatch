@@ -47,6 +47,8 @@ Each review includes `workflow` with a state, owner, version and available actio
 
 Every transition appends a version and records the operator in one transaction. A stale version returns 409. An unavailable action returns 403. Resolution tracks work status independently of labels, recommendations and policy. Closing a case never suppresses future detections. Include events in backups, access controls and retention.
 
+Use `GET /api/reviews?state=mine` to see your assignments. Other state filters are `open`, `assigned` and `resolved`. They combine with rule, revision and day before pagination. `GET /api/reviews/<case_id>/timeline` returns the newest 25 label and workflow events with UTC timestamps, actor, event type, value and version. Pass the returned `before` cursor unchanged as a URL-encoded query parameter to read older entries. Timeline access requires the reviewer or administrator role in the same application.
+
 ### Recommendations from shadow decisions
 
 The latest investigation page calls `GET /api/reviews/recommendations` for up to 20 suggestions. Only the most recent 200 cases in the configured application are eligible. The service uses shadow blocks from the current policy revision. It needs at least three benign labels for the same method, path and rule. Any pending, uncertain or malicious case on that route within the selected shadow window suppresses all advice for that route.
