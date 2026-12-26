@@ -205,11 +205,12 @@ def exercise(base):
         require(bool(os.getenv("EDITOR_PASSWORD")), "Scaling requires the store fixture")
         extra["scale"] = exercise_scale(
             base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"], control_row["id"])
-    elif os.getenv("WP_SUSTAINED") == "1":
+    elif os.getenv("WP_SUSTAINED") in ("1", "extended"):
         from benchmark.wordpress_concurrent import exercise_sustained
         require(bool(os.getenv("EDITOR_PASSWORD")), "Sustained testing requires the store fixture")
         extra["sustained"] = exercise_sustained(
-            base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"], control_row["id"])
+            base, lambda: send("/api/logs?limit=1000", headers=auth).json()["logs"], control_row["id"],
+            extended=os.getenv("WP_SUSTAINED") == "extended")
     elif os.getenv("WP_CONCURRENT") == "1":
         from benchmark.wordpress_concurrent import exercise_concurrent
         extra["concurrent"] = exercise_concurrent(

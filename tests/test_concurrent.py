@@ -65,6 +65,21 @@ class ConcurrentTests(unittest.TestCase):
         self.assertEqual(report["decisions"]["MONITOR"], 189)
         self.assertEqual(report["latency_ms"]["p50"], 5)
 
+    def test_endurance_measures_every_window_and_checks_duration(self):
+        def run(seconds):
+            single = (dict(verified_logs=213, carts_verified=6, decisions={"ALLOW": 213},
+                           probe=dict(peak_rss_mib=80)), [10] * 213, 6)
+            with patch.object(concurrent, "_round", return_value=single) as call, patch.object(
+                    concurrent, "monotonic", side_effect=[0, seconds]):
+                report = concurrent.exercise_sustained("http://127.0.0.1:8000", None, 78, extended=True)
+                self.assertEqual(len(call.call_args_list), 18)
+                self.assertTrue(all(c.kwargs["measure"] for c in call.call_args_list))
+                self.assertEqual(report["verified_logs"], 3834)
+                self.assertEqual(report["carts_verified"], 108)
+        run(630)
+        with self.assertRaisesRegex(RuntimeError, "ten minutes"):
+            run(599)
+
     def test_rejects_serial_or_short_run(self):
         report = dict(verified_logs=213, carts_verified=6, decisions={"ALLOW": 213})
         with patch.object(concurrent, "_round", return_value=(report, [1] * 213, 1)):

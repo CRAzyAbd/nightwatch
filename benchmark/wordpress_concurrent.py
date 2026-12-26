@@ -185,13 +185,15 @@ def exercise_concurrent(base, read_logs, last_id, shop):
     return _round(base, read_logs, last_id, shop, False)[0]
 
 
-def exercise_sustained(base, read_logs, last_id):
+def exercise_sustained(base, read_logs, last_id, *, extended=False):
     """Reconcile each window before the 1,000-row API limit evicts its earliest ID."""
     windows, timings = [], []
     totals = Counter()
     started = monotonic()
-    for number in range(1, 10):
-        report, samples, peak = _round(base, read_logs, last_id, True, True)
+    rounds = 18 if extended else 9
+    options = {"measure": True} if extended else {}
+    for number in range(1, rounds + 1):
+        report, samples, peak = _round(base, read_logs, last_id, True, True, **options)
         if peak < 2 or report["verified_logs"] != 213 or report["carts_verified"] != WORKERS:
             raise RuntimeError(f"Incomplete sustained window {number}")
         last_id += report["verified_logs"]
@@ -199,6 +201,8 @@ def exercise_sustained(base, read_logs, last_id):
         timings.extend(samples)
         windows.append(dict(window=number, peak_in_flight=peak, **report))
     elapsed = monotonic() - started
+    if extended and elapsed < 600:
+        raise RuntimeError("Endurance run ended before ten minutes")
     if elapsed < 300:
         raise RuntimeError("Sustained run ended before five minutes")
     return dict(clients=WORKERS, seconds=round(elapsed, 3), requests=len(timings),

@@ -137,6 +137,8 @@ The [aggregate run](wordpress-soak.json) reports the timed phase separately unde
 
 ### Sustained concurrent store test
 
+Use `python scripts/check_wordpress.py --shop --endurance` for the extended variant. The loopback fixture runs 18 paced six-client windows over at least ten minutes. It requires 3,834 matching logs and verifies 108 isolated shopping carts. Each window also captures stage timings, process CPU time and peak resident memory. The sampled process includes the local clients and the proxy. The database and store run separately. This measures short-term behavior only.
+
 Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The five extensions `--scale`, `--sustained`, `--concurrent`, `--compare` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
 
 Nine windows each use six fresh concurrent clients. Each client waits at least one second between request starts, with no catch-up bursts. Each window includes 177 visitor actions and 36 store operations. The cart barrier checks that all six distinct quantities survive overlapping activity. A window fails on unexpected status or content, a wrong verdict, a cart mismatch, fewer than two overlapping client requests or incomplete logs. The run must last at least five minutes. It verifies 213 contiguous IDs per window and compares counts by method, path and decisions before advancing the cursor. This stays below the 1,000-row log API limit. Repeated identical paths are compared in aggregate.
