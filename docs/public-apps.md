@@ -222,3 +222,17 @@ Keep every calibrated review. Add scores at or above the lowest calibration posi
 | Total | 942 | 1,860 | 706 |
 
 **Hold deployment.** The full queue recovered every lost positive here but saved only four benign reviews versus the original model. The priority queue leaves 294 positives for later review. These counts describe a previously examined, class-capped public sample. No model, queue or block policy changed in the running proxy.
+
+## crAPI repeat coverage
+
+Run `ML_ENABLED=false python -m benchmark.api_coverage ../nw-eval`. The [coverage report](api-coverage.json) attributes 200 of 203 missed test positives to **one input with both labels**. The method, URL, body and media type available to the benchmark are identical. A deterministic rule on those fields alone cannot distinguish the labels. Three other positive records remain unexplained.
+
+The offline detector counts occurrences of each identical input in the previous 60 seconds including the current row, excluding the left boundary. The maximum in the 539 benign fit rows is 60. Above that count, otherwise forwarded requests go to a simulated review queue. This comparison uses no source, identity or campaign fields. Labels contribute only to scoring after the benign fit. No new blocks are issued.
+
+| Replay | Positive blocks | Additional positive reviews | Positive misses after review | Benign reviews |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 214 | 0 | 3 | 0 / 180 |
+| Test | 186 | 140 | 63 | 0 / 180 |
+| Combined, including fit | 400 | 140 | 66 | 4 / 899 |
+
+The 140 positive reviews are repeated observations of one input. The combined replay restores traffic omitted by the partitions and demonstrates that benign bursts can trigger the signal. It is a sensitivity check, with training overlap. Keep this evaluation offline. Real applications need independent labels and server-side authorization evidence before interpreting repetition as abuse.

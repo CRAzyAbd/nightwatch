@@ -54,22 +54,23 @@ def sr_rows(path, split):
             yield "wordpress", stage, label, (row[5], row[6], row[19], row[13])
 
 
-def lab_partition(ordered, label, split):
+def lab_partition(ordered, label, split, *, timed=False):
     """Reserve later benign traffic. Keep repeated positive inputs in one partition."""
-    for i, key in enumerate(ordered):
+    for i, entry in enumerate(ordered):
+        key = entry[1] if timed else entry
         if label == "benign":
             if i < len(ordered)*3//5:
-                yield "fit", key
+                yield "fit", entry
                 continue
             development = i < len(ordered)*4//5
         else:
             data = json.dumps(key, separators=(",", ":")).encode()
             development = hashlib.sha256(data).digest()[0] < 128
         if development == (split == "development"):
-            yield "score", key
+            yield "score", entry
 
 
-def lab_rows(path, split):
+def lab_rows(path, split, *, timed=False):
     import pyarrow.parquet as pq
 
     grouped = defaultdict(list)
@@ -87,8 +88,9 @@ def lab_rows(path, split):
             key = row["http_method"], url, row["request_body"] or "", row["request_content_type"] or ""
             grouped[row["app"], label].append((row["timestamp"], key))
     for (app, label), pairs in grouped.items():
-        keys = [key for _, key in sorted(pairs, key=lambda item: item[0])]
-        for stage, key in lab_partition(keys, label, split):
+        ordered = sorted(pairs, key=lambda item: item[0])
+        keys = ordered if timed else [key for _, key in ordered]
+        for stage, key in lab_partition(keys, label, split, timed=timed):
             yield app, stage, label, key
 
 

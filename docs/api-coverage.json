@@ -1,0 +1,64 @@
+{
+  "combined": {
+    "conflicting_inputs": 1,
+    "decisions": {
+      "benign": {
+        "blocked": 0,
+        "forward": 895,
+        "review": 4
+      },
+      "malicious": {
+        "blocked": 400,
+        "forward": 66,
+        "review": 140
+      }
+    },
+    "peak": 60,
+    "positive_misses": {
+      "conflicting": 200,
+      "unambiguous": 6
+    },
+    "repeated_inputs": 5
+  },
+  "development": {
+    "conflicting_inputs": 0,
+    "decisions": {
+      "benign": {
+        "blocked": 0,
+        "forward": 180,
+        "review": 0
+      },
+      "malicious": {
+        "blocked": 214,
+        "forward": 3,
+        "review": 0
+      }
+    },
+    "peak": 60,
+    "positive_misses": {
+      "unambiguous": 3
+    },
+    "repeated_inputs": 0
+  },
+  "test": {
+    "conflicting_inputs": 1,
+    "decisions": {
+      "benign": {
+        "blocked": 0,
+        "forward": 180,
+        "review": 0
+      },
+      "malicious": {
+        "blocked": 186,
+        "forward": 63,
+        "review": 140
+      }
+    },
+    "peak": 60,
+    "positive_misses": {
+      "conflicting": 200,
+      "unambiguous": 3
+    },
+    "repeated_inputs": 1
+  }
+}

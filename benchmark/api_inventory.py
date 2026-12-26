@@ -12,6 +12,15 @@ from core import engine, profile
 PREFIXES = ("/identity/api", "/community/api", "/workshop/api")
 
 
+def inventories(training):
+    partial = profile.learn(training, structured=True)
+    proposed = dict(partial)
+    for prefix in PREFIXES:
+        proposed["!GET " + prefix] = {"closed": True}
+    closed = profile.parse(json.dumps(proposed))
+    return partial, closed
+
+
 def evaluate(folder, split):
     training, scored = [], Counter()
     for app, stage, label, key in public_apps.lab_rows(folder / "testbed_corpus.tar.gz", split):
@@ -23,11 +32,7 @@ def evaluate(folder, split):
             training.append(public_apps.request(key))
         if stage == "score":
             scored[label, key] += 1
-    partial = profile.learn(training, structured=True)
-    proposed = dict(partial)
-    for prefix in PREFIXES:
-        proposed["!GET " + prefix] = {"closed": True}
-    closed = profile.parse(json.dumps(proposed))
+    partial, closed = inventories(training)
     records = [(label, public_apps.request(k), n) for (label, k), n in scored.items()]
     _, conflicts, unique = next(portable.select((("crapi", label, req) for label, req, _ in records), len(scored)))
     reports = {}
