@@ -47,6 +47,8 @@ Add `group=5m` to `GET /api/reviews` for a summary of the current authorized pag
 
 Only untouched, unassigned, pending cases with the same policy revision, decision, method, retained path and rule set can share a row. Reviewed, reopened, released, assigned and resolved cases stay separate, as do potentially truncated paths and cases without rules. Membership is recomputed per page and filter. The retained path omits query values and bodies. Grouping is a visual aid and does not establish that requests were identical. Apply labels and ownership changes to individual cases only.
 
+**Traffic → ML review** also groups matching advisory rows within the dashboard's latest 50 logs. Only the same source address, method, retained path, verdict, shadow decision, ML score, agreement and risk score can fold together. The newest row represents the group. Choose **Show alerts** to expand it or turn off **Group repeats**. Search still checks individual rows. A shared address may represent several users. The review counter always reports observations, and no underlying log is removed.
+
 ### Case ownership and resolution
 
 Each review includes `workflow` with a state, owner, version and available actions. Send `POST /api/reviews/<case_id>/workflow` with `{"base":0,"action":"claim"}` using the workflow version, independent of the label version. Open cases start unassigned. Reviewers and administrators can claim work for themselves. Only the owner can resolve it. The owner or an administrator can release it. Any reviewer or administrator in the same application can reopen a resolved case for a new claim. Shared credentials cannot distinguish individuals, so use named operators.

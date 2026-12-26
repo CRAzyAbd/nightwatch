@@ -1,0 +1,35 @@
+import unittest
+
+from core.alerts import advisories
+from storage.db import log_request
+from tests.test_reviews import client
+
+
+class AdvisoryTests(unittest.TestCase):
+    def test_independent_sources_and_scores(self):
+        base = dict(url="/catalog", method="GET", ip="192.0.2.10", verdict="ALLOW",
+                    shadow_verdict=None, ml_score=.92, ml_agreement=None, risk_score=.4,
+                    timestamp="2026-01-01T12:00:00+00:00", ml_review=True)
+        rows = [dict(base, id=i) | diff for i, diff in enumerate([
+            {}, {}, {"ip": "192.0.2.11"}, {"ml_score": .93}, {"shadow_verdict": "ALLOW"},
+            {"url": "/books"}, {"ml_review": False}])]
+        data = advisories(rows)
+        self.assertEqual((data["rows"], data["collapsed"]), (5, 1))
+        self.assertNotIn("catalog", str(data))
+        self.assertNotIn("192.0", str(data))
+
+    def test_dashboard_limits_to_visible_page(self):
+        c = client("shop")
+        with c.application.app_context():
+            for i in range(55):
+                log_request(dict(verdict="ALLOW", ml_score=.91), dict(ip="192.0.2.1", url="/cart?hidden=1"))
+        report = c.get("/api/dashboard/data").json
+        self.assertEqual(len(report["recent_logs"]), 50)
+        self.assertEqual(report["advisory_groups"]["collapsed"], 49)
+        self.assertEqual(set(report["advisory_groups"]["groups"][0]["ids"]),
+                         {row["id"] for row in report["recent_logs"]})
+        self.assertNotIn("hidden=1", str(report))
+
+
+if __name__ == "__main__":
+    unittest.main()

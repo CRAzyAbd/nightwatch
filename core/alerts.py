@@ -32,3 +32,15 @@ def group_page(rows, key=case_key):
         group["oldest"] = row["timestamp"]
     return dict(seconds=int(SPAN.total_seconds()), rows=len(groups),
                 collapsed=len(rows)-len(groups), groups=groups)
+
+
+def advisory_key(row):
+    """Keep different sources, score levels and shadow decisions visible."""
+    if not row["ml_review"] or not row["url"] or len(row["url"]) >= 500:
+        return None
+    return (row["ip"], row["method"], row["url"], row["verdict"], row["shadow_verdict"],
+            row["ml_score"], row["ml_agreement"], row["risk_score"])
+
+
+def advisories(logs):
+    return group_page([row for row in logs if row["ml_review"]], advisory_key)

@@ -17,6 +17,7 @@ import time
 from ipaddress import ip_address
 
 from api import policies, reviews, workflow
+from core.alerts import advisories
 from api.auth import require_operator
 from api.audit import AuditEvent, record
 from storage.db import (
@@ -308,11 +309,13 @@ def dashboard_data():
     Reduces the number of requests the frontend has to make.
     """
     totals = summary()
+    recent = get_recent_logs(limit=50)
     return jsonify({
         "stats": totals,
         "attack_types": totals["attack_types"],
         "waf_mode": current_app.config["WAF_MODE"],
-        "recent_logs":    get_recent_logs(limit=50),
+        "recent_logs":    recent,
+        "advisory_groups": advisories(recent),
         "top_attackers":  get_top_attacking_ips(limit=10),
         "blocked_ips":    get_blocked_ips(),
         "daily_stats":    get_stats_last_n_days(n=7),

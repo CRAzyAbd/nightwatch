@@ -869,6 +869,10 @@
       <button class="filter-btn" id="ml-review-filter" title="High model score without a rule match. Advisory only." onclick="filterLogs('REVIEW',this)">ML review</button>
       <input class="search-input" id="log-search" placeholder="Search IP or URL…" oninput="renderFilteredLogs()"/>
     </div>
+    <div id="advisory-tools" hidden style="margin-bottom:12px">
+      <button class="filter-btn active" aria-pressed="true" id="advisory-group">Group repeats</button>
+      <small role="status" id="advisory-count"></small>
+    </div>
     <div class="tbl-wrap">
       <table>
         <thead><tr>
@@ -1168,6 +1172,8 @@
 localStorage.removeItem('nw_token'); // Clear tokens kept by earlier versions.
 let _token     = sessionStorage.getItem('nw_token') || '';
 let _allLogs   = [];
+let advisoryGroups=[];
+const expandedAdvisories=new Set();
 let _allRules  = [];
 let _logFilter = 'ALL';
 let _driftHistory = [];
@@ -1848,6 +1854,9 @@ async function loadData() {
     _lastDash = dash; _lastDrift = drift; _lastRules = rules; _lastRl = rl;
     document.getElementById('shadow-warning').hidden = dash.waf_mode !== 'shadow';
     _allLogs  = dash.recent_logs || [];
+    advisoryGroups=dash.advisory_groups?.groups||[];
+    const ids=new Set(_allLogs.map(row=>row.id));
+    for(const id of expandedAdvisories) if(!ids.has(id)) expandedAdvisories.delete(id);
     _allRules = rules.rules      || [];
 
     _cmpNewest = _firstLoad ? '\uffff' : (_newestSeen || '\uffff');
@@ -2029,9 +2038,46 @@ function logRow(l, full=true) {
 
 function filterLogs(verdict, el) {
   _logFilter = verdict;
-  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#page-traffic .filter-row .filter-btn').forEach(b=>b.classList.remove('active'));
   if (el) el.classList.add('active');
   renderFilteredLogs();
+}
+const advisoryToggle=document.getElementById('advisory-group');
+advisoryToggle.onclick=()=>{
+  const active=advisoryToggle.getAttribute('aria-pressed')!=='true';
+  advisoryToggle.setAttribute('aria-pressed',String(active));
+  advisoryToggle.classList.toggle('active',active);
+  expandedAdvisories.clear();
+  renderFilteredLogs();
+};
+function renderAdvisories(tbody,filtered){
+  const rows=new Map(filtered.map(row=>[row.id,row]));
+  const fragment=document.createDocumentFragment();
+  let folded=0;
+  for(const group of advisoryGroups){
+    const ids=group.ids.filter(id=>rows.has(id));
+    if(!ids.length) continue;
+    const open=ids.some(id=>expandedAdvisories.has(id));
+    const members=open?ids:ids.slice(0,1);
+    folded+=ids.length-members.length;
+    const temp=document.createElement('tbody');
+    temp.innerHTML=members.map(id=>logRow(rows.get(id),true)).join('');
+    if(ids.length>1){
+      const b=document.createElement('button');
+      b.className='filter-btn';b.setAttribute('aria-expanded',String(open));
+      b.textContent=(open?'Collapse':'Show')+' '+ids.length+' alerts';
+      b.onclick=()=>{
+        for(const id of ids) if(open) expandedAdvisories.delete(id); else expandedAdvisories.add(id);
+        renderFilteredLogs();
+      };
+      temp.rows[0].cells[8].append(' ',b);
+    }
+    fragment.append(...temp.children);
+    for(const id of ids) rows.delete(id);
+  }
+  tbody.replaceChildren(fragment);
+  for(const row of rows.values()) tbody.insertAdjacentHTML('beforeend',logRow(row,true));
+  return folded;
 }
 function renderFilteredLogs() {
   const q = (document.getElementById('log-search')?.value||'').toLowerCase();
@@ -2043,7 +2089,13 @@ function renderFilteredLogs() {
     const matchQ = !q || l.ip.includes(q) || l.url.toLowerCase().includes(q);
     return matchV && matchQ;
   });
-  tbody.innerHTML = filtered.map(l=>logRow(l,true)).join('') || '<tr><td colspan="9" class="empty">No matching requests</td></tr>';
+  const advisory=_logFilter==='REVIEW';
+  document.getElementById('advisory-tools').hidden=!advisory;
+  let folded=0;
+  if(advisory && filtered.length && advisoryToggle.getAttribute('aria-pressed')==='true'){
+    folded=renderAdvisories(tbody,filtered);
+  }else tbody.innerHTML = filtered.map(l=>logRow(l,true)).join('') || '<tr><td colspan="9" class="empty">No matching requests</td></tr>';
+  document.getElementById('advisory-count').textContent=filtered.length+' alerts · '+folded+' folded within five minutes';
 }
 
 // ══════════════════════════════════════════════════
