@@ -180,3 +180,17 @@ A prefix must have a listed child for that method. Matching uses the literal pat
 [crAPI replay](api-inventory.json) fits ten routes from 539 benign training rows. It closes GET inventories only under the identity, community and workshop API prefixes in this offline experiment. Of 389 positive test records the partial profile blocked 99 and the scoped profile blocked 186. Both blocked zero of 180 benign records. After deduplication and removing one conflicting input, rules alone blocked 0/188 positives, partial profiles 99/188 and scoped profiles 185/188. Zero of 69 distinct benign requests were blocked. This matches the earlier strict policy on these examples while leaving other paths in monitor mode. The results do not establish universal API coverage. Repeated records matter and the benign sample is too small to clear the 1% false-block budget. No profile was deployed.
 
 Run `ML_ENABLED=false python -m benchmark.api_inventory ../nw-eval` with the pinned testbed archive. The development and test partitions have been examined previously.
+
+## Offline advisory calibration
+
+Run `ML_ENABLED=false python -m benchmark.calibrate ../nw-eval ../ml-evaluate/ensemble.json` in the training environment with the pinned public corpora and the original portable bundle. The [aggregate comparison](calibration.json) uses rules alone to determine review eligibility, with no route profile or optional WordPress features. Reviews require a rule miss and a score of at least 0.85. They do not block requests.
+
+Within each application and class, take the first distinct, nonconflicting request hashes (3,000 development, 2,000 test). Development uses the lab development partition, July 18 SR-BH and WAF Data v2 eval. Remove 4,573 development rows sharing a feature vector with the evaluation set regardless of label. Collapse duplicate vectors and exclude 37 conflicting vectors. Split the remainder by label with seed 42. Fit the scaler and all three models on 8,145 vectors, then fit a logistic mapping of their weighted score on 2,715 separate vectors. Models stay in memory. The test inputs are the previously examined portable benchmark sample. Its composition affects the exclusions and does not represent production prevalence.
+
+| Model | Benign reviews | Positive reviews | Brier score on all 11,549 inputs |
+| --- | ---: | ---: | ---: |
+| Original bundle | 3,120 | 1,827 | 0.38311 |
+| Retrained | 30 | 1,403 | 0.11096 |
+| Retrained with sigmoid | 668 | 2,058 | 0.12907 |
+
+**Hold both candidates.** Lower Brier scores indicate lower mean squared probability error. The sigmoid increased this error relative to raw retraining. It raised crAPI positive reviews from 86 to 187 of 188 and reduced benign reviews from five to three. On WordPress it reduced benign reviews from 1,864 to 62 but retained only 236 of 942 eligible positives. On WAF Data v2 benign reviews rose from 15 to 102. Aggregate improvements hide these regressions. Recheck per application on independently labeled shadow traffic before any rollout.

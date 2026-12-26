@@ -12,13 +12,15 @@ from core import engine
 from ml.portable import PortableEnsemble, MAX_BYTES
 
 
-def candidates(folder, excluded):
-    for dataset in (public_apps.lab_rows(folder / "testbed_corpus.tar.gz", "test"),
-                    public_apps.sr_rows(folder / "srbh.csv", "test")):
+def candidates(folder, excluded, split="test"):
+    if split not in ("development", "test"):
+        raise ValueError("Unexpected partition")
+    for dataset in (public_apps.lab_rows(folder / "testbed_corpus.tar.gz", split),
+                    public_apps.sr_rows(folder / "srbh.csv", split)):
         for app, stage, label, key in dataset:
             if stage == "score":
                 yield app, label, public_apps.request(key)
-    for _, label, req in waf_data.rows(folder / "waf-v2", "test", excluded):
+    for _, label, req in waf_data.rows(folder / "waf-v2", "eval" if split == "development" else "test", excluded):
         yield "waf-v2", label, req
 
 

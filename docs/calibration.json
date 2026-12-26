@@ -1,0 +1,136 @@
+{
+  "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "development": {
+    "calibration": 2715,
+    "calibration_positive": 1867,
+    "conflicting_vectors": 37,
+    "reserved_rows": 4573,
+    "selected": 16447,
+    "train": 8145,
+    "train_positive": 5603
+  },
+  "results": {
+    "all": {
+      "calibrated": {
+        "benign_reviews": 668,
+        "brier": 0.12907,
+        "positive_reviews": 2058
+      },
+      "eligible_benign": 5143,
+      "eligible_positive": 3094,
+      "original": {
+        "benign_reviews": 3120,
+        "brier": 0.38311,
+        "positive_reviews": 1827
+      },
+      "positive": 6188,
+      "retrained": {
+        "benign_reviews": 30,
+        "brier": 0.11096,
+        "positive_reviews": 1403
+      },
+      "samples": 11549
+    },
+    "crapi": {
+      "calibrated": {
+        "benign_reviews": 3,
+        "brier": 0.02392,
+        "positive_reviews": 187
+      },
+      "eligible_benign": 69,
+      "eligible_positive": 188,
+      "original": {
+        "benign_reviews": 5,
+        "brier": 0.20649,
+        "positive_reviews": 86
+      },
+      "positive": 188,
+      "retrained": {
+        "benign_reviews": 0,
+        "brier": 0.02384,
+        "positive_reviews": 184
+      },
+      "samples": 257
+    },
+    "vampi": {
+      "calibrated": {
+        "benign_reviews": 501,
+        "brier": 0.16349,
+        "positive_reviews": 1054
+      },
+      "eligible_benign": 1292,
+      "eligible_positive": 1156,
+      "original": {
+        "benign_reviews": 1236,
+        "brier": 0.31569,
+        "positive_reviews": 745
+      },
+      "positive": 2000,
+      "retrained": {
+        "benign_reviews": 5,
+        "brier": 0.12467,
+        "positive_reviews": 742
+      },
+      "samples": 3292
+    },
+    "waf-v2": {
+      "calibrated": {
+        "benign_reviews": 102,
+        "brier": 0.06199,
+        "positive_reviews": 581
+      },
+      "eligible_benign": 1918,
+      "eligible_positive": 808,
+      "original": {
+        "benign_reviews": 15,
+        "brier": 0.38885,
+        "positive_reviews": 54
+      },
+      "positive": 2000,
+      "retrained": {
+        "benign_reviews": 13,
+        "brier": 0.05728,
+        "positive_reviews": 348
+      },
+      "samples": 4000
+    },
+    "wordpress": {
+      "calibrated": {
+        "benign_reviews": 62,
+        "brier": 0.17458,
+        "positive_reviews": 236
+      },
+      "eligible_benign": 1864,
+      "eligible_positive": 942,
+      "original": {
+        "benign_reviews": 1864,
+        "brier": 0.4442,
+        "positive_reviews": 942
+      },
+      "positive": 2000,
+      "retrained": {
+        "benign_reviews": 12,
+        "brier": 0.15895,
+        "positive_reviews": 129
+      },
+      "samples": 4000
+    }
+  },
+  "test_conflicts": {
+    "crapi": 1,
+    "vampi": 0,
+    "waf-v2": 19,
+    "wordpress": 520
+  },
+  "threshold": 0.85,
+  "waf_excluded": {
+    "development": {
+      "benign": 1,
+      "malicious": 45
+    },
+    "test": {
+      "benign": 4,
+      "malicious": 50
+    }
+  }
+}
