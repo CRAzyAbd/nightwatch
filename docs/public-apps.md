@@ -249,3 +249,15 @@ Run `ML_ENABLED=false python -m benchmark.priority ../nw-eval ../ml-evaluate/ens
 | WAF Data v2 | 0.8500 | 54 / 54 | 15 / 1,918 | Upper bound 1.29% |
 
 Only VAmPI cleared this offline screen. Independent shadow validation is still needed. Ties are kept together and unprioritized cases remain in the regular queue. The priority budget is an experimental operator workload assumption. It says nothing about blocking safety.
+
+## Later WordPress review volume
+
+Run `ML_ENABLED=false python -m benchmark.wordpress_drift ../nw-eval ../ml-evaluate/ensemble.json`. This [July 20–29 sensitivity check](wordpress-drift.json) appends the later benign-only sample for prediction after the original training exclusions. It verifies that the reference bundle and July 19 paired recovery counts still match. Training and thresholds use the original procedure. All later inputs were rule misses.
+
+| Counting method | Inputs | Calibrated reviews | Priority reviews | Full recovery reviews |
+| --- | ---: | ---: | ---: | ---: |
+| All records | 357,808 | 305,576 | 307,797 | 357,808 |
+| Distinct inputs | 116 | 6 | 8 | 116 |
+| Distinct inputs absent from earlier partitions | 11 | 0 | 0 | 11 |
+
+Only eight distinct inputs reached priority, yet they represented 86% of records. Counting distinct cases alone would substantially understate operator volume. This window has no positive labels and cannot measure recall. Keep recovery offline.

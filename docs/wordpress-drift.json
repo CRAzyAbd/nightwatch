@@ -1,0 +1,26 @@
+{
+  "distinct": {
+    "calibrated": 6,
+    "combined": 116,
+    "eligible": 116,
+    "original": 116,
+    "priority": 8,
+    "sampled": 116
+  },
+  "records": {
+    "calibrated": 305576,
+    "combined": 357808,
+    "eligible": 357808,
+    "original": 357808,
+    "priority": 307797,
+    "sampled": 357808
+  },
+  "unseen": {
+    "calibrated": 0,
+    "combined": 11,
+    "eligible": 11,
+    "original": 11,
+    "priority": 0,
+    "sampled": 11
+  }
+}

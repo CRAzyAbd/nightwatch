@@ -96,7 +96,7 @@ def screen(rows, original, candidate, budget):
                 benign_wilson95=bounds, hold=reasons)
 
 
-def paired_scores(folder, bundle):
+def paired_scores(folder, bundle, *, extra=()):
     requests = []
     excluded, samples, conflicts = Counter(), [], {}
     with patch.multiple(engine, ML_AVAILABLE=False, DRIFT_AVAILABLE=False):
@@ -112,6 +112,15 @@ def paired_scores(folder, bundle):
     development = select(candidates(folder, dev_excluded, "development"), 3000)
     rows, stats = unique_training(((vector(feature_extractor.extract(req)), int(label == "malicious"))
                                   for _, _, records in development for label, req in records), set(test))
+    # Optional future rows are appended after all development exclusions.
+    # They must never affect training, calibration, or the original test sample.
+    with patch.multiple(engine, ML_AVAILABLE=False, DRIFT_AVAILABLE=False):
+        for app, label, req in extra:
+            result = engine.analyze(req, route_policy=(None, "monitor"))
+            features = vector(result["features"])
+            requests.append(req)
+            samples.append((app, int(label == "malicious"), features, bool(result["matched_rules"])))
+            test.append(features)
     folds, raw, calibrated = fit(rows, test)
     baseline = PortableEnsemble(bundle)
     original = [vote(baseline.probabilities(x))["attack_probability"] for x in test]
