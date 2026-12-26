@@ -163,3 +163,20 @@ Use the local archives described above plus [WAF Data v2](evaluation.md) in a su
 ```bash
 ML_ENABLED=false python -m benchmark.portable /path/to/archives /path/to/ensemble.json
 ```
+
+## Explicitly closed API inventories
+
+In a partial `known_routes` profile, an operator can require a complete route list under a reviewed method and path prefix. Unlisted requests there produce `PROFILE_UNLISTED`. Unknown methods and sibling paths retain the usual monitor behavior. Listed routes still apply their query, JSON and form constraints. Start with `monitor` and verify new application versions before publishing a policy.
+
+```json
+{
+  "!GET /catalog/api": {"closed": true},
+  "GET /catalog/api/items": {"limits": {"query.page": 1}, "numeric": ["query.page"]}
+}
+```
+
+A prefix must have a listed child for that method. Matching uses the literal path at a segment boundary, including the prefix itself, with at most eight segments and 32 closed inventories per profile. Treat ambiguous URL normalization at ingress separately. Application authorization remains essential.
+
+[crAPI replay](api-inventory.json) fits ten routes from 539 benign training rows. It closes GET inventories only under the identity, community and workshop API prefixes in this offline experiment. Of 389 positive test records the partial profile blocked 99 and the scoped profile blocked 186. Both blocked zero of 180 benign records. After deduplication and removing one conflicting input, rules alone blocked 0/188 positives, partial profiles 99/188 and scoped profiles 185/188. Zero of 69 distinct benign requests were blocked. This matches the earlier strict policy on these examples while leaving other paths in monitor mode. The results do not establish universal API coverage. Repeated records matter and the benign sample is too small to clear the 1% false-block budget. No profile was deployed.
+
+Run `ML_ENABLED=false python -m benchmark.api_inventory ../nw-eval` with the pinned testbed archive. The development and test partitions have been examined previously.

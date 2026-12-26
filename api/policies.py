@@ -72,6 +72,8 @@ def candidate(raw):
         raise ValueError
     routes = profile.parse(raw)
     for key, spec in routes.items():
+        if profile.CLOSED.fullmatch(key):
+            continue  # Validated with its child routes by profile.parse.
         if (len(key) > 2048 or not re.fullmatch(r"@?(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) /[^\s?#]*", key)
                 or ("{id}" in key and not key.startswith("@"))
                 or any(not re.fullmatch(r"(form|query)\..+", field) for field in spec["limits"])):

@@ -88,11 +88,30 @@ def valid_conditions(spec):
     return True
 
 
+# Closed inventories apply only at literal segment boundaries. Look up at most
+# eight ancestors, independent of the number of routes in the application.
+CLOSED = re.compile(r"!(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) (?:/[A-Za-z0-9_-]{1,64}){1,8}")
+
+
+def closed(routes, key):
+    parts = key.split("/", 9)
+    return any("!" + "/".join(parts[:i+1]) in routes for i in range(1, min(9, len(parts))))
+
+
 def parse(raw):
     routes = json.loads(raw, object_pairs_hook=contracts.unique_object, parse_constant=contracts.invalid_constant)
     if not isinstance(routes, dict) or not routes:
         raise ValueError("Expected a non-empty route map")
+    scopes = [k for k in routes if k.startswith("!")]
+    if len(scopes) > 32:
+        raise ValueError("Too many closed inventories")
     for key, spec in routes.items():
+        if key.startswith("!"):
+            if (not CLOSED.fullmatch(key) or not isinstance(spec, dict) or set(spec) != {"closed"}
+                    or spec["closed"] is not True
+                    or not any(r.removeprefix("@").startswith(key[1:] + "/") for r in routes)):
+                raise ValueError("Closed inventory needs a literal prefix and a listed child route")
+            continue
         if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires"}
                 or ("review_bare_flag" in spec and (spec["review_bare_flag"] is not True
                     or not key.startswith("GET /") or key.endswith("/") or "json" in spec
@@ -134,11 +153,11 @@ def deviation(routes, req):
         key, pairs = fields(req)
     except ValueError:
         return "FIELD_COUNT"
-    if key.startswith("@"):
+    if key.startswith(("@", "!")):
         return "ROUTE"
     spec = routes.get(contracts.resolve(routes, key))
     if spec is None:
-        return "ROUTE"
+        return "UNLISTED" if closed(routes, key) else "ROUTE"
     for name, count in Counter(n for n, _ in pairs).items():
         if name not in spec["limits"]:
             # Only an unencoded, single flag on an explicitly reviewed resource.
