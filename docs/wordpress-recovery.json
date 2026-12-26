@@ -1,0 +1,45 @@
+{
+  "advisory": {
+    "added_benign": 1798,
+    "added_positive": 706,
+    "calibrated_benign": 62,
+    "calibrated_positive": 236,
+    "combined_benign": 1860,
+    "combined_positive": 942,
+    "eligible_benign": 1864,
+    "eligible_positive": 942,
+    "lost_vs_original_benign": 4,
+    "lost_vs_original_positive": 0,
+    "original_benign": 1864,
+    "original_positive": 942,
+    "recovered_benign": 1798,
+    "recovered_positive": 706
+  },
+  "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "development": {
+    "calibration": 2979,
+    "conflicting_inputs": 373,
+    "cutoff": 0.004442055972842547,
+    "overlap_removed": 84,
+    "training": 8937
+  },
+  "priority": {
+    "added_benign": 804,
+    "added_positive": 412,
+    "calibrated_benign": 62,
+    "calibrated_positive": 236,
+    "combined_benign": 866,
+    "combined_positive": 648,
+    "eligible_benign": 1864,
+    "eligible_positive": 942,
+    "lost_vs_original_benign": 998,
+    "lost_vs_original_positive": 294,
+    "original_benign": 1864,
+    "original_positive": 942,
+    "recovered_benign": 804,
+    "recovered_positive": 412
+  },
+  "priority_cutoff": 0.5,
+  "test_conflicts": 520,
+  "test_inputs": 4000
+}

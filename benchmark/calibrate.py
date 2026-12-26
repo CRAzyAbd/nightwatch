@@ -96,13 +96,15 @@ def screen(rows, original, candidate, budget):
                 benign_wilson95=bounds, hold=reasons)
 
 
-def evaluate(folder, bundle, budget=.01):
+def paired_scores(folder, bundle):
+    requests = []
     excluded, samples, conflicts = Counter(), [], {}
     with patch.multiple(engine, ML_AVAILABLE=False, DRIFT_AVAILABLE=False):
         for app, count, records in select(candidates(folder, excluded), 2000):
             conflicts[app] = count
             for label, req in records:
                 result = engine.analyze(req, route_policy=(None, "monitor"))
+                requests.append(req)
                 samples.append((app, int(label == "malicious"), vector(result["features"]),
                                 bool(result["matched_rules"])))
     test = [s[2] for s in samples]
@@ -113,6 +115,15 @@ def evaluate(folder, bundle, budget=.01):
     folds, raw, calibrated = fit(rows, test)
     baseline = PortableEnsemble(bundle)
     original = [vote(baseline.probabilities(x))["attack_probability"] for x in test]
+    metadata = dict(bundle_sha256=hashlib.sha256(bundle).hexdigest(), development={**stats, **folds},
+                    waf_excluded=dict(test=excluded, development=dev_excluded), test_conflicts=conflicts,
+                    threshold=engine.ML_REVIEW_THRESHOLD)
+    return metadata, samples, requests, original, raw, calibrated
+
+
+def evaluate(folder, bundle, budget=.01):
+    metadata, samples, _, original, raw, calibrated = paired_scores(folder, bundle)
+    conflicts = metadata["test_conflicts"]
     results = {}
     for app in ["all", *sorted(conflicts)]:
         idx = [i for i, row in enumerate(samples) if app == "all" or row[0] == app]
@@ -125,9 +136,7 @@ def evaluate(folder, bundle, budget=.01):
             if app != "all" and name != "original":
                 results[app][name]["screen"] = screen(subset, [original[i] for i in idx],
                                                       [probs[i] for i in idx], budget)
-    return dict(benign_review_budget=budget, bundle_sha256=hashlib.sha256(bundle).hexdigest(), development={**stats, **folds},
-                waf_excluded=dict(test=excluded, development=dev_excluded), test_conflicts=conflicts,
-                threshold=engine.ML_REVIEW_THRESHOLD, results=results)
+    return dict(metadata, benign_review_budget=budget, results=results)
 
 
 def main():

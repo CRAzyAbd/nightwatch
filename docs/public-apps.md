@@ -206,3 +206,19 @@ The calibrated crAPI candidate gained 101 positive reviews and lost none, but th
 `ML_ENABLED=false python -m benchmark.inference ../ml-evaluate/ensemble.json --workers 6 --rounds 500` compares reference and grouped traversal on the same vectors. Six local processes each warm up for two rounds, then time both versions on 59 synthetic WordPress visitor inputs per round, alternating order. The timer covers model probabilities only. Feature extraction, request handling, storage, model loading and network I/O are outside this measurement.
 
 Across [three runs](inference.json) of 177,000 pairs each, p99 fell from 179–181 µs to 156–159 µs. All three probabilities matched exactly in every pair and in a separate pass over the 11,549 public inputs. Adjacent XGBoost trees with identical splits share a path. Leaf contributions still accumulate individually in original order with single-precision rounding. The benefit depends on tree structure and CPU load.
+
+## WordPress advisory recovery
+
+Run `ML_ENABLED=false python -m benchmark.recovery ../nw-eval ../ml-evaluate/ensemble.json` in the offline training environment. [Aggregate results](wordpress-recovery.json) use the same 4,000 July 19 inputs as the earlier calibration experiment. The original model reviewed every rule miss. The calibrated candidate retained 236 of 942 positive reviews with 62 benign reviews.
+
+The additional WordPress classifier uses hashed character sequences of length three to five from the visible request. On July 18, remove conflicting inputs, take up to 6,000 distinct inputs per class by hash, then exclude 84 exact overlaps with the evaluation sample. Fit balanced logistic regression on 8,937 records and reserve 2,979 for threshold selection. Similar templates may still cross days. The classifier and text stay in memory.
+
+Keep every calibrated review. Add scores at or above the lowest calibration positive to the full queue. Prioritize the calibrated reviews and additional scores of at least 0.5 within that queue.
+
+| Queue | Positive | Benign | Recovered positives |
+| --- | ---: | ---: | ---: |
+| Priority | 648 | 866 | 412 |
+| Remaining | 294 | 994 | 294 |
+| Total | 942 | 1,860 | 706 |
+
+**Hold deployment.** The full queue recovered every lost positive here but saved only four benign reviews versus the original model. The priority queue leaves 294 positives for later review. These counts describe a previously examined, class-capped public sample. No model, queue or block policy changed in the running proxy.
