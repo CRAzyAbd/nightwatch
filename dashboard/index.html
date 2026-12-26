@@ -655,6 +655,11 @@
     #review-detail{font:12px/1.6 var(--font-m);min-height:20px;padding-top:5px}
     #page-reviews select,#page-reviews input{border:1px solid var(--glass-bd-2);border-radius:9px;background:var(--bg);color:var(--text);padding:9px 12px;font:13px var(--font-m);max-width:100%}
     #review-search{flex:1 1 210px}
+    .alert-group{margin:12px 0;border:1px solid var(--purple-bd);border-radius:14px;background:var(--purple-bg);padding:0 14px}
+    .alert-group summary{cursor:pointer;padding:14px 0;color:var(--text);font:13px/1.6 var(--font-m);overflow-wrap:anywhere}
+    .alert-group summary::marker{color:var(--cyan)}
+    .alert-group summary b{color:var(--cyan)}
+    .alert-group summary small{display:block;color:var(--text-dim);font-size:12px;margin-top:5px}
     #review-filtered{color:var(--text-dim);font-size:13px;margin:10px 0}
     @media(max-width:820px){.case-trends{grid-template-columns:minmax(0,1fr);gap:8px}}
     #review-status {color:var(--cyan); margin:10px 0; font-size:13px}
@@ -1078,6 +1083,7 @@
         <option value="">All labels</option><option value="pending">Pending</option><option value="benign">Benign</option>
         <option value="malicious">Malicious</option><option value="uncertain">Uncertain</option>
       </select>
+      <button class="filter-btn active" id="review-group" aria-pressed="true" title="Fold matching, untouched alerts on this page for five minutes">Group repeats</button>
       <button class="filter-btn" id="review-reset">Clear filters</button>
       <button class="filter-btn" id="review-older" hidden>Older cases</button>
     </div>
@@ -1365,7 +1371,10 @@ document.getElementById('incident-export').onclick=async ()=>{
 };
 function clearReviews(reset=true){
   ++reviewEpoch;
+  reviewEl('group').onclick=null;
   if(reset){
+    reviewEl('group').setAttribute('aria-pressed','true');
+    reviewEl('group').classList.add('active');
     reviewDay=reviewRule=reviewRevision='';reviewEl('scope').reset();
     reviewEl('search').value=reviewEl('filter').value='';
     reviewEl('period').value='7';
@@ -1393,6 +1402,7 @@ async function loadReviews(before=null, change=null){
     if(epoch!==reviewEpoch) return;
     const query=new URLSearchParams();
     if(before) query.set('before',before);
+    query.set('group','5m');
     if(reviewDay) query.set('day',reviewDay);
     if(reviewRule) query.set('rule',reviewRule);
     if(reviewRevision) query.set('revision',reviewRevision);
@@ -1419,6 +1429,7 @@ async function loadReviews(before=null, change=null){
     reviewEl('older').hidden = !data.before;
     reviewEl('older').onclick=()=>loadReviews(data.before);
     const list=reviewEl('cases');
+    const rows=new Map();
     for(const item of data.items){
       const row=document.createElement('div'); row.className='review-row';
       row.dataset.label=item.label;
@@ -1438,9 +1449,31 @@ async function loadReviews(before=null, change=null){
       }
       row.append(info,tools);
       renderWorkflow(row,item,before,epoch);
-      list.append(row);
+      rows.set(item.id,{item,row});
     }
-    filterReviewPage();
+    const ordered=data.items.map(item=>item.id);
+    const render=()=>{
+      if(epoch!==reviewEpoch) return;
+      list.replaceChildren();
+      const grouped=reviewEl('group').getAttribute('aria-pressed')==='true';
+      if(grouped && data.grouping){
+        for(const group of data.grouping.groups){
+          if(group.ids.length===1) list.append(rows.get(group.ids[0]).row);
+          else list.append(alertGroup(group,rows));
+        }
+      }else{
+        for(const id of ordered) list.append(rows.get(id).row);
+      }
+      filterReviewPage();
+    };
+    reviewEl('group').onclick=()=>{
+      const button=reviewEl('group');
+      const pressed=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(pressed));
+      button.classList.toggle('active',pressed);
+      render();
+    };
+    render();
     if(!before && !reviewDay && !reviewRule && !reviewRevision && !state && data.application){
       const res=await fetch('/api/reviews/recommendations',{headers:ah()});
       if(epoch!==reviewEpoch) return;
@@ -1530,17 +1563,38 @@ function renderWorkflow(row,item,before,epoch){
   actions.append(toggle);
   row.append(actions,panel);
 }
+function alertGroup(group,rows){
+  const item=rows.get(group.ids[0]).item;
+  const details=document.createElement('details');
+  details.className='alert-group';
+  const summary=document.createElement('summary'),badge=document.createElement('b');
+  badge.textContent=group.ids.length+' cases · '+(item.shadow?'Would block':'Blocked');
+  const meta=document.createElement('small');
+  const utc=t=>new Date(t).toISOString().slice(0,19).replace('T',' ');
+  meta.textContent='v'+item.revision+' · '+item.rules.join(' · ')+' · '+utc(group.oldest)+' – '+utc(group.newest)+' UTC';
+  summary.append(badge,' · '+item.method+' '+item.path,meta);
+  details.append(summary);
+  for(const id of group.ids) details.append(rows.get(id).row);
+  return details;
+}
 function filterReviewPage(){
   const term=reviewEl('search').value.trim().toLowerCase(),label=reviewEl('filter').value;
-  const rows=reviewEl('cases').children;
+  const rows=reviewEl('cases').querySelectorAll('.review-row');
   let visible=0;
   for(const row of rows){
     const show=(!label || row.dataset.label===label) && row.dataset.search.includes(term);
     row.style.display=show?'':'none';
     if(show) visible++;
   }
-  reviewEl('filtered').textContent=(reviewDay?reviewDay+' UTC · ':'')+visible+' of '+rows.length+(rows.length===1?' case':' cases')+' on this page';
+  let folded=0;
+  for(const group of reviewEl('cases').querySelectorAll('.alert-group')){
+    const count=Array.from(group.querySelectorAll('.review-row')).filter(r=>r.style.display!=='none').length;
+    group.hidden=!count;
+    if(!group.open) folded+=Math.max(0,count-1);
+  }
+  reviewEl('filtered').textContent=(reviewDay?reviewDay+' UTC · ':'')+visible+' of '+rows.length+(rows.length===1?' case':' cases')+' on this page'+(folded?' · '+(visible-folded)+(visible-folded===1?' row':' rows')+' after grouping':'');
 }
+reviewEl('cases').addEventListener('toggle',filterReviewPage,true);
 reviewEl('search').oninput=reviewEl('filter').onchange=filterReviewPage;
 function findCases(rule,revision){
   reviewRule=rule;reviewRevision=revision;

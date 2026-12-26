@@ -222,12 +222,16 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 ## Investigate false positives
 
+**[Group repeats](docs/operations.md#group-repeated-alerts)** · Investigate folds matching, untouched cases on the current page into five-minute groups. Open a group to act on one case or turn grouping off to see the full list. Counts, decisions and histories stay intact.
+
 **[Work a case](docs/operations.md#case-ownership-and-resolution)** · Choose **Unassigned** and claim a case. Use **Assigned to me** to see your queue. Open **Timeline** to check prior labels and ownership changes before resolving or reopening a case. Resolution leaves the detection policy unchanged.
 
 Open **Investigate** as a reviewer or administrator to explore seven or 30 days of history. Select a day and choose a rule or enter a policy revision to [search across pages](docs/operations.md#investigate-engine-decisions). Narrow the current page by route or review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Administrators control publication and rollback and can download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
 
 <details>
 <summary><b>See a rule investigation and timeline in shadow mode</b></summary>
+
+![Three related pending alerts in one expandable row](screenshots/15-grouped.png)
 
 ![Three synthetic shadow decisions for a single rule and policy revision](screenshots/13-investigate.png)
 
