@@ -21,6 +21,9 @@ class Receiver(BaseHTTPRequestHandler):
             self.reply(403)
         else:
             self.reply(200 if self.server.phase >= 2 else 503)
+            if self.server.phase >= 2:
+                pending = int(self.server.escalation is None)
+                self.wfile.write(f"nightwatch_escalation_pending {pending}\n".encode())
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
@@ -29,6 +32,21 @@ class Receiver(BaseHTTPRequestHandler):
             return
         data = json.loads(self.rfile.read(length))
         alerts = data["alerts"]
+        if (len(alerts) == 1 and alerts[0]["labels"].get("alertname") == "NightwatchCaseEscalated"):
+            item = alerts[0]
+            if (data["receiver"] != "nightwatch" or data.get("truncatedAlerts") or
+                    item["labels"] != {"alertname": "NightwatchCaseEscalated", "severity": "warning"}
+                    or not item["annotations"].get("action")):
+                self.reply(400)
+                return
+            if item["status"] == "firing" and self.server.escalation is None:
+                self.server.escalation = item["fingerprint"]
+                print("Received one aggregate escalation across replicas")
+            elif (item["status"] == "resolved" and self.server.escalation == item["fingerprint"]):
+                self.server.cleared = True
+                print("Verified escalation resolution")
+            self.reply(200)
+            return
         if data["receiver"] != "nightwatch" or not alerts or not all(
                 a["labels"]["alertname"] == "NightwatchUnavailable"
                 and a["labels"]["severity"] == "critical" and a["annotations"]["action"]
@@ -72,12 +90,14 @@ class Receiver(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     with HTTPServer(("0.0.0.0", 8000), Receiver) as server:
+        server.escalation = None
+        server.cleared = False
         server.phase = 0
         server.timeout = 1
         server.accepted, server.resolved = {}, {}
         server.started = monotonic()
         deadline = server.started + 210
-        while server.phase != 3 and monotonic() < deadline:
+        while (server.phase != 3 or not server.cleared) and monotonic() < deadline:
             server.handle_request()
-        if server.phase != 3:
+        if server.phase != 3 or not server.cleared:
             raise SystemExit(f"Notification check timed out at phase {server.phase}")
