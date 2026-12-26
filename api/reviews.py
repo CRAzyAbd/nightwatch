@@ -80,7 +80,7 @@ def list_cases():
         revision = int(revision)
     state = request.args.get("state")
     if state is not None and (len(request.args.getlist("state")) != 1 or
-                              state not in ("open", "assigned", "mine", "resolved")):
+                              state not in ("open", "assigned", "mine", "escalated", "resolved")):
         return jsonify(error="Invalid workflow state"), 400
     if "group" in request.args and request.args.getlist("group") != ["5m"]:
         return jsonify(error="Choose group=5m or omit group"), 400

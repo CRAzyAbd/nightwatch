@@ -11,6 +11,8 @@ from tests.test_reviews import client, publish, visit
 class WorkflowTests(unittest.TestCase):
     def test_claim_release_resolve_reopen_and_conflicts(self):
         c = client("desk")
+        with c.application.app_context():
+            prior = AuditEvent.query.filter_by(action="api.workflow", status=201).count()
         publish(c)
         visit(c)
         def first():
@@ -38,13 +40,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(first()["label"], "pending")
         with c.application.app_context():
             self.assertEqual(CaseEvent.query.filter_by(case_id=case["id"]).count(), 5)
-            self.assertEqual(AuditEvent.query.filter_by(action="api.workflow", status=201).count(), 5)
+            self.assertEqual(AuditEvent.query.filter_by(action="api.workflow", status=201).count(), prior + 5)
             self.assertIsNone(Feedback.query.filter_by(case_id=case["id"]).first())
+
+    def test_admin_acceptance_is_versioned_and_scoped(self):
+        c = client("paging")
+        publish(c)
+        visit(c)
+        root = "/api/reviews"
+        case = c.get(root).json["items"][0]
+        url = root + "/" + str(case["id"]) + "/workflow"
+        for i, action in enumerate(("claim", "escalate")):
+            transition = c.post(url, json=dict(base=i, action=action))
+            self.assertEqual(transition.status_code, 201)
+        self.assertEqual(transition.json["actions"], ["accept"])
+        self.assertIsNone(transition.json["owner"])
+        self.assertEqual(c.get(root + "?state=mine").json["items"], [])
+        self.assertEqual(len(c.get(root + "?state=escalated").json["items"]), 1)
+        self.assertEqual(client("second").get(root + "?state=escalated").json["items"], [])
+        self.assertEqual(c.post(url, json=dict(base=2, action="resolve")).status_code, 403)
+        self.assertEqual(c.post(url, json=dict(base=2, action="accept")).status_code, 201)
+        self.assertEqual(c.post(url, json=dict(base=2, action="accept")).status_code, 409)
+        self.assertEqual(len(c.get(root + "?state=mine").json["items"]), 1)
+        self.assertFalse(c.get(root + "?state=escalated").json["items"])
 
     def test_only_owner_resolves_admin_can_release(self):
         entry = SimpleNamespace(actor="worker", version=2, action="claim")
         for actor, role, actions in (("other", "reviewer", []), ("other", "admin", ["release"]),
-                                     ("worker", "reviewer", ["release", "resolve"])):
+                                     ("worker", "reviewer", ["release", "resolve", "escalate"])):
             with patch.object(workflow, "g", SimpleNamespace(current_user=actor, token_payload={"role": role})):
                 self.assertEqual(workflow.describe(entry)["actions"], actions)
 

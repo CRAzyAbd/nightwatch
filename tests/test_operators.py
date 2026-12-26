@@ -53,6 +53,12 @@ class NamedOperators(unittest.TestCase):
                                           json={"base": 0, "action": "claim"})
                     self.assertEqual(claimed.status_code, 201)
                     self.assertEqual(claimed.json["owner"], name)
+                    path_action = f"/api/reviews/{case['id']}/workflow"
+                    escalated = client.post(path_action, headers=headers, json={"base": 1, "action": "escalate"})
+                    self.assertEqual(escalated.status_code, 201)
+                    self.assertEqual(escalated.json["actions"], [])
+                    denied = client.post(path_action, headers=headers, json={"base": 2, "action": "accept"})
+                    self.assertEqual(denied.status_code, 403)
                     labeled = client.post(f"/api/reviews/{case['id']}", headers=headers,
                                           json={"base": 0, "label": "benign"})
                     self.assertEqual(labeled.status_code, 201)

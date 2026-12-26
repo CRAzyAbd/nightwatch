@@ -53,9 +53,11 @@ Only untouched, unassigned, pending cases with the same policy revision, decisio
 
 Each review includes `workflow` with a state, owner, version and available actions. Send `POST /api/reviews/<case_id>/workflow` with `{"base":0,"action":"claim"}` using the workflow version, independent of the label version. Open cases start unassigned. Reviewers and administrators can claim work for themselves. Only the owner can resolve it. The owner or an administrator can release it. Any reviewer or administrator in the same application can reopen a resolved case for a new claim. Shared credentials cannot distinguish individuals, so use named operators.
 
+For an incident that needs administrator attention, the owner can choose **Escalate**. This releases the owner and places the case in the **Escalated** queue. Only an administrator can use **Accept escalation** to take ownership. The administrator can then resolve the incident or release it. The timeline records both actors. Neither transition changes the label.
+
 Every transition appends a version and records the operator in one transaction. A stale version returns 409. An unavailable action returns 403. Resolution tracks work status independently of labels, recommendations and policy. Closing a case never suppresses future detections. Include events in backups, access controls and retention.
 
-Use `GET /api/reviews?state=mine` to see your assignments. Other state filters are `open`, `assigned` and `resolved`. They combine with rule, revision and day before pagination. `GET /api/reviews/<case_id>/timeline` returns the newest 25 label and workflow events with UTC timestamps, actor, event type, value and version. Pass the returned `before` cursor unchanged as a URL-encoded query parameter to read older entries. Timeline access requires the reviewer or administrator role in the same application.
+Use `GET /api/reviews?state=mine` to see your assignments. Other state filters are `open`, `assigned`, `escalated` and `resolved`. They combine with rule, revision and day before pagination. `GET /api/reviews/<case_id>/timeline` returns the newest 25 label and workflow events with UTC timestamps, actor, event type, value and version. Pass the returned `before` cursor unchanged as a URL-encoded query parameter to read older entries. Timeline access requires the reviewer or administrator role in the same application.
 
 ### Recommendations from shadow decisions
 

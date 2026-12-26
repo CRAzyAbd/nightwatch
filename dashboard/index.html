@@ -668,6 +668,7 @@
     .case-actions .filter-btn{min-height:30px}
     .case-actions .case-state{font:12px var(--font-m);padding-right:8px;color:var(--text-dim);overflow-wrap:anywhere}
     .case-state[data-state=assigned]{color:var(--cyan)}
+    .case-state[data-state=escalated]{color:var(--orange);font-weight:600}
     .case-state[data-state=resolved]{color:var(--green)}
     .case-timeline{flex:1 1 100%;min-width:0;padding:10px 16px;background:var(--ink);border-radius:12px;
       font:12px/1.6 var(--font-m);overflow-wrap:anywhere;color:var(--text-dim)}
@@ -1068,7 +1069,7 @@
       <select id="review-state" aria-label="Case ownership">
         <option value="">All cases</option><option value="open">Unassigned</option>
         <option value="mine">Assigned to me</option><option value="assigned">All assigned</option>
-        <option value="resolved">Resolved</option>
+        <option value="escalated">Escalated</option><option value="resolved">Resolved</option>
       </select>
       <input id="review-rule" placeholder="Exact rule ID" aria-label="Exact rule ID" maxlength="64" pattern="[a-zA-Z][a-zA-Z0-9_\-]{0,63}" autocomplete="off">
       <input id="review-revision" placeholder="Revision" aria-label="Policy revision" inputmode="numeric" maxlength="10" pattern="0|[1-9][0-9]{0,9}" autocomplete="off">
@@ -1512,9 +1513,9 @@ function renderWorkflow(row,item,before,epoch){
   actions.className='review-tools case-actions';
   const badge=document.createElement('span');
   badge.className='case-state'; badge.dataset.state=task.state;
-  badge.textContent=task.owner?'Assigned to '+task.owner:task.state==='open'?'Unassigned':'Resolved';
+  badge.textContent=task.owner?'Assigned to '+task.owner:task.state==='open'?'Unassigned':task.state==='escalated'?'Escalated · awaiting admin':'Resolved';
   actions.append(badge);
-  const captions={claim:'Claim',release:'Release',resolve:'Resolve',reopen:'Reopen'};
+  const captions={claim:'Claim',release:'Release',resolve:'Resolve',reopen:'Reopen',escalate:'Escalate',accept:'Accept escalation'};
   for(const action of task.actions){
     const b=document.createElement('button');
     b.className='filter-btn'; b.textContent=captions[action];
@@ -1546,7 +1547,7 @@ function renderWorkflow(row,item,before,epoch){
         const entry=document.createElement('li'),time=document.createElement('time');
         time.dateTime=event.timestamp;time.textContent=event.timestamp.slice(0,19).replace('T',' ')+' UTC';
         const action=event.kind==='label'?'Labeled '+event.value:
-          ({claim:'Claimed',release:'Released',resolve:'Resolved',reopen:'Reopened'})[event.value];
+          ({claim:'Claimed',release:'Released',resolve:'Resolved',reopen:'Reopened',escalate:'Escalated',accept:'Escalation accepted'})[event.value];
         entry.append(time,action+' · '+event.actor);
         events.append(entry);
       }

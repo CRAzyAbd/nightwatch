@@ -8,7 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from api.audit import record
 from storage.db import CaseEvent, Feedback, ReviewCase, db
 
-STATES = {"claim": "assigned", "release": "open", "resolve": "resolved", "reopen": "open"}
+STATES = {"claim": "assigned", "release": "open", "resolve": "resolved", "reopen": "open",
+          "escalate": "escalated", "accept": "assigned"}
 
 
 def latest(ids):
@@ -28,8 +29,10 @@ def describe(entry):
         allowed = ["claim"]
     elif state == "resolved":
         allowed = ["reopen"]
+    elif state == "escalated":
+        allowed = ["accept"] if g.token_payload["role"] == "admin" else []
     elif owner == g.current_user:
-        allowed = ["release", "resolve"]
+        allowed = ["release", "resolve", "escalate"]
     elif g.token_payload["role"] == "admin":
         allowed = ["release"]
     else:
@@ -73,7 +76,7 @@ def filter_state(query, state):
                .correlate(ReviewCase).scalar_subquery())
     query = query.outerjoin(CaseEvent, (CaseEvent.case_id == ReviewCase.id) & (CaseEvent.version == version))
     if state == "mine":
-        return query.filter(CaseEvent.action == "claim", CaseEvent.actor == g.current_user)
+        return query.filter(CaseEvent.action.in_(("claim", "accept")), CaseEvent.actor == g.current_user)
     matches = CaseEvent.action.in_([action for action, result in STATES.items() if result == state])
     return query.filter((matches | CaseEvent.id.is_(None)) if state == "open" else matches)
 
