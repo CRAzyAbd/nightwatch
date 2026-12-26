@@ -453,3 +453,9 @@ This preserves the database volume. Reverting a Git commit changes tracked files
 3. Validate backups, data expiry, rotation, failover and recovery. This stack has a single database, Redis service and host. The daily aggregate row can become a write bottleneck. Test realistic concurrency and sustained loads before scaling it.
 4. Verify readiness against application-specific needs, route compatibility, upstream timeouts and buffered responses. This implementation is for bounded HTTP requests. It has no WebSocket or streaming guarantee.
 5. Pin and scan release artifacts, review the dependency inventory, connect alerts to on-call responders and exercise a canary rollback. Treat the included performance numbers as local evidence only.
+
+### Recovery across clean CI runners
+
+The snapshot job creates a fresh PostgreSQL instance with no network, creates the application schema from SQLAlchemy metadata and inserts 128 generated records. It transfers only this temporary custom-format dump and two checksums through job outputs. It cannot select an existing database or volume. After source teardown, a new runner checks the archive checksum before restore, reads all eight tables, compares every synthetic request and requires a successful write with ID 129. No backup is published.
+
+Use `ML_ENABLED=false python -m scripts.check_handoff local` to rehearse both stages on one Docker host. The runner test exercises transfer and recovery after source loss. It does not test a production backup repository, regional failover, production data volumes or the recovery time of a customer deployment. A checksum is an integrity check inside the trusted CI run. The restore input must come from the synthetic producer.

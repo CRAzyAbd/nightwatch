@@ -132,3 +132,34 @@ jobs:
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: python scripts/pilot.py down
+
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      archive: ${{ steps.generate.outputs.archive }}
+      checksum: ${{ steps.generate.outputs.checksum }}
+      expected: ${{ steps.generate.outputs.expected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/env" && "$RUNNER_TEMP/env/bin/pip" install flask-sqlalchemy
+      - id: generate
+        name: Generate an isolated database with 128 synthetic requests
+        run: ML_ENABLED=false "$RUNNER_TEMP/env/bin/python" -m scripts.check_handoff export
+
+  recovery:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify recovery on a clean runner after the source job ends
+        env:
+          FIXTURE_ARCHIVE: ${{ needs.snapshot.outputs.archive }}
+          FIXTURE_CHECKSUM: ${{ needs.snapshot.outputs.checksum }}
+          FIXTURE_EXPECTED: ${{ needs.snapshot.outputs.expected }}
+        run: python3 -m scripts.check_handoff restore
