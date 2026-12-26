@@ -142,3 +142,24 @@ The candidate checks a new identifier against a route template and validates the
 ## Development findings
 
 Exact matching blocked 75,708 of 100,197 normal-labelled WordPress requests, 845 of 2,002 benign VAmPI requests and none of 180 benign crAPI requests. Rules alone blocked 34,926, zero and zero respectively. The two API results make it important to distinguish stable endpoints from paths containing variable identifiers. Do not suppress a rule simply because a honeypot label disagrees.
+
+## Numeric ensemble compared with rules
+
+The [offline comparison](portable-evaluation.json) holds the generated 406-row model fixed. It uses the public application and WAF Data v2 test partitions already examined during earlier work. They are independent of the synthetic training generator, but are no longer blind holdouts. No application profiles or optional WordPress rules were active.
+
+| Application | Benign blocked | Positive blocked | Benign ML reviews | Positive ML reviews |
+| --- | ---: | ---: | ---: | ---: |
+| crAPI | 0 / 69 | 0 / 188 | 5 | 86 |
+| VAmPI | 0 / 1,292 | 844 / 2,000 | 1,236 | 745 |
+| WAF Data v2 | 82 / 2,000 | 1,192 / 2,000 | 15 | 54 |
+| WordPress | 136 / 2,000 | 1,058 / 2,000 | 1,864 | 942 |
+
+Both modes blocked the same inputs in all four comparisons. Review signals are advisory. Their volume makes the current model unsuitable for automatic promotion. The rules-only system also missed every sampled positive on crAPI. Validate application policies independently before enforcing them.
+
+The harness hashes the parsed request, deduplicates within each source and removes inputs assigned both labels. It selects up to 2,000 per class in digest order. This weights distinct examples differently from traffic totals. The proportions do not estimate live prevalence. The aggregate report includes conflicts, parser exclusions, model digest, paired block changes and Wilson intervals. Repeated templates can make intervals optimistic. Source labels include anomalies that may be harmless.
+
+Use the local archives described above plus [WAF Data v2](evaluation.md) in a subdirectory named `waf-v2`. With PyArrow installed, pass a private copy of the offline trainer's numeric export and run the following from a clean checkout. Any fallback to rules in the hybrid pass fails the run. No captured requests are sent.
+
+```bash
+ML_ENABLED=false python -m benchmark.portable /path/to/archives /path/to/ensemble.json
+```
