@@ -236,3 +236,16 @@ The offline detector counts occurrences of each identical input in the previous 
 | Combined, including fit | 400 | 140 | 66 | 4 / 899 |
 
 The 140 positive reviews are repeated observations of one input. The combined replay restores traffic omitted by the partitions and demonstrates that benign bursts can trigger the signal. It is a sensitivity check, with training overlap. Keep this evaluation offline. Real applications need independent labels and server-side authorization evidence before interpreting repetition as abuse.
+
+## Application-specific priority thresholds
+
+Run `ML_ENABLED=false python -m benchmark.priority ../nw-eval ../ml-evaluate/ensemble.json` with the original numeric bundle. [Priority results](priority.json) preserve the full advisory queue. On each development partition, sample up to 3,000 distinct nonconflicting inputs per class and exclude exact matches with the selected test requests. Restrict scoring to rule misses. Select the lowest four-decimal cutoff at or above 0.85 with a positive review and a Wilson 95% upper bound at most 1% on the fraction of eligible benign requests prioritized. Freeze it before evaluating the existing 2,000-per-class test sample. Reject thresholds that lose all positive priority cases or exceed the test budget.
+
+| Application | Cutoff | Positive priority / reviews | Benign priority / rule misses | Result |
+| --- | ---: | ---: | ---: | --- |
+| WordPress | 0.9963 | 0 / 942 | 0 / 1,864 | No test positives |
+| crAPI | None | 0 / 86 | 0 / 69 | Insufficient development evidence |
+| VAmPI | 0.9239 | 370 / 745 | 4 / 1,292 | Screen passed |
+| WAF Data v2 | 0.8500 | 54 / 54 | 15 / 1,918 | Upper bound 1.29% |
+
+Only VAmPI cleared this offline screen. Independent shadow validation is still needed. Ties are kept together and unprioritized cases remain in the regular queue. The priority budget is an experimental operator workload assumption. It says nothing about blocking safety.

@@ -1,0 +1,198 @@
+{
+  "budget": 0.01,
+  "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "results": {
+    "crapi": {
+      "development": {
+        "benign": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.057471199588851725
+          ],
+          "remaining": 0,
+          "reviews": 0,
+          "rule_misses": 63
+        },
+        "malicious": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.017715518248153008
+          ],
+          "remaining": 109,
+          "reviews": 109,
+          "rule_misses": 213
+        }
+      },
+      "hold": "insufficient_benign",
+      "test": {
+        "benign": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.05273725818905172
+          ],
+          "remaining": 5,
+          "reviews": 5,
+          "rule_misses": 69
+        },
+        "malicious": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.020024132657813925
+          ],
+          "remaining": 86,
+          "reviews": 86,
+          "rule_misses": 188
+        }
+      },
+      "threshold": null
+    },
+    "vampi": {
+      "development": {
+        "benign": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.002910545653056352
+          ],
+          "remaining": 1258,
+          "reviews": 1258,
+          "rule_misses": 1316
+        },
+        "malicious": {
+          "priority": 499,
+          "priority_wilson95": [
+            0.2844153100161934,
+            0.3291417829940892
+          ],
+          "remaining": 512,
+          "reviews": 1011,
+          "rule_misses": 1629
+        }
+      },
+      "hold": null,
+      "test": {
+        "benign": {
+          "priority": 4,
+          "priority_wilson95": [
+            0.0012046028492181105,
+            0.007933443120904406
+          ],
+          "remaining": 1232,
+          "reviews": 1236,
+          "rule_misses": 1292
+        },
+        "malicious": {
+          "priority": 370,
+          "priority_wilson95": [
+            0.29381107935217615,
+            0.34751921037295475
+          ],
+          "remaining": 375,
+          "reviews": 745,
+          "rule_misses": 1156
+        }
+      },
+      "threshold": 0.9239
+    },
+    "waf-v2": {
+      "development": {
+        "benign": {
+          "priority": 15,
+          "priority_wilson95": [
+            0.003211351903350501,
+            0.008717922013409863
+          ],
+          "remaining": 0,
+          "reviews": 15,
+          "rule_misses": 2833
+        },
+        "malicious": {
+          "priority": 85,
+          "priority_wilson95": [
+            0.05402201947605238,
+            0.08138524411269375
+          ],
+          "remaining": 0,
+          "reviews": 85,
+          "rule_misses": 1280
+        }
+      },
+      "hold": "test_budget_exceeded",
+      "test": {
+        "benign": {
+          "priority": 15,
+          "priority_wilson95": [
+            0.004745146382310897,
+            0.012863724872584588
+          ],
+          "remaining": 0,
+          "reviews": 15,
+          "rule_misses": 1918
+        },
+        "malicious": {
+          "priority": 54,
+          "priority_wilson95": [
+            0.05158105811982411,
+            0.08618162646043676
+          ],
+          "remaining": 0,
+          "reviews": 54,
+          "rule_misses": 808
+        }
+      },
+      "threshold": 0.85
+    },
+    "wordpress": {
+      "development": {
+        "benign": {
+          "priority": 5,
+          "priority_wilson95": [
+            0.001392114256800794,
+            0.007602612744706989
+          ],
+          "remaining": 1530,
+          "reviews": 1535,
+          "rule_misses": 1535
+        },
+        "malicious": {
+          "priority": 6,
+          "priority_wilson95": [
+            0.0027389603014048355,
+            0.012963664409530739
+          ],
+          "remaining": 999,
+          "reviews": 1005,
+          "rule_misses": 1005
+        }
+      },
+      "hold": "no_test_positives",
+      "test": {
+        "benign": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.002056630022078812
+          ],
+          "remaining": 1864,
+          "reviews": 1864,
+          "rule_misses": 1864
+        },
+        "malicious": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.004061419368827183
+          ],
+          "remaining": 942,
+          "reviews": 942,
+          "rule_misses": 942
+        }
+      },
+      "threshold": 0.9963
+    }
+  }
+}
