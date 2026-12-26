@@ -22,14 +22,14 @@ COPY dashboard/index.html dashboard/
 COPY ml/drift_detector.py ml/
 COPY ml/saved_models/feature_names.json ml/saved_models/training_report.json ml/saved_models/
 COPY scripts/serve.py scripts/
-# Normalize source modes from group-writable Git archives and local checkouts.
-RUN chmod -R go-w /app
+# Keep allowlisted code readable by UID 1000 even from a private checkout.
+RUN chmod -R a+rX /app && chmod -R go-w /app
 USER 1000:1000
 EXPOSE 8000
 CMD ["python", "-m", "scripts.serve"]
 
 FROM runtime AS probe
-COPY benchmark/wordpress*.py benchmark/__init__.py benchmark/
+COPY --chmod=644 benchmark/wordpress*.py benchmark/__init__.py benchmark/
 
 FROM runtime AS release
 
@@ -40,5 +40,5 @@ LABEL io.nightwatch.profile=full
 ENV ML_ENABLED=true ML_BACKEND=portable WEB_CONCURRENCY=1 DATABASE_URL=sqlite:////data/nightwatch.db
 USER root
 COPY ml/__init__.py ml/portable.py ml/voting.py ml/
-RUN mkdir /bundle /data && chown 1000:1000 /bundle /data && chmod -R go-w /app
+RUN mkdir /bundle /data && chown 1000:1000 /bundle /data && chmod -R a+rX /app && chmod -R go-w /app
 USER 1000:1000

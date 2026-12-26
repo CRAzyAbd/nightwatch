@@ -12,6 +12,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 RUN mkdir /bundle /app/data && chown 1000:1000 /bundle
 COPY core/__init__.py core/feature_extractor.py core/
 COPY ml/__init__.py ml/dataset_builder.py ml/trainer.py ml/export.py ml/portable.py ml/voting.py ml/train_portable.py ml/
-RUN chmod -R go-w /app
+RUN chmod -R a+rX /app && chmod -R go-w /app
 USER 1000:1000
 CMD ["python","-m","ml.train_portable"]
