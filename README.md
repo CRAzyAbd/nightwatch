@@ -6,6 +6,7 @@
   <a href="#inspect-the-models"><strong>Model results</strong></a> &nbsp; · &nbsp;
   <a href="#detection-validation"><strong>Detection</strong></a> &nbsp; · &nbsp;
   <a href="#multi-worker-staging"><strong>Staging</strong></a> &nbsp; · &nbsp;
+  <a href="#investigate-false-positives"><strong>Investigate</strong></a> &nbsp; · &nbsp;
   <a href="#operator-api"><strong>API</strong></a> &nbsp; · &nbsp;
   <a href="#verify-a-change"><strong>Tests</strong></a>
 </p>
@@ -137,6 +138,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Public model evaluation](docs/public-apps.md#numeric-ensemble-compared-with-rules)** · Blocking decisions were unchanged across 11,549 public inputs. The model flagged 3,120 benign inputs for review. Keep the ensemble offline and validate each application in shadow mode.
 
+**[Retraining and calibration](docs/public-apps.md#offline-advisory-calibration)** · The calibrated candidate cut benign reviews from 3,120 to 668 on the same sample. It lost 706 WordPress positive reviews. Both candidates remain offline. The [per-application check](docs/public-apps.md#check-individual-advisory-changes) tracks every added and lost review.
+
+**[Portable scoring](docs/public-apps.md#portable-inference-latency)** · Sharing identical tree paths reduced p99 scoring time from 179–181 µs to 156–159 µs across three six-worker runs. All three probabilities matched exactly on the public sample. These timings cover inference alone.
+
 **[Rules-only container](docs/hardening.md#container-comparison)** · The patched Alpine image measured 195 MB, down from 393 MB. The local scan matched all 38 OS packages and 29 Python distributions against the inventory and reported zero findings. Rescan every release.
 
 [Build a local release candidate](docs/releases.md) · Choose a rules-only or full image. [Sign the inventory](docs/releases.md#sign-and-verify-the-inventory), [scan installed packages](docs/releases.md#inspect-dependency-findings) and rehearse a rollback on both staging replicas.
@@ -171,11 +176,13 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 | crAPI lab | 0.00% | 47.81% | 0 / 180 | Hold |
 | WordPress honeypot | 54.07% | 96.29% | 15,078 / 21,309 | Hold |
 
+**[crAPI route coverage](docs/public-apps.md#explicitly-closed-api-inventories)** · A partial policy can now require listed routes under selected API prefixes. Closing three GET inventories raised detection from 99 to 186 of 389 positive records, matching the structured result above. Both policies blocked zero of 180 benign records. Counting distinct nonconflicting inputs gives 185 of 188 positives and zero of 69 benign inputs. This small sample leaves the policy on hold.
+
 **Pilot an application** · [Connect a backend](docs/operations.md#onboard-a-backend) · [Preview and roll back policies](docs/operations.md#application-policies) · [Inspect would-block decisions](docs/operations.md#shadow-mode)
 
 **WordPress shadow check** · [Run it locally](docs/operations.md#wordpress-shadow-rehearsal) with `python3 scripts/check_wordpress.py`. WordPress 7.2 returned the expected content for all 59 scripted visitor actions. None would have been blocked. A separate form control verified shadow forwarding.
 
-**[Editor and store check](docs/operations.md#wordpress-editor-and-store)** · Add `--shop` to exercise WooCommerce and a signed-in draft edit. A narrow, optional WordPress setting prevents the SQL comment rule from mistaking standard paragraph markers for a threat. The fixture verifies exact draft content for edits up to 32 paragraphs.
+**[Editor and store check](docs/operations.md#wordpress-editor-and-store)** · Add `--shop` to exercise WooCommerce and a signed-in draft edit. A narrow, optional WordPress setting prevents the SQL comment rule from mistaking standard paragraph markers for a threat. All four [multi-paragraph drafts](docs/wordpress-editor.json) saved exactly, with zero would-blocks across 77 benign actions. The malformed control still triggered. This scripted check covers edits up to 32 paragraphs.
 
 **[Compare shadow policies](docs/operations.md#compare-shadow-policies-on-wordpress)** · On the same 71 scripted WordPress actions, an isolated candidate reduced would-blocks from 12 to zero while flagging all five policy controls, including missing or mismatched collection selectors. No default policy changed.
 
@@ -209,7 +216,14 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 ## Investigate false positives
 
-Open **Investigate** as a reviewer or administrator to explore seven or 30 days of history. Select a day, search for a rule or route and filter by review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Administrators control publication and rollback and can download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
+Open **Investigate** as a reviewer or administrator to explore seven or 30 days of history. Select a day and choose a rule or enter a policy revision to [search across pages](docs/operations.md#investigate-engine-decisions). Narrow the current page by route or review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Administrators control publication and rollback and can download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
+
+<details>
+<summary><b>See a rule investigation in shadow mode</b></summary>
+
+![Three synthetic shadow decisions for a single rule and policy revision](screenshots/13-investigate.png)
+
+</details>
 
 ## Operator API
 
