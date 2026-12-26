@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+from benchmark.metrics import interval
 from benchmark.portable import candidates, select
 from core import engine, feature_extractor
 from ml.portable import FEATURES, MAX_BYTES, PortableEnsemble
@@ -63,7 +64,39 @@ def summarize(rows, scores):
                 brier=round(errors / len(rows), 5))
 
 
-def evaluate(folder, bundle):
+def screen(rows, original, candidate, budget):
+    """Compare individual review decisions, including changes hidden by net totals."""
+    if not 0 <= budget <= 1:
+        raise ValueError("Expected a fraction")
+    counts = Counter()
+    for (_, label, _, matched), old, new in zip(rows, original, candidate, strict=True):
+        if matched:
+            continue
+        before = engine.needs_ml_review(False, round(old, 4))
+        after = engine.needs_ml_review(False, round(new, 4))
+        kind = "positive" if label else "benign"
+        counts[kind] += 1
+        counts[kind + "_reviews"] += after
+        if before != after:
+            counts[("added_" if after else "lost_") + kind] += 1
+    bounds = interval(counts["benign_reviews"], counts["benign"])
+    reasons = []
+    if not counts["positive"] or not counts["positive_reviews"]:
+        reasons.append("no_positive_reviews")
+    if counts["lost_positive"]:
+        reasons.append("lost_positive_reviews")
+    if counts["added_benign"]:
+        reasons.append("new_benign_reviews")
+    if not counts["lost_benign"]:
+        reasons.append("no_benign_reduction")
+    if bounds is None or bounds[1] > budget:
+        reasons.append("benign_review_budget")
+    return dict(changes={k: counts[k] for k in ("added_positive", "lost_positive",
+                                               "added_benign", "lost_benign")},
+                benign_wilson95=bounds, hold=reasons)
+
+
+def evaluate(folder, bundle, budget=.01):
     excluded, samples, conflicts = Counter(), [], {}
     with patch.multiple(engine, ML_AVAILABLE=False, DRIFT_AVAILABLE=False):
         for app, count, records in select(candidates(folder, excluded), 2000):
@@ -89,7 +122,10 @@ def evaluate(folder, bundle):
                             eligible_benign=sum(not r[1] and not r[3] for r in subset))
         for name, probs in (("original", original), ("retrained", raw), ("calibrated", calibrated)):
             results[app][name] = summarize(subset, [probs[i] for i in idx])
-    return dict(bundle_sha256=hashlib.sha256(bundle).hexdigest(), development={**stats, **folds},
+            if app != "all" and name != "original":
+                results[app][name]["screen"] = screen(subset, [original[i] for i in idx],
+                                                      [probs[i] for i in idx], budget)
+    return dict(benign_review_budget=budget, bundle_sha256=hashlib.sha256(bundle).hexdigest(), development={**stats, **folds},
                 waf_excluded=dict(test=excluded, development=dev_excluded), test_conflicts=conflicts,
                 threshold=engine.ML_REVIEW_THRESHOLD, results=results)
 
@@ -98,11 +134,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("bundle", type=Path)
+    parser.add_argument("--budget", type=float, default=.01, help="Eligible benign review fraction")
+    parser.add_argument("--require", choices=("retrained", "calibrated"),
+                        help="Exit 1 if any application fails the paired advisory screen")
     args = parser.parse_args()
+    if not 0 <= args.budget <= 1:
+        parser.error("Expected a budget between 0 and 1")
     with args.bundle.open("rb") as stream:
         raw = stream.read(MAX_BYTES + 1)
     with patch.dict("os.environ", WORDPRESS_BLOCKS="0", WOOCOMMERCE_CART_TOKENS="0"):
-        print(json.dumps(evaluate(args.folder, raw), indent=2, sort_keys=True))
+        report = evaluate(args.folder, raw, args.budget)
+    print(json.dumps(report, indent=2, sort_keys=True))
+    if args.require and any(data[args.require]["screen"]["hold"]
+                            for app, data in report["results"].items() if app != "all"):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -194,3 +194,9 @@ Within each application and class, take the first distinct, nonconflicting reque
 | Retrained with sigmoid | 668 | 2,058 | 0.12907 |
 
 **Hold both candidates.** Lower Brier scores indicate lower mean squared probability error. The sigmoid increased this error relative to raw retraining. It raised crAPI positive reviews from 86 to 187 of 188 and reduced benign reviews from five to three. On WordPress it reduced benign reviews from 1,864 to 62 but retained only 236 of 942 eligible positives. On WAF Data v2 benign reviews rose from 15 to 102. Aggregate improvements hide these regressions. Recheck per application on independently labeled shadow traffic before any rollout.
+
+### Check individual advisory changes
+
+Append `--require calibrated --budget 0.01` (or `--require retrained`) to return exit status 1 if any application fails. The default experimental budget applies to **eligible benign reviews** and is separate from the false-block budget. Each application needs at least one positive review, fewer benign reviews, no newly reviewed benign input, no lost positive review and a 95% Wilson upper bound within budget. Intervals assume independent samples and are descriptive on this curated corpus. Passing is only a screening result.
+
+The calibrated crAPI candidate gained 101 positive reviews and lost none, but three benign reviews out of 69 exceed this budget. The raw crAPI candidate lost three existing positive reviews despite its net gain. WordPress lost 706 positive reviews with the calibrated model. Neither model clears the screen.

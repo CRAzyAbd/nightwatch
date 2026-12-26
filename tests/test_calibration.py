@@ -1,6 +1,6 @@
 import unittest
 
-from benchmark.calibrate import summarize, unique_training
+from benchmark.calibrate import screen, summarize, unique_training
 from benchmark.portable import candidates
 
 
@@ -17,6 +17,20 @@ class CalibrationTests(unittest.TestCase):
                          dict(benign_reviews=1, positive_reviews=0, brier=.43633))
         with self.assertRaises(ValueError):
             summarize(rows, [0])
+
+    def test_no_net_change_can_still_lose_signals(self):
+        rows = [("demo", x, (), False) for x in [1, 1, 0, 0]]
+        result = screen(rows, [1, 0, 0, 1], [0, 1, 1, 0], 1)
+        self.assertEqual(result["hold"], ["lost_positive_reviews", "new_benign_reviews"])
+        self.assertEqual(set(result["changes"].values()), {1})
+
+    def test_small_sample_and_missing_class_fail_closed(self):
+        rows = [("demo", x, (), False) for x in [1, 0]]
+        self.assertEqual(screen(rows, [1, 1], [1, 0], .01)["hold"], ["benign_review_budget"])
+        self.assertFalse(screen(rows, [1, 1], [1, 0], 1)["hold"])
+        self.assertIn("no_positive_reviews", screen([], [], [], 1)["hold"])
+        with self.assertRaises(ValueError):
+            screen([], [], [], float("nan"))
 
     def test_invalid_partition(self):
         with self.assertRaises(ValueError):
