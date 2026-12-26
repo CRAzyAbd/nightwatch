@@ -1,4 +1,5 @@
 """App-scoped engine block investigations. Labels never change a live decision."""
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -18,8 +19,14 @@ def cases():
     return ReviewCase.query.filter_by(application=current_app.config["POLICY_APP"])
 
 
-def recent(before=None, day=None):
+def recent(before=None, day=None, rule=None, revision=None):
     query = cases().join(RequestLog, ReviewCase.id == RequestLog.id).add_entity(RequestLog)
+    if rule:
+        # JSON text stores a list of uppercase IDs. Quote the token and escape
+        # SQL wildcard characters (notably underscores in profile rules).
+        query = query.filter(RequestLog.rules_fired.contains(f'"{rule}"', autoescape=True))
+    if revision is not None:
+        query = query.filter(ReviewCase.revision == revision)
     if day:
         query = query.filter(RequestLog.timestamp >= day, RequestLog.timestamp < day + timedelta(days=1))
     if before:
@@ -56,7 +63,17 @@ def list_cases():
         age = (datetime.now(timezone.utc).date() - day.date()).days
         if not 0 <= age < 30:
             return jsonify(error="Choose one of the last 30 UTC days"), 400
-    rows, cursor = recent(before, day)
+    rule = request.args.get("rule")
+    if rule is not None and (len(request.args.getlist("rule")) != 1 or
+                             not re.fullmatch(r"[A-Z][A-Z0-9_-]{0,63}", rule)):
+        return jsonify(error="Invalid rule ID"), 400
+    revision = request.args.get("revision")
+    if revision is not None:
+        if (len(request.args.getlist("revision")) != 1 or
+                not re.fullmatch(r"0|[1-9][0-9]{0,9}", revision) or int(revision) >= 2**31):
+            return jsonify(error="Invalid policy revision"), 400
+        revision = int(revision)
+    rows, cursor = recent(before, day, rule, revision)
     groups = defaultdict(Counter)
     for row in rows:
         for rule in set(row["rules"]):
@@ -66,6 +83,7 @@ def list_cases():
 
 
 GUIDANCE = {
+    "PROFILE_UNLISTED": "Verify the route against the closed API inventory and supported client versions.",
     "PROFILE_FIELD": "Compare the approved query and form fields with the application schema. Test any new field in shadow.",
     "PROFILE_ROUTE": "Check the route inventory and method with the application owner before drafting a new contract.",
     "PROFILE_QUERY_CONTEXT": "Verify which public route selector must accompany this query field.",

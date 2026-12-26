@@ -35,6 +35,8 @@ The **Investigation history** chart shows seven or 30 UTC days of retained cases
 
 The admin and reviewer endpoints `GET /api/reviews/history?days=7` and `GET /api/reviews?day=YYYY-MM-DD` use the server's configured application. The first returns aggregate counts and the second accepts dates within the last 30 UTC calendar days.
 
+Combine `GET /api/reviews?rule=PROFILE_UNLISTED&revision=3` with an optional UTC day and cursor. Exact rule and revision filters run before pagination within the configured application. Use uppercase rule IDs and a nonnegative revision (zero includes cases without a published policy). These filters apply to the case list. The history chart and incident export retain their application-wide scope.
+
 The latest 200 cases display path, method, timestamp, matched rule IDs, reviewer and label. Paths can still contain personal data. Use approved independent evidence before marking a case benign or malicious. Choose uncertain when evidence is incomplete. The count beside each rule covers matches on this page, including overlap. A benign label is not proof that a specific matching rule caused a false block.
 
 `GET /api/reviews` accepts a `before` cursor. `POST /api/reviews/<case_id>` accepts `{"base":0,"label":"benign"}` for an initial review. Corrections append a new version, require the current base and write an operator event. Stale writes return 409. Labels never change enforcement. New tables `review_cases` and `review_feedback` must exist before workers start. Back up the history with request logs and include it in retention procedures.
