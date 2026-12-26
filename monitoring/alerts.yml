@@ -45,3 +45,10 @@ groups:
         annotations:
           summary: "Repeated benign reviews of engine blocks"
           action: "Download the incident report and inspect affected rules before revising policy."
+      - alert: NightwatchCaseEscalated
+        expr: max(nightwatch_escalation_pending{job="nightwatch"}) > 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "An investigation needs administrator review"
+          action: "Open Investigate, select Escalated and accept the handoff."

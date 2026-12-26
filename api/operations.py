@@ -157,5 +157,17 @@ def configure_operations(app):
         if os.getenv("PROMETHEUS_MULTIPROC_DIR"):
             registry = CollectorRegistry()
             multiprocess.MultiProcessCollector(registry)
-        return Response(generate_latest(registry), content_type=CONTENT_TYPE_LATEST,
+        # Shared durable state is sampled once per scrape, never summed across workers.
+        from api import workflow
+        try:
+            pending = workflow.awaiting_acceptance()
+        except SQLAlchemyError:
+            db.session.rollback()
+            ERRORS.labels("database").inc()
+            extra = b""
+        else:
+            extra = (b"# HELP nightwatch_escalation_pending At least one escalation awaits acceptance.\n"
+                     b"# TYPE nightwatch_escalation_pending gauge\n"
+                     b"nightwatch_escalation_pending " + (b"1" if pending else b"0") + b"\n")
+        return Response(generate_latest(registry) + extra, content_type=CONTENT_TYPE_LATEST,
                         headers={"Cache-Control": "no-store"})

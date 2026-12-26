@@ -49,3 +49,24 @@ tests:
             exp_annotations:
               summary: "Proxy p95 latency exceeds one second"
               action: "Check upstream latency, pool saturation and replica health."
+  - name: shared escalation deduplicates across replicas and clears after acceptance
+    interval: 15s
+    input_series:
+      - series: 'nightwatch_escalation_pending{job="nightwatch",instance="first"}'
+        values: '0 1 1 1 1 0 0'
+      - series: 'nightwatch_escalation_pending{job="nightwatch",instance="second"}'
+        values: '0 1 1 1 1 1 0'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: NightwatchCaseEscalated
+        exp_alerts: []
+      - eval_time: 75s
+        alertname: NightwatchCaseEscalated
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "An investigation needs administrator review"
+              action: "Open Investigate, select Escalated and accept the handoff."
+      - eval_time: 90s
+        alertname: NightwatchCaseEscalated
+        exp_alerts: []

@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from sqlalchemy import literal, tuple_
+from sqlalchemy.orm import aliased
 from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
@@ -68,6 +69,17 @@ def change(case_id):
         db.session.rollback()
         return jsonify(error="Case changed. Refresh the queue."), 409
     return jsonify(describe(entry)), 201
+
+
+def awaiting_acceptance():
+    """Scan escalations only and stop as soon as one unresolved handoff is found."""
+    newer = aliased(CaseEvent)
+    superseded = (db.select(newer.id).where(newer.case_id == CaseEvent.case_id,
+                                            newer.version > CaseEvent.version).exists())
+    pending = (db.select(CaseEvent.id).join(ReviewCase, CaseEvent.case_id == ReviewCase.id)
+               .where(ReviewCase.application == current_app.config["POLICY_APP"],
+                      CaseEvent.action == "escalate", ~superseded).limit(1))
+    return db.session.execute(pending).first() is not None
 
 
 def filter_state(query, state):

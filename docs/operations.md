@@ -73,6 +73,10 @@ In **Investigate**, download the admin incident report (`GET /api/reviews/report
 
 ### Test notification delivery
 
+`NightwatchCaseEscalated` fires when at least one case remains in the administrator queue for 30 seconds. The authorized metrics endpoint reads the latest workflow events in its configured application. It exposes a single `nightwatch_escalation_pending` gauge without identities, paths or case IDs. On a database error that gauge is omitted and the dependency failure counter increments. A monitoring outage can make an alert disappear. Verify acceptance in the case timeline.
+
+The pilot combines replicas with a maximum and emits one aggregate alert per isolated Prometheus stack. A newly escalated case can join an existing alert. Inspect the full **Escalated** queue, including older pages. Accepting the last handoff clears the alert on the next successful evaluations. The notification drill uses synthetic data in an internal Compose network and checks the same fingerprint for firing and resolution.
+
 Run `python3 scripts/check_notifications.py` with Docker Compose. A disposable, internal network uses the pilot Prometheus rules, Alertmanager configuration and a local webhook. The two simulated targets are initially unavailable. The receiver rejects the first critical notification with HTTP 503, accepts the retry, restores metrics and waits for a resolution with the same alert fingerprints. The test overrides any existing destination, publishes no port and removes the test volumes. Allow several minutes for rule evaluation and retry. This drill does not contact an on-call provider.
 
 ### Opt in to an approved webhook
