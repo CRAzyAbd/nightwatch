@@ -109,6 +109,20 @@ class EditorTests(unittest.TestCase):
                     self.assertEqual(engine.analyze(dict(req, url=path))["verdict"], "ALLOW")
                 self.assertIn(wordpress.START, req["body"])
 
+    def test_bounded_paragraphs_preserve_free_text_checks(self):
+        for count in (2, 4, 12, 32):
+            text = "\n\n".join([self.text] * count)
+            self.assertTrue(engine.analyze(post(text))["blocked"])
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="1"):
+                self.assertNotIn("NW-SQL-003", [r["id"] for r in engine.analyze(post(text))["matched_rules"]])
+                for altered in (text.replace("New arrivals", "Book #5", 1),
+                                text + "\n\n" + self.text.replace("New arrivals", "Book #5")):
+                    self.assertIn("NW-SQL-003", [r["id"] for r in engine.analyze(post(altered))["matched_rules"]])
+                self.assertIsNone(wordpress.comment_body(post(text, title=self.text)))
+        for invalid in ("\n\n".join([self.text] * 33), self.text + "\n\nplain",
+                        self.text + "\n\n" + self.text.replace("<p>", "<b>")):
+            self.assertIsNone(wordpress.comment_body(post(invalid)))
+
     def test_other_content_still_checked(self):
         with patch.dict(os.environ, WORDPRESS_BLOCKS="1"), patch.object(engine, "ML_AVAILABLE", False):
             for req in (post(self.text, title="Item #5"),

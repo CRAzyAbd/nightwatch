@@ -1,0 +1,107 @@
+{
+  "previous": {
+    "benign": {
+      "ALLOW": 65,
+      "BLOCK": 4,
+      "MONITOR": 8
+    },
+    "blocking_findings": {
+      "NW-SQL-003": 4,
+      "PROFILE_ROUTE": 4
+    },
+    "categories": {
+      "block_edit": 1,
+      "cart": 1,
+      "cart_add": 1,
+      "cart_remove": 1,
+      "cart_update": 1,
+      "catalog": 1,
+      "draft": 1,
+      "editor_login": 1,
+      "editor_session": 1,
+      "feed": 1,
+      "heartbeat": 5,
+      "home": 1,
+      "login_page": 1,
+      "multi_edit": 4,
+      "multi_read": 4,
+      "post": 1,
+      "read_draft": 1,
+      "rest_list": 14,
+      "rest_search": 24,
+      "search": 12
+    },
+    "control": {
+      "forwarded": true,
+      "shadow": "BLOCK",
+      "wordpress_status": 400
+    },
+    "flagged": {
+      "block_edit_MONITOR": 1,
+      "cart_add_MONITOR": 1,
+      "cart_remove_MONITOR": 1,
+      "cart_update_MONITOR": 1,
+      "draft_MONITOR": 1,
+      "editor_login_MONITOR": 1,
+      "editor_session_MONITOR": 1,
+      "login_page_MONITOR": 1,
+      "multi_edit_BLOCK": 4
+    },
+    "rollback": true,
+    "upstream_pool_size": 0,
+    "verified_logs": 78,
+    "woocommerce_version": "11.4.1",
+    "wordpress_version": "7.2"
+  },
+  "candidate": {
+    "benign": {
+      "ALLOW": 65,
+      "BLOCK": 0,
+      "MONITOR": 12
+    },
+    "blocking_findings": {},
+    "categories": {
+      "block_edit": 1,
+      "cart": 1,
+      "cart_add": 1,
+      "cart_remove": 1,
+      "cart_update": 1,
+      "catalog": 1,
+      "draft": 1,
+      "editor_login": 1,
+      "editor_session": 1,
+      "feed": 1,
+      "heartbeat": 5,
+      "home": 1,
+      "login_page": 1,
+      "multi_edit": 4,
+      "multi_read": 4,
+      "post": 1,
+      "read_draft": 1,
+      "rest_list": 14,
+      "rest_search": 24,
+      "search": 12
+    },
+    "control": {
+      "forwarded": true,
+      "shadow": "BLOCK",
+      "wordpress_status": 400
+    },
+    "flagged": {
+      "block_edit_MONITOR": 1,
+      "cart_add_MONITOR": 1,
+      "cart_remove_MONITOR": 1,
+      "cart_update_MONITOR": 1,
+      "draft_MONITOR": 1,
+      "editor_login_MONITOR": 1,
+      "editor_session_MONITOR": 1,
+      "login_page_MONITOR": 1,
+      "multi_edit_MONITOR": 4
+    },
+    "rollback": true,
+    "upstream_pool_size": 0,
+    "verified_logs": 78,
+    "woocommerce_version": "11.4.1",
+    "wordpress_version": "7.2"
+  }
+}

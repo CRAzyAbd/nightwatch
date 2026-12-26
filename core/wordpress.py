@@ -27,11 +27,13 @@ def comment_body(req):
         return None
     if not isinstance(data, dict) or not isinstance(data.get("content"), str):
         return None
-    # Only remove one literal, balanced pair belonging to a complete plain paragraph.
-    if (body.count(START) != 1 or body.count(END) != 1
-            or not PARAGRAPH.fullmatch(data["content"])):
+    # The editor separates plain blocks with a blank line. Bound work and require
+    # an exact match for each block before excluding any structural marker.
+    blocks = data["content"].split("\n\n", 32)
+    if (len(blocks) > 32 or body.count(START) != len(blocks) or body.count(END) != len(blocks)
+            or not all(PARAGRAPH.fullmatch(block) for block in blocks)):
         return None
-    # Require the literal pair to be in this field, even with escaped JSON elsewhere.
+    # Require all literal pairs to be in this field, even with escaped JSON elsewhere.
     field = re.search(r'"content"\s*:\s*', body)
     if not field or not any(body.startswith(json.dumps(data["content"], ensure_ascii=ascii_only), field.end())
                             for ascii_only in (True, False)):

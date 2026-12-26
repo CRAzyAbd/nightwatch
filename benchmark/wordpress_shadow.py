@@ -99,6 +99,13 @@ def shop_and_editor(send, cases, actions):
     require(update["status"] == "draft", "Unexpected publication")
     saved = visit("read_draft", endpoint + "&context=edit", headers=headers).json()
     require(saved["content"]["raw"] == content, "Draft content changed")
+    for count in (2, 4, 12, 32):
+        paragraphs = "\n\n".join(content.replace("Reading recommendations", f"Reading list {i}")
+                                  for i in range(count))
+        draft = visit("multi_edit", endpoint, json={"content": paragraphs}, headers=headers).json()
+        require(draft["status"] == "draft", "Unexpected publication")
+        read = visit("multi_read", endpoint + "&context=edit", headers=headers).json()
+        require(read["content"]["raw"] == paragraphs, "Multi-paragraph content changed")
 
 
 def soak(base, read_logs, last_id):
