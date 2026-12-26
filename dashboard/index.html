@@ -653,13 +653,19 @@
     #review-graph button i{width:70%;max-width:48px}
     #review-graph button span{margin-top:6px;color:var(--text-dim)}
     #review-detail{font:12px/1.6 var(--font-m);min-height:20px;padding-top:5px}
-    #page-reviews select,#review-search{border:1px solid var(--glass-bd-2);border-radius:9px;background:var(--bg);color:var(--text);padding:9px 12px;font:13px var(--font-m);max-width:100%}
+    #page-reviews select,#page-reviews input{border:1px solid var(--glass-bd-2);border-radius:9px;background:var(--bg);color:var(--text);padding:9px 12px;font:13px var(--font-m);max-width:100%}
     #review-search{flex:1 1 210px}
     #review-filtered{color:var(--text-dim);font-size:13px;margin:10px 0}
     @media(max-width:820px){.case-trends{grid-template-columns:minmax(0,1fr);gap:8px}}
     #review-status {color:var(--cyan); margin:10px 0; font-size:13px}
     #review-rules {display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px}
-    #review-rules span {border-radius:8px; background:var(--purple-bg); padding:8px 12px; font:12px var(--font-m)}
+    #review-rules button {white-space:normal; overflow-wrap:anywhere; font:12px var(--font-m)}
+    #review-scope{margin-top:8px}
+    #review-rule{width:215px;max-width:100%;text-transform:uppercase}
+    #review-revision{width:134px;max-width:100%}
+    #review-rule::placeholder{text-transform:none}
+    #page-reviews :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+    #review-scope-note{color:var(--text-dim);display:block;margin-top:10px}
   </style>
 </head>
 <body data-threat="calm" class="pre-data">
@@ -1038,6 +1044,12 @@
   </div>
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3>Block investigations</h3></div>
+    <form id="review-scope" class="review-tools" aria-label="Search retained cases">
+      <input id="review-rule" placeholder="Exact rule ID" aria-label="Exact rule ID" maxlength="64" pattern="[a-zA-Z][a-zA-Z0-9_\-]{0,63}" autocomplete="off">
+      <input id="review-revision" placeholder="Revision" aria-label="Policy revision" inputmode="numeric" maxlength="10" pattern="0|[1-9][0-9]{0,9}" autocomplete="off">
+      <button class="filter-btn active">Find cases</button>
+    </form>
+    <small id="review-scope-note">Choose a rule below or search retained cases. History and the 24h report cover all rules and revisions.</small>
     <p id="review-status" role="status"></p>
     <div id="review-rules"></div>
     <div id="review-advice" style="margin:14px 0"></div>
@@ -1317,7 +1329,7 @@ function showRole(role) {
     role === 'reviewer' ? 'Reviewer · Sign out' : 'Read only · Sign out';
 }
 
-let reviewEpoch=0, reviewCursor=null, reviewDay='';
+let reviewEpoch=0, reviewDay='', reviewRule='', reviewRevision='';
 const reviewEl = key => document.getElementById('review-'+key);
 document.getElementById('incident-export').onclick=async ()=>{
   const epoch=reviewEpoch;
@@ -1338,7 +1350,7 @@ document.getElementById('incident-export').onclick=async ()=>{
 function clearReviews(reset=true){
   ++reviewEpoch;
   if(reset){
-    reviewDay='';reviewCursor=null;
+    reviewDay=reviewRule=reviewRevision='';reviewEl('scope').reset();
     reviewEl('search').value=reviewEl('filter').value='';
     reviewEl('period').value='7';
   }
@@ -1348,7 +1360,8 @@ function clearReviews(reset=true){
 async function loadReviews(before=null, change=null){
   clearReviews(false);
   const epoch=reviewEpoch;
-  reviewCursor=before;
+  reviewEl('rule').value=reviewRule;
+  reviewEl('revision').value=reviewRevision;
   const status=reviewEl('status');
   status.textContent='Loading reviews…';
   try {
@@ -1364,16 +1377,22 @@ async function loadReviews(before=null, change=null){
     const query=new URLSearchParams();
     if(before) query.set('before',before);
     if(reviewDay) query.set('day',reviewDay);
+    if(reviewRule) query.set('rule',reviewRule);
+    if(reviewRevision) query.set('revision',reviewRevision);
     const response=await fetch('/api/reviews?'+query,{headers:ah()});
     if(epoch!==reviewEpoch) return;
     if(response.status===401) return handleUnauth();
     if(!response.ok) throw Error('Reviews unavailable.');
     const data=await response.json();
     if(epoch!==reviewEpoch) return;
-    status.textContent=[data.application||'Local',data.items.length+' cases',(data.labels.pending||0)+' pending',
+    status.textContent=[data.application||'Local',...(reviewRule?[reviewRule]:[]),
+      ...(reviewRevision?['v'+reviewRevision]:[]),data.items.length+' cases',(data.labels.pending||0)+' pending',
       (data.labels.benign||0)+' benign',(data.labels.malicious||0)+' malicious',(data.labels.uncertain||0)+' uncertain'].join(' · ');
     for(const [rule,counts] of Object.entries(data.rules)){
-      const chip=document.createElement('span');
+      const chip=document.createElement('button');
+      chip.className='filter-btn'+(rule===reviewRule?' active':'');
+      chip.setAttribute('aria-pressed',String(rule===reviewRule));
+      chip.onclick=()=>findCases(rule===reviewRule?'':rule,reviewRevision);
       chip.textContent=rule+' · '+(counts.benign||0)+' benign / '+Object.values(counts).reduce((a,b)=>a+b,0)+' matches';
       reviewEl('rules').append(chip);
     }
@@ -1400,7 +1419,7 @@ async function loadReviews(before=null, change=null){
       row.append(info,tools);list.append(row);
     }
     filterReviewPage();
-    if(!before && !reviewDay && data.application){
+    if(!before && !reviewDay && !reviewRule && !reviewRevision && data.application){
       const res=await fetch('/api/reviews/recommendations',{headers:ah()});
       if(epoch!==reviewEpoch) return;
       if(res.status===401) return handleUnauth();
@@ -1438,8 +1457,22 @@ function filterReviewPage(){
   reviewEl('filtered').textContent=(reviewDay?reviewDay+' UTC · ':'')+visible+' of '+rows.length+' cases on this page';
 }
 reviewEl('search').oninput=reviewEl('filter').onchange=filterReviewPage;
+function findCases(rule,revision){
+  reviewRule=rule;reviewRevision=revision;
+  reviewEl('search').value=reviewEl('filter').value='';
+  loadReviews();
+}
+reviewEl('scope').onsubmit=event=>{
+  event.preventDefault();
+  const revision=reviewEl('revision').value;
+  if(Number(revision)>=2147483648){
+    reviewEl('status').textContent='Choose a revision between 0 and 2147483647.';
+    return;
+  }
+  findCases(reviewEl('rule').value.toUpperCase(),revision);
+};
 reviewEl('latest').onclick=reviewEl('reset').onclick=()=>{
-  reviewDay='';reviewEl('search').value=reviewEl('filter').value='';loadReviews();
+  reviewDay='';findCases('','');
 };
 reviewEl('period').onchange=()=>{reviewDay='';loadReviews()};
 async function loadReviewHistory(epoch){
