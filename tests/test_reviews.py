@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import create_app
+from core import engine
 from api.audit import AuditEvent
 from storage.db import Feedback
 
@@ -27,14 +28,18 @@ def publish(c, base=0):
 
 def visit(c):
     with patch("api.proxy._forward_request", return_value="ok"):
-        return c.get("/posts?page=last")
+        # Keep the operator bearer token out of simulated visitor traffic.
+        return c.application.test_client().get("/posts?page=last")
 
 
 class ReviewTests(unittest.TestCase):
     def test_scope_and_corrections(self):
         c = client("blog")
         publish(c)
-        self.assertEqual(visit(c).status_code, 200)
+        with patch.dict(c.environ_base, HTTP_AUTHORIZATION="Bearer fixture--only"), \
+                patch("api.proxy.analyze", wraps=engine.analyze) as analyze:
+            self.assertEqual(visit(c).status_code, 200)
+        self.assertNotIn("Authorization", analyze.call_args.args[0]["headers"])
         data = c.get("/api/reviews").json
         self.assertNotIn("last", str(data))
         self.assertEqual(data["rules"]["PROFILE_TYPE"]["pending"], 1)
