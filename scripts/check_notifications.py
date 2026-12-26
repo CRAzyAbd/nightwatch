@@ -17,7 +17,7 @@ def main():
         subprocess.run([*compose, "wait", "receiver"], timeout=245, **options)
         output = subprocess.check_output([*compose, "logs", "--no-log-prefix", "receiver"],
                                          text=True, cwd=options["cwd"], env=options["env"])
-        if "Verified matching resolution" not in output:
+        if "Verified matching resolution for both replicas" not in output:
             raise SystemExit("Missing webhook confirmation")
         print(output.strip())
     finally:
