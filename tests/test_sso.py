@@ -68,7 +68,9 @@ class ProviderTests(unittest.TestCase):
                     iat=now, exp=now+1800, acr="fixture-mfa", role="admin")
         data.update(claims)
         self.send.return_value.status_code = 200
-        self.send.return_value.json.return_value = {"id_token": jwt.encode(data, self.key, algorithm="RS256")}
+        self.send.return_value.headers = {"Content-Type": "application/json; charset=utf-8"}
+        body = json.dumps({"id_token": jwt.encode(data, self.key, algorithm="RS256")}).encode()
+        self.send.return_value.iter_content.return_value = [body[:100], body[100:]]
         return dict(code="fixture", proof=result.json["proof"], state=params["state"][0])
 
     def finish(self, data):
@@ -110,6 +112,33 @@ class ProviderTests(unittest.TestCase):
         self.assertNotIn(b"example-only", callback.data)
         self.assertEqual(callback.headers["Cache-Control"], "no-store")
         self.assertIn("frame-ancestors 'none'", callback.headers["Content-Security-Policy"])
+
+    def test_provider_failure_consumes_state_and_closes_response(self):
+        for kind in ("oversize", "duplicate", "malformed", "error", "media", "timeout"):
+            with self.subTest(kind=kind):
+                flow = self.start()
+                reply = self.send.return_value
+                reply.close.reset_mock()
+                body = b"".join(reply.iter_content.return_value)
+                if kind == "oversize":
+                    reply.iter_content.return_value = [body, b" " * sso.MAX_RESPONSE]
+                elif kind == "duplicate":
+                    reply.iter_content.return_value = [b'{"id_token": "bad",', body[1:]]
+                elif kind == "malformed":
+                    reply.iter_content.return_value = [b"[" * 2000]
+                elif kind == "error":
+                    reply.iter_content.return_value = [b'{"error":"failed",', body[1:]]
+                elif kind == "media":
+                    reply.headers = {"Content-Type": "text/html"}
+                else:
+                    reply.iter_content.side_effect = sso.requests.Timeout()
+                self.send.reset_mock()
+                self.assertEqual(self.finish(flow).status_code, 401)
+                self.assertEqual(self.finish(flow).status_code, 401)
+                self.send.assert_called_once()
+                reply.close.assert_called_once()
+                self.assertTrue(self.send.call_args.kwargs["stream"])
+                reply.iter_content.side_effect = None
 
     def test_untrusted_key_and_insecure_configuration(self):
         other = rsa.generate_private_key(public_exponent=65537, key_size=2048)

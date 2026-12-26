@@ -321,6 +321,8 @@ Store a private `.env.oidc.json` beside the operator file. Replace the illustrat
 
 Use `-f compose.staging.yml -f compose.operators.yml -f compose.sso.yml` together with the staging environment file. Ensure UID 1000 can read both secret mounts. Direct deployments set `OIDC_FILE` and `OPERATOR_FILE` on each replica. The pilot's internal networking may require separately approved outbound access to the token endpoint. No external service is included.
 
+The configured token endpoint must return HTTP 200 and UTF-8 `application/json` within 64 KiB after decoding. An error response, duplicate key, redirect, timeout or malformed payload aborts that sign-in. Start a new flow after correcting a provider error.
+
 Mapped operators use **Sign in with SSO**. Their password login is disabled. The local directory supplies roles. Keep a separate, unmapped MFA administrator for recovery. State expires after five minutes and is consumed once across replicas. Provider tokens stay server-side. The local session expires after at most ten minutes, cannot refresh and is bound to the provider mapping and account version. Logout ends the local session. Provider-side logout and instant deprovisioning are separate operations.
 
 To remove an operator, remove both the mapping and the named account, then replace all workers. Removing only the mapping restores local password access. Coordinate public key rotation across all replicas. Test against an approved provider before deployment. Automated checks use ephemeral keys and synthetic identities.

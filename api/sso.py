@@ -13,10 +13,11 @@ from flask import Response, current_app, g, jsonify, request
 import jwt
 import requests
 
-from core.contracts import unique_object
+from core.contracts import invalid_constant, unique_object
 from core.limits import backend, count_attempt
 
 TTL = 300
+MAX_RESPONSE = 65536
 CALLBACK = "/auth/sso/callback"
 
 
@@ -78,13 +79,25 @@ def exchange(cfg, code, verifier):
         client.trust_env = False
         response = client.post(cfg["token_endpoint"], auth=(cfg["client_id"], cfg["client_secret"]),
                                data=dict(grant_type="authorization_code", code=code, code_verifier=verifier,
-                                         redirect_uri=cfg["redirect_uri"]), timeout=5, allow_redirects=False)
-        if response.status_code != 200:
-            raise ValueError("Provider rejected sign-in")
-        token = response.json()["id_token"]
-        if not isinstance(token, str):
-            raise ValueError("Invalid identity response")
-        return token
+                                         redirect_uri=cfg["redirect_uri"]), timeout=5,
+                               allow_redirects=False, stream=True)
+        try:
+            mime = response.headers.get("Content-Type", "").partition(";")[0].strip().lower()
+            if response.status_code != 200 or mime != "application/json":
+                raise ValueError("Provider rejected sign-in")
+            body = bytearray()
+            for chunk in response.iter_content(4096):
+                if len(body) + len(chunk) > MAX_RESPONSE:
+                    raise ValueError("Oversize provider response")
+                body.extend(chunk)
+            payload = json.loads(body.decode("utf-8"), object_pairs_hook=unique_object,
+                                 parse_constant=invalid_constant)
+            if (not isinstance(payload, dict) or "error" in payload
+                    or not isinstance(payload.get("id_token"), str) or not payload["id_token"]):
+                raise ValueError("Invalid identity response")
+            return payload["id_token"]
+        finally:
+            response.close()
 
 
 def install(bp):
@@ -124,7 +137,7 @@ def install(bp):
         nonce, verifier = json.loads(record)
         try:
             user, ttl = identify(cfg, exchange(cfg, data["code"], verifier), nonce)
-        except (jwt.InvalidTokenError, ValueError, TypeError, KeyError, requests.RequestException):
+        except (jwt.InvalidTokenError, ValueError, TypeError, KeyError, RecursionError, requests.RequestException):
             return "", 401
         if ttl <= 0:
             return "", 401
