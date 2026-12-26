@@ -41,6 +41,12 @@ The latest 200 cases display path, method, timestamp, matched rule IDs, reviewer
 
 `GET /api/reviews` accepts a `before` cursor. `POST /api/reviews/<case_id>` accepts `{"base":0,"label":"benign"}` for an initial review. Corrections append a new version, require the current base and write an operator event. Stale writes return 409. Labels never change enforcement. Tables `review_cases`, `review_feedback` and `case_events` must exist before workers start. With automatic creation disabled, run the schema initializer once with the new code before rolling out workers. Back up the history with request logs and include it in retention procedures.
 
+### Group repeated alerts
+
+Add `group=5m` to `GET /api/reviews` for a summary of the current authorized page. The response still contains every item, count and cursor. The extra `grouping` field lists case IDs, newest and oldest timestamps, the number of visible rows and the number folded. Windows start with the newest event and extend back less than five minutes. A continuous stream cannot keep a window open indefinitely.
+
+Only untouched, unassigned, pending cases with the same policy revision, decision, method, retained path and rule set can share a row. Reviewed, reopened, released, assigned and resolved cases stay separate, as do potentially truncated paths and cases without rules. Membership is recomputed per page and filter. The retained path omits query values and bodies. Grouping is a visual aid and does not establish that requests were identical. Apply labels and ownership changes to individual cases only.
+
 ### Case ownership and resolution
 
 Each review includes `workflow` with a state, owner, version and available actions. Send `POST /api/reviews/<case_id>/workflow` with `{"base":0,"action":"claim"}` using the workflow version, independent of the label version. Open cases start unassigned. Reviewers and administrators can claim work for themselves. Only the owner can resolve it. The owner or an administrator can release it. Any reviewer or administrator in the same application can reopen a resolved case for a new claim. Shared credentials cannot distinguish individuals, so use named operators.

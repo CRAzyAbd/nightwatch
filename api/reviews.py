@@ -7,6 +7,7 @@ from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from api import policies, workflow
+from core.alerts import group_page
 from api.audit import record
 from api.operations import FEEDBACK
 from storage.db import db, RequestLog, ReviewCase, Feedback
@@ -81,13 +82,16 @@ def list_cases():
     if state is not None and (len(request.args.getlist("state")) != 1 or
                               state not in ("open", "assigned", "mine", "resolved")):
         return jsonify(error="Invalid workflow state"), 400
+    if "group" in request.args and request.args.getlist("group") != ["5m"]:
+        return jsonify(error="Choose group=5m or omit group"), 400
     rows, cursor = recent(before, day, rule, revision, state)
+    extra = {"grouping": group_page(rows)} if "group" in request.args else {}
     groups = defaultdict(Counter)
     for row in rows:
         for rule in set(row["rules"]):
             groups[rule][row["label"]] += 1
     return jsonify(application=current_app.config["POLICY_APP"], items=rows, before=cursor,
-                   rules=groups, labels=Counter(r["label"] for r in rows))
+                   rules=groups, labels=Counter(r["label"] for r in rows), **extra)
 
 
 GUIDANCE = {
