@@ -659,6 +659,17 @@
     @media(max-width:820px){.case-trends{grid-template-columns:minmax(0,1fr);gap:8px}}
     #review-status {color:var(--cyan); margin:10px 0; font-size:13px}
     #review-rules {display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px}
+    .case-actions{flex-basis:100%;min-width:0}
+    .case-actions .filter-btn{min-height:30px}
+    .case-actions .case-state{font:12px var(--font-m);padding-right:8px;color:var(--text-dim);overflow-wrap:anywhere}
+    .case-state[data-state=assigned]{color:var(--cyan)}
+    .case-state[data-state=resolved]{color:var(--green)}
+    .case-timeline{flex:1 1 100%;min-width:0;padding:10px 16px;background:var(--ink);border-radius:12px;
+      font:12px/1.6 var(--font-m);overflow-wrap:anywhere;color:var(--text-dim)}
+    .case-timeline ol{margin:6px 0 6px 6px;padding-left:18px;border-left:1px solid var(--purple-bd);list-style:none}
+    .case-timeline li{position:relative;padding:4px 0}
+    .case-timeline li:before{content:"";position:absolute;left:-22px;top:10px;width:7px;height:7px;border-radius:50%;background:var(--cyan)}
+    .case-timeline time{display:inline-block;min-width:180px;color:var(--text-muted);margin-right:12px}
     #review-rules button {white-space:normal; overflow-wrap:anywhere; font:12px var(--font-m)}
     #review-scope{margin-top:8px}
     #review-rule{width:215px;max-width:100%;text-transform:uppercase}
@@ -1045,6 +1056,11 @@
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3>Block investigations</h3></div>
     <form id="review-scope" class="review-tools" aria-label="Search retained cases">
+      <select id="review-state" aria-label="Case ownership">
+        <option value="">All cases</option><option value="open">Unassigned</option>
+        <option value="mine">Assigned to me</option><option value="assigned">All assigned</option>
+        <option value="resolved">Resolved</option>
+      </select>
       <input id="review-rule" placeholder="Exact rule ID" aria-label="Exact rule ID" maxlength="64" pattern="[a-zA-Z][a-zA-Z0-9_\-]{0,63}" autocomplete="off">
       <input id="review-revision" placeholder="Revision" aria-label="Policy revision" inputmode="numeric" maxlength="10" pattern="0|[1-9][0-9]{0,9}" autocomplete="off">
       <button class="filter-btn active">Find cases</button>
@@ -1366,11 +1382,12 @@ async function loadReviews(before=null, change=null){
   status.textContent='Loading reviews…';
   try {
     if(change){
-      const res=await fetch('/api/reviews/'+change.id,{method:'POST',
-        headers:{...ah(),'Content-Type':'application/json'},body:JSON.stringify({label:change.label,base:change.base})});
+      const payload=change.action?{action:change.action,base:change.base}:{label:change.label,base:change.base};
+      const res=await fetch('/api/reviews/'+change.id+(change.action?'/workflow':''),{method:'POST',
+        headers:{...ah(),'Content-Type':'application/json'},body:JSON.stringify(payload)});
       if(epoch!==reviewEpoch) return;
       if(res.status===401) return handleUnauth();
-      if(!res.ok) throw Error(res.status===409?'Another review was saved. Reload latest cases.':'Review could not be saved.');
+      if(!res.ok) throw Error(res.status===409?'This case changed. Use Find cases to reload.':'Review could not be saved.');
     }
     await loadReviewHistory(epoch);
     if(epoch!==reviewEpoch) return;
@@ -1379,6 +1396,8 @@ async function loadReviews(before=null, change=null){
     if(reviewDay) query.set('day',reviewDay);
     if(reviewRule) query.set('rule',reviewRule);
     if(reviewRevision) query.set('revision',reviewRevision);
+    const state=reviewEl('state').value;
+    if(state) query.set('state',state);
     const response=await fetch('/api/reviews?'+query,{headers:ah()});
     if(epoch!==reviewEpoch) return;
     if(response.status===401) return handleUnauth();
@@ -1386,14 +1405,15 @@ async function loadReviews(before=null, change=null){
     const data=await response.json();
     if(epoch!==reviewEpoch) return;
     status.textContent=[data.application||'Local',...(reviewRule?[reviewRule]:[]),
-      ...(reviewRevision?['v'+reviewRevision]:[]),data.items.length+' cases',(data.labels.pending||0)+' pending',
+      ...(reviewRevision?['v'+reviewRevision]:[]),data.items.length+(data.items.length===1?' case':' cases'),(data.labels.pending||0)+' pending',
       (data.labels.benign||0)+' benign',(data.labels.malicious||0)+' malicious',(data.labels.uncertain||0)+' uncertain'].join(' · ');
     for(const [rule,counts] of Object.entries(data.rules)){
       const chip=document.createElement('button');
       chip.className='filter-btn'+(rule===reviewRule?' active':'');
       chip.setAttribute('aria-pressed',String(rule===reviewRule));
       chip.onclick=()=>findCases(rule===reviewRule?'':rule,reviewRevision);
-      chip.textContent=rule+' · '+(counts.benign||0)+' benign / '+Object.values(counts).reduce((a,b)=>a+b,0)+' matches';
+      const total=Object.values(counts).reduce((a,b)=>a+b,0);
+      chip.textContent=rule+' · '+(counts.benign||0)+' benign / '+total+(total===1?' match':' matches');
       reviewEl('rules').append(chip);
     }
     reviewEl('older').hidden = !data.before;
@@ -1416,10 +1436,12 @@ async function loadReviews(before=null, change=null){
         b.onclick=()=>loadReviews(before,{id:item.id,base:item.version,label});
         tools.append(b);
       }
-      row.append(info,tools);list.append(row);
+      row.append(info,tools);
+      renderWorkflow(row,item,before,epoch);
+      list.append(row);
     }
     filterReviewPage();
-    if(!before && !reviewDay && !reviewRule && !reviewRevision && data.application){
+    if(!before && !reviewDay && !reviewRule && !reviewRevision && !state && data.application){
       const res=await fetch('/api/reviews/recommendations',{headers:ah()});
       if(epoch!==reviewEpoch) return;
       if(res.status===401) return handleUnauth();
@@ -1432,7 +1454,7 @@ async function loadReviews(before=null, change=null){
       panel.append(heading);
       if(!advice.suggestions.length){
         const info=document.createElement('p');
-        info.textContent='Suggestions need three benign reviews for the same route and rule, with no conflicting or open cases on this page.';
+        info.textContent='Suggestions need three benign reviews for the same route and rule, with no conflicting or pending labels on this page.';
         info.style.fontSize='13px';panel.append(info);
       }
       for(const s of advice.suggestions){
@@ -1445,6 +1467,69 @@ async function loadReviews(before=null, change=null){
     }
   } catch(error){if(epoch===reviewEpoch) status.textContent=error.message}
 }
+function renderWorkflow(row,item,before,epoch){
+  const task=item.workflow;
+  const actions=document.createElement('div');
+  actions.className='review-tools case-actions';
+  const badge=document.createElement('span');
+  badge.className='case-state'; badge.dataset.state=task.state;
+  badge.textContent=task.owner?'Assigned to '+task.owner:task.state==='open'?'Unassigned':'Resolved';
+  actions.append(badge);
+  const captions={claim:'Claim',release:'Release',resolve:'Resolve',reopen:'Reopen'};
+  for(const action of task.actions){
+    const b=document.createElement('button');
+    b.className='filter-btn'; b.textContent=captions[action];
+    b.onclick=()=>loadReviews(before,{id:item.id,base:task.version,action});
+    actions.append(b);
+  }
+  const toggle=document.createElement('button');
+  toggle.className='filter-btn';toggle.textContent='Timeline';
+  const panel=document.createElement('div');
+  panel.className='case-timeline';panel.hidden=true;panel.id='case-timeline-'+item.id;
+  toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',panel.id);
+  const events=document.createElement('ol');
+  const status=document.createElement('div');status.setAttribute('role','status');
+  const older=document.createElement('button');older.className='filter-btn';older.hidden=true;
+  panel.append(events,status,older);
+  let loading=false,loaded=false,cursor=null;
+  async function load(){
+    if(loading) return;
+    loading=true; older.hidden=true;status.textContent='Loading timeline…';
+    try{
+      const query=cursor?'?'+new URLSearchParams({before:cursor}):'';
+      const result=await fetch('/api/reviews/'+item.id+'/timeline'+query,{headers:ah()});
+      if(epoch!==reviewEpoch) return;
+      if(result.status===401) return handleUnauth();
+      if(!result.ok) throw Error();
+      const data=await result.json();
+      if(epoch!==reviewEpoch) return;
+      for(const event of data.items){
+        const entry=document.createElement('li'),time=document.createElement('time');
+        time.dateTime=event.timestamp;time.textContent=event.timestamp.slice(0,19).replace('T',' ')+' UTC';
+        const action=event.kind==='label'?'Labeled '+event.value:
+          ({claim:'Claimed',release:'Released',resolve:'Resolved',reopen:'Reopened'})[event.value];
+        entry.append(time,action+' · '+event.actor);
+        events.append(entry);
+      }
+      loaded=true;cursor=data.before;
+      status.textContent=events.children.length?'':'No actions recorded yet.';
+      older.textContent='Earlier events';older.hidden=!cursor;
+    }catch{
+      if(epoch===reviewEpoch){
+        status.textContent='Timeline unavailable.';older.textContent='Retry';older.hidden=false;
+      }
+    }finally{loading=false}
+  }
+  older.onclick=load;
+  toggle.onclick=()=>{
+    panel.hidden=!panel.hidden;
+    toggle.setAttribute('aria-expanded',String(!panel.hidden));
+    toggle.classList.toggle('active',!panel.hidden);
+    if(!panel.hidden&&!loaded) load();
+  };
+  actions.append(toggle);
+  row.append(actions,panel);
+}
 function filterReviewPage(){
   const term=reviewEl('search').value.trim().toLowerCase(),label=reviewEl('filter').value;
   const rows=reviewEl('cases').children;
@@ -1454,7 +1539,7 @@ function filterReviewPage(){
     row.style.display=show?'':'none';
     if(show) visible++;
   }
-  reviewEl('filtered').textContent=(reviewDay?reviewDay+' UTC · ':'')+visible+' of '+rows.length+' cases on this page';
+  reviewEl('filtered').textContent=(reviewDay?reviewDay+' UTC · ':'')+visible+' of '+rows.length+(rows.length===1?' case':' cases')+' on this page';
 }
 reviewEl('search').oninput=reviewEl('filter').onchange=filterReviewPage;
 function findCases(rule,revision){
@@ -1462,6 +1547,7 @@ function findCases(rule,revision){
   reviewEl('search').value=reviewEl('filter').value='';
   loadReviews();
 }
+reviewEl('state').onchange=()=>findCases(reviewRule,reviewRevision);
 reviewEl('scope').onsubmit=event=>{
   event.preventDefault();
   const revision=reviewEl('revision').value;
@@ -1472,7 +1558,7 @@ reviewEl('scope').onsubmit=event=>{
   findCases(reviewEl('rule').value.toUpperCase(),revision);
 };
 reviewEl('latest').onclick=reviewEl('reset').onclick=()=>{
-  reviewDay='';findCases('','');
+  reviewDay='';reviewEl('state').value='';findCases('','');
 };
 reviewEl('period').onchange=()=>{reviewDay='';loadReviews()};
 async function loadReviewHistory(epoch){
