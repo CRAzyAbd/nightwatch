@@ -69,6 +69,7 @@ def main():
     mode.add_argument("--concurrent", action="store_true", help="Six local visitors and isolated carts")
     mode.add_argument("--sustained", action="store_true", help="Nine paced six-client windows with --shop")
     mode.add_argument("--endurance", action="store_true", help="18 paced store windows with resource sampling")
+    mode.add_argument("--long-run", action="store_true", help="27 paced store windows over at least 15 minutes")
     mode.add_argument("--scale", action="store_true", help="Compare 6, 12 and 24 local clients with --shop")
     mode.add_argument("--compare", action="store_true", help="Compare two shadow profiles on the same scripted actions")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
@@ -76,6 +77,8 @@ def main():
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.long_run and not args.shop:
+        parser.error("--long-run requires --shop")
     if args.endurance and not args.shop:
         parser.error("--endurance requires --shop")
     if args.scale and not args.shop:
@@ -86,9 +89,9 @@ def main():
         parser.error("--zip requires --shop")
     project = "nw-wp-" + secrets.token_hex(8)
     env = dict(os.environ, WP_POOL_SIZE="24" if args.pool else "0",
-               WP_CONCURRENT="1" if args.concurrent or args.sustained or args.endurance or args.scale else "0",
+               WP_CONCURRENT="1" if args.concurrent or args.sustained or args.endurance or args.long_run or args.scale else "0",
                WP_SCALE="1" if args.scale else "0", WP_QUOTA="3400" if args.scale else "500",
-               WP_SUSTAINED="extended" if args.endurance else "1" if args.sustained else "0",
+               WP_SUSTAINED="long" if args.long_run else "extended" if args.endurance else "1" if args.sustained else "0",
                WP_COMPARE="1" if args.compare else "0",
                WP_SOAK="1" if args.soak else "0", EDITOR_PASSWORD="",
                FIXTURE_PASSWORD=secrets.token_hex(24), FIXTURE_ROOT=secrets.token_hex(24))

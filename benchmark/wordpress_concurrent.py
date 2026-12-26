@@ -43,6 +43,7 @@ def peak_in_flight(intervals):
 def measure_stages():
     """Only the isolated probe runs both clients and the proxy in this process."""
     from api import operations
+    from flask import after_this_request
 
     samples = {name: [] for name in operations.STAGES}
     observe = operations.observe_stage
@@ -50,6 +51,12 @@ def measure_stages():
     def record(name, seconds):
         samples[name].append(seconds * 1000)
         observe(name, seconds)
+        if name == "upstream":
+            # Only the disposable fixture sees this response header.
+            @after_this_request
+            def annotate(response):
+                response.headers["X-Probe-Upstream-Us"] = str(round(seconds * 1e6))
+                return response
 
     with patch.object(operations, "observe_stage", record):
         yield samples
@@ -61,6 +68,15 @@ def stage_report(samples, count):
     return {name: summarize(values) for name, values in samples.items()}
 
 
+def paired_tail(pairs, count):
+    if len(pairs) != count or not pairs or any(u < 0 or u > elapsed + .01 for elapsed, u in pairs):
+        raise RuntimeError("Incomplete or inconsistent paired timings")
+    tail = sorted(pairs, reverse=True)[:ceil(.01 * count)]
+    return dict(samples=count, slowest_ms=round(tail[0][0], 2),
+                slowest_upstream_ms=round(tail[0][1], 2), tail_samples=len(tail),
+                tail_upstream_share=round(sum(u for _, u in tail) / sum(t for t, _ in tail), 4))
+
+
 def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False):
     from benchmark.wordpress_shadow import check_response, require, visitors
 
@@ -70,6 +86,7 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
         raise ValueError("Unsupported fixture size")
     barrier = Barrier(workers, timeout=45)
     plan = list(visitors())
+    pairs = []
 
     def visitor(index):
         intervals, expected = [], []
@@ -85,6 +102,10 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
                 result = client.request(method, base + path, data=data, json=payload, timeout=20,
                                         allow_redirects=False)
                 intervals.append((start, monotonic()))
+                if measure:
+                    value = result.headers.get("X-Probe-Upstream-Us", "")
+                    require(value.isdecimal(), "Missing fixture upstream duration")
+                    pairs.append(((intervals[-1][1] - start) * 1000, int(value) / 1000))
                 verdict = "MONITOR" if path == "/wp-login.php" or method == "POST" and payload else "ALLOW"
                 require(result.status_code == status and result.headers.get("X-Nightwatch-Verdict") == verdict,
                         f"Unexpected concurrent response on visitor {index + 1}: HTTP {result.status_code}, "
@@ -154,6 +175,7 @@ def _round(base, read_logs, last_id, shop, paced, workers=WORKERS, measure=False
                 decisions=Counter(row[-1] for row in expected))
     if measure:
         report["stage_ms"] = stage_report(stages, logged)
+        report["paired"] = paired_tail(pairs, logged)
         report["probe"] = dict(cpu_seconds=round(used, 3), average_cores=round(used / duration, 3),
                                peak_rss_mib=round(max(rss) / 1024, 2), rss_samples=len(rss))
     return report, timings, peak_in_flight(intervals)
@@ -185,13 +207,13 @@ def exercise_concurrent(base, read_logs, last_id, shop):
     return _round(base, read_logs, last_id, shop, False)[0]
 
 
-def exercise_sustained(base, read_logs, last_id, *, extended=False):
+def exercise_sustained(base, read_logs, last_id, *, extended=False, long_run=False):
     """Reconcile each window before the 1,000-row API limit evicts its earliest ID."""
     windows, timings = [], []
     totals = Counter()
     started = monotonic()
-    rounds = 18 if extended else 9
-    options = {"measure": True} if extended else {}
+    rounds = 27 if long_run else 18 if extended else 9
+    options = {"measure": True} if extended or long_run else {}
     for number in range(1, rounds + 1):
         report, samples, peak = _round(base, read_logs, last_id, True, True, **options)
         if peak < 2 or report["verified_logs"] != 213 or report["carts_verified"] != WORKERS:
@@ -201,6 +223,8 @@ def exercise_sustained(base, read_logs, last_id, *, extended=False):
         timings.extend(samples)
         windows.append(dict(window=number, peak_in_flight=peak, **report))
     elapsed = monotonic() - started
+    if long_run and elapsed < 900:
+        raise RuntimeError("Long run ended before fifteen minutes")
     if extended and elapsed < 600:
         raise RuntimeError("Endurance run ended before ten minutes")
     if elapsed < 300:

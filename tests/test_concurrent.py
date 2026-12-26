@@ -15,6 +15,23 @@ class ConcurrentTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 reconcile(changed, expected, 4)
 
+    def test_upstream_duration_stays_on_its_own_fixture_response(self):
+        from flask import Flask
+        from api import operations
+        app = Flask(__name__)
+
+        @app.get("/<int:ms>")
+        def response(ms):
+            operations.observe_stage("upstream", ms / 1000)
+            return "ok"
+
+        client = app.test_client()
+        header = "X-Probe-Upstream-Us"
+        with concurrent.measure_stages():
+            self.assertEqual(client.get("/20").headers[header], "20000")
+            self.assertEqual(client.get("/90").headers[header], "90000")
+        self.assertNotIn(header, client.get("/5").headers)
+
     def test_partial_stage_measurements_fail(self):
         with self.assertRaises(RuntimeError):
             concurrent.stage_report({"storage": [4], "engine": [1, 2]}, 2)
@@ -79,6 +96,21 @@ class ConcurrentTests(unittest.TestCase):
         run(630)
         with self.assertRaisesRegex(RuntimeError, "ten minutes"):
             run(599)
+
+    def test_long_run_and_correlated_tail(self):
+        report = dict(verified_logs=213, carts_verified=6, decisions={"ALLOW": 213})
+        with patch.object(concurrent, "_round", return_value=(report, [1]*213, 6)), patch.object(
+                concurrent, "monotonic", side_effect=[0, 946, 0, 899]):
+            result = concurrent.exercise_sustained("http://127.0.0.1:8000", None, 0, long_run=True)
+            self.assertEqual((len(result["windows"]), result["verified_logs"]), (27, 5751))
+            with self.assertRaisesRegex(RuntimeError, "fifteen"):
+                concurrent.exercise_sustained("http://127.0.0.1:8000", None, 0, long_run=True)
+        paired = concurrent.paired_tail([(100, 20), (90, 80)] + [(5, 2)] * 99, 101)
+        self.assertEqual(paired["slowest_upstream_ms"], 20)
+        self.assertEqual(paired["tail_samples"], 2)
+        for pairs in ([], [(1, 2)], [(2, -1)]):
+            with self.assertRaises(RuntimeError):
+                concurrent.paired_tail(pairs, 1)
 
     def test_rejects_serial_or_short_run(self):
         report = dict(verified_logs=213, carts_verified=6, decisions={"ALLOW": 213})

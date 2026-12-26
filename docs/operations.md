@@ -157,6 +157,8 @@ The [aggregate run](wordpress-soak.json) reports the timed phase separately unde
 
 ### Sustained concurrent store test
 
+Run `python scripts/check_wordpress.py --shop --long-run` for 27 windows over at least 15 minutes. Each measured request in the isolated fixture pairs client elapsed time with its own upstream duration. The timing header is injected only by the test process. Each window reports the upstream contribution to the slowest response and the upstream share of elapsed time across its slowest 1% (rounded up). An incomplete or inconsistent pair fails the rehearsal.
+
 Use `python scripts/check_wordpress.py --shop --endurance` for the extended variant. The loopback fixture runs 18 paced six-client windows over at least ten minutes. It requires 3,834 matching logs and verifies 108 isolated shopping carts. Each window also captures stage timings, process CPU time and peak resident memory. The sampled process includes the local clients and the proxy. The SQLite database is local to the probe. WordPress and its database run separately. This measures short-term behavior only.
 
 [Extended store results](wordpress-endurance.json) · Over 633.904 seconds, all 3,834 logs and 108 carts reconciled. The rules-only proxy allowed 3,456 requests and monitored 378, with zero would-blocks. Every window reached six overlapping requests. End-to-end latency was 55.17 ms at p50, 69.78 ms at p95 and 75.78 ms at p99. Window two included a 1,054.59 ms maximum and the upstream stage peaked at 1,035.88 ms in the same window. Aggregate samples cannot link those two maxima to a specific request.
