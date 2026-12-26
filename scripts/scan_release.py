@@ -84,6 +84,10 @@ def scan(inventory, cache, dest):
     return groups
 
 
+def blocked(groups):
+    return any(set(g["findings"]) & {"HIGH", "CRITICAL"} for g in groups.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path)
@@ -94,7 +98,7 @@ def main():
     args = parser.parse_args()
     groups = scan(load_inventory(args.inventory, args.trusted_key), args.cache, args.report)
     print(json.dumps(groups, indent=2, sort_keys=True))
-    if args.fail_high and any(set(g["findings"]) & {"HIGH", "CRITICAL"} for g in groups.values()):
+    if args.fail_high and blocked(groups):
         raise SystemExit(2)
 
 

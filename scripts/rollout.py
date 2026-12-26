@@ -10,10 +10,12 @@ if __package__:
     from .pilot import ROOT, COMPOSE, ready
     from .release import version_tag
     from .release_signature import load_inventory
+    from .scan_release import scan, blocked
 else:
     from pilot import ROOT, COMPOSE, ready
     from release import version_tag
     from release_signature import load_inventory
+    from scan_release import scan, blocked
 
 REPLICAS = ("peer", "waf")
 
@@ -68,18 +70,33 @@ def replace(name, build):
     print(f"Verified {name} at {image[:19]}", flush=True)
 
 
+def preflight(inventory, key, cache, report, activate):
+    if activate and not (key and cache and report):
+        raise SystemExit("Activation requires --trusted-key, --cache and --report")
+    if bool(cache) != bool(report):
+        raise SystemExit("Supply --cache and --report together")
+    if report and report.resolve().is_relative_to(ROOT):
+        raise SystemExit("Keep the private report outside the checkout")
+    data = load_inventory(inventory, key)
+    if data.get("profile") != "rules":
+        raise SystemExit("Staging requires a rules-only inventory")
+    if cache and blocked(scan(data, cache, report)):
+        raise SystemExit("High or critical package findings prevent rollout")
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path)
     parser.add_argument("--trusted-key", type=Path,
                         help="Require a detached signature from this trusted public key before touching Docker")
+    parser.add_argument("--cache", type=Path, help="Fresh local Trivy cache")
+    parser.add_argument("--report", type=Path, help="New private report outside the checkout")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--rehearse", action="store_true", help="Fail the last acceptance check and verify recovery")
     mode.add_argument("--activate", action="store_true", help="Leave a passing candidate running on the fixture")
     args = parser.parse_args()
-    data = load_inventory(args.inventory, args.trusted_key)
-    if data.get("profile") != "rules":
-        raise SystemExit("Staging requires a rules-only inventory")
+    data = preflight(args.inventory, args.trusted_key, args.cache, args.report, args.activate)
     tag = data["tag"]
     if inspect("image", "inspect", "-f", '{{index .Config.Labels "io.nightwatch.profile"}}', tag) != "rules":
         raise SystemExit("Unexpected staging image profile")

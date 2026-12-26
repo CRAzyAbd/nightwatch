@@ -26,7 +26,7 @@ python3 scripts/release_signature.py verify "$INVENTORY" "$TRUSTED_PUBLIC_KEY"
 python3 scripts/rollout.py "$INVENTORY" --trusted-key "$TRUSTED_PUBLIC_KEY" --rehearse
 ```
 
-Set the variables to file paths. The signature covers the exact inventory bytes, including revision, package list and image ID. The rollout verifies before any Docker operation and compares the local image with the signed ID. Omitting `--trusted-key` retains the unsigned lab workflow. Use a fixed trusted path in controlled automation. CI exercises this path with a disposable key. No production key or registry signature is provisioned.
+Set the variables to file paths. The signature covers the exact inventory bytes, including revision, package list and image ID. The rollout verifies before any Docker operation and compares the local image with the signed ID. Only a rollback rehearsal can omit `--trusted-key`. Use a fixed trusted path in controlled automation. CI exercises this path with a disposable key. No production key or registry signature is provisioned.
 
 ## Rehearse automatic rollback
 
@@ -38,7 +38,16 @@ python3 scripts/rollout.py ../nightwatch-inventories/v1.2.3-0123456789ab.json --
 
 Substitute the exact inventory path printed by the builder. The controller verifies the revision, version, candidate image ID, source settings and both healthy starting images. It replaces the peer first, waits for health and checks loopback HTTPS, then repeats for the other replica. The rehearsal rejects the candidate after both replacements. It restores the prior images in reverse order, including any partially replaced service, and verifies both IDs and HTTPS readiness. A real failure still exits unsuccessfully, including when rollback itself is incomplete.
 
-Use `--activate` only for a reviewed fixture candidate that should stay running after successful checks. A later base Compose recreation can replace it. This controller handles failures during the command. It cannot recover from a host crash or revert data changes. Retain the original image references separately and verify the desired release after any interruption.
+### Require a scan before activation
+
+Use `--activate` only for a reviewed rules-only fixture candidate that should stay running after successful checks. It now requires a trusted signature and a fresh local Trivy scan on the signed image before any replacement. Prepare the cache as described below. Supply a new private report path outside the checkout for each run. Missing evidence, an incomplete scan or a high or critical finding stops the rollout. Include the same options with `--rehearse` to exercise this path with automatic rollback.
+
+```bash
+python3 scripts/rollout.py "$INVENTORY" --trusted-key "$TRUSTED_PUBLIC_KEY" \
+  --cache "$CACHE" --report "$REPORT" --activate
+```
+
+This command changes only the synthetic staging project. A later base Compose recreation can replace it. This controller handles failures during the command. It cannot recover from a host crash or revert data changes. Retain the original image references separately and verify the desired release after any interruption.
 
 ## Offline training image
 
@@ -57,6 +66,6 @@ trivy image --disable-telemetry --cache-dir "$CACHE" --download-db-only
 python3 scripts/scan_release.py "$INVENTORY" "$CACHE" "$REPORT" --trusted-key "$TRUSTED_PUBLIC_KEY" --fail-high
 ```
 
-The command checks database dates, exact image ID and coverage of the installed Alpine, Wolfi or legacy Debian packages and Python distributions, including versions. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. This is a separate release check. The staging rehearsal does not run it automatically.
+The command checks database dates, exact image ID and coverage of the installed Alpine, Wolfi or legacy Debian packages and Python distributions, including versions. It saves the full local report with the database metadata and severity counts. With `--fail-high`, exit 2 after a successful scan means high or critical findings require review, including ones without listed fixes. Treat other nonzero exits as incomplete evidence. The standalone command is useful before signing. Activation always rescans. The staging rehearsal scans only when given a cache and report path.
 
 Counts are package findings, so a single advisory can appear several times. Bundled dependency inventories can contain additional components. Review the affected layer, usage and available fixes. Keep detailed findings private and share a minimized report with the maintainer through an authorized private channel.

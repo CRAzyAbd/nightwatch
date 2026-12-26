@@ -1,7 +1,10 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from scripts.release import apk_versions, verify_lock, version_tag
-from scripts.rollout import roll
+from scripts.rollout import roll, preflight
 
 
 class ReleaseTests(unittest.TestCase):
@@ -15,6 +18,28 @@ class ReleaseTests(unittest.TestCase):
         for lock in ("", "my-pkg==2", "my-pkg==1\nother==5"):
             with self.assertRaises(ValueError):
                 verify_lock(expected, lock)
+
+    def test_activation_requires_signed_clean_rules_image(self):
+        with TemporaryDirectory() as temp, patch("scripts.rollout.scan") as scan, \
+                patch("scripts.rollout.load_inventory") as load:
+            report = Path(temp) / "report"
+            for missing in (["key", None, None], [None, "cache", report], ["key", "cache", None]):
+                with self.assertRaises(SystemExit):
+                    preflight("inventory", *missing, True)
+            load.assert_not_called()
+            load.return_value = {"profile": "trainer"}
+            args = ("inventory", "key", "cache", report, True)
+            with self.assertRaises(SystemExit):
+                preflight(*args)
+            scan.assert_not_called()
+            load.return_value = {"profile": "rules"}
+            for severity in ("HIGH", "CRITICAL"):
+                scan.return_value = {"python-pkg": {"findings": {severity: 1}}}
+                with self.assertRaisesRegex(SystemExit, "findings"):
+                    preflight(*args)
+            scan.return_value = {"python-pkg": {"findings": {}}}
+            self.assertEqual(preflight(*args), load.return_value)
+            scan.assert_called_with(load.return_value, "cache", report)
 
     def test_rollback_includes_a_partial_update(self):
         previous = {"peer": "a", "waf": "b"}
