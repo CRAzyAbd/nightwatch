@@ -1,0 +1,53 @@
+[
+  {
+    "workers": 6,
+    "rounds": 500,
+    "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+    "reference": {
+      "samples": 177000,
+      "p50_us": 71.417,
+      "p95_us": 163.541,
+      "p99_us": 179.25
+    },
+    "candidate": {
+      "samples": 177000,
+      "p50_us": 60.708,
+      "p95_us": 141.291,
+      "p99_us": 156.0
+    }
+  },
+  {
+    "workers": 6,
+    "rounds": 500,
+    "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+    "reference": {
+      "samples": 177000,
+      "p50_us": 75.125,
+      "p95_us": 163.958,
+      "p99_us": 179.625
+    },
+    "candidate": {
+      "samples": 177000,
+      "p50_us": 64.25,
+      "p95_us": 141.917,
+      "p99_us": 158.208
+    }
+  },
+  {
+    "workers": 6,
+    "rounds": 500,
+    "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+    "reference": {
+      "samples": 177000,
+      "p50_us": 81.5,
+      "p95_us": 164.583,
+      "p99_us": 181.417
+    },
+    "candidate": {
+      "samples": 177000,
+      "p50_us": 69.375,
+      "p95_us": 142.208,
+      "p99_us": 158.625
+    }
+  }
+]

@@ -39,6 +39,19 @@ class PortableTests(unittest.TestCase):
         row[FEATURES[0]] = 1
         self.assertEqual(model.predict(row)["agreement"], "unanimous_attack")
 
+    def test_grouped_trees_preserve_order_thresholds_and_rounding(self):
+        from benchmark.inference import reference
+        def split(x):
+            return [0, 0, x, [1, 1, -x, x]]
+
+        trees = [split(1e8), split(1), split(-1e8), 2, -2, [0, .01, .5, 1], split(.25)]
+        model = self.model(xgb=trees)
+        self.assertEqual(len(model._runs), 4)
+        for x in (-1, 0, 1e-10, .01, .1, 1):
+            for y in (.1, 1 - 1e-9, 1, 2):
+                row = [x, y] + [0] * (len(FEATURES) - 2)
+                self.assertEqual(model.probabilities(row), reference(model, row))
+
     def test_reject_incompatible_or_unbounded_models(self):
         deep = 1
         for _ in range(17):

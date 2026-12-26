@@ -1,4 +1,5 @@
 """Bounded data-only inference for NIGHTWATCH's binary, numerical tree models."""
+from itertools import groupby
 import hashlib
 import os
 import json
@@ -13,6 +14,7 @@ BUNDLE = Path("/bundle/ensemble.json")
 FEATURES = list(extract({}))
 MAX_BYTES = 8 * 1024 * 1024
 FLOAT = Struct("f")
+VECTOR = Struct(f"{len(FEATURES)}f")
 
 
 def single(value):
@@ -49,6 +51,23 @@ def leaf(node, values, strict=False):
     return node
 
 
+def splits(node):
+    if type(node) is tuple:
+        index, threshold, left, right = node
+        return index, threshold, splits(left), splits(right)
+    return None
+
+
+def ordered_leaves(nodes):
+    # Adjacent trees with the same splits take the same path for every input.
+    # Retain each contribution in order for XGBoost's float32 accumulation.
+    first = nodes[0]
+    if type(first) is not tuple:
+        return nodes
+    return (first[0], first[1], ordered_leaves([t[2] for t in nodes]),
+            ordered_leaves([t[3] for t in nodes]))
+
+
 def sigmoid(score):
     return 1 / (1 + math.exp(-max(-700, score)))
 
@@ -83,13 +102,17 @@ class PortableEnsemble:
                 raise ValueError("Invalid tree count")
             setattr(self, key, [tree(t, key == "rf") for t in trees])
 
+        self._runs = [ordered_leaves(list(group)) for _, group in groupby(self.xgb, splits)]
+
     def probabilities(self, row):
         scaled = [(x - m) / s for x, m, s in zip(row, self.mean, self.scale, strict=True)]
-        vector = [single(x) for x in scaled]
+        vector = VECTOR.unpack(VECTOR.pack(*scaled))
         forest = sum(leaf(t, vector) for t in self.rf) / len(self.rf)
         margin = self.bias
-        for t in self.xgb:
-            margin = single(margin + leaf(t, vector, strict=True))
+        pack, unpack = FLOAT.pack, FLOAT.unpack
+        for run in self._runs:
+            for increment in leaf(run, vector, strict=True):
+                margin = unpack(pack(margin + increment))[0]
         return {"RandomForest": forest, "XGBoost": sigmoid(margin),
                 "LightGBM": sigmoid(sum(leaf(t, scaled) for t in self.lgbm))}
 

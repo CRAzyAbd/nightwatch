@@ -200,3 +200,9 @@ Within each application and class, take the first distinct, nonconflicting reque
 Append `--require calibrated --budget 0.01` (or `--require retrained`) to return exit status 1 if any application fails. The default experimental budget applies to **eligible benign reviews** and is separate from the false-block budget. Each application needs at least one positive review, fewer benign reviews, no newly reviewed benign input, no lost positive review and a 95% Wilson upper bound within budget. Intervals assume independent samples and are descriptive on this curated corpus. Passing is only a screening result.
 
 The calibrated crAPI candidate gained 101 positive reviews and lost none, but three benign reviews out of 69 exceed this budget. The raw crAPI candidate lost three existing positive reviews despite its net gain. WordPress lost 706 positive reviews with the calibrated model. Neither model clears the screen.
+
+## Portable inference latency
+
+`ML_ENABLED=false python -m benchmark.inference ../ml-evaluate/ensemble.json --workers 6 --rounds 500` compares reference and grouped traversal on the same vectors. Six local processes each warm up for two rounds, then time both versions on 59 synthetic WordPress visitor inputs per round, alternating order. The timer covers model probabilities only. Feature extraction, request handling, storage, model loading and network I/O are outside this measurement.
+
+Across [three runs](inference.json) of 177,000 pairs each, p99 fell from 179–181 µs to 156–159 µs. All three probabilities matched exactly in every pair and in a separate pass over the 11,549 public inputs. Adjacent XGBoost trees with identical splits share a path. Leaf contributions still accumulate individually in original order with single-precision rounding. The benefit depends on tree structure and CPU load.
