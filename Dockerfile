@@ -29,7 +29,11 @@ EXPOSE 8000
 CMD ["python", "-m", "scripts.serve"]
 
 FROM runtime AS probe
-COPY --chmod=644 benchmark/wordpress*.py benchmark/__init__.py benchmark/
+USER root
+COPY benchmark/wordpress*.py benchmark/__init__.py benchmark/
+RUN chmod 755 benchmark && chmod 644 benchmark/*.py
+USER 1000:1000
+RUN python -c 'import benchmark.wordpress_shadow, benchmark.wordpress_concurrent, benchmark.wordpress_compare'
 
 FROM runtime AS release
 
