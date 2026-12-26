@@ -267,3 +267,26 @@ Only eight distinct inputs reached priority, yet they represented 86% of records
 Run `ML_ENABLED=false python -m benchmark.alert_volume ../nw-eval ../ml-evaluate/ensemble.json` in the training environment. This offline check uses the original portable bundle and July 20–29 benign SR-BH records. Scoring uses the same visible fields as the earlier evaluation. Recorded time and source equality inform grouping only. The benchmark retains source ordinals in memory and emits counts only.
 
 On [7,157 non-overlapping pages](alert-volume.json) of up to 50 records, the original model produced 357,808 advisories. The five-minute groups displayed 35,446 rows and folded 322,362 observations (90.1%). Each member ID appeared exactly once. This static replay approximates successive full dashboard pages. The live dashboard refreshes its most recent 50 records and can revisit earlier events. The result measures fewer initial rows on repetitive traffic. It gives no estimate of time saved, recall or false-positive reduction.
+
+## Application-owned JSON values
+
+A reviewed route policy can constrain a public string option or a top-level integer field. For example, a catalog service that accepts only two currency codes and whole minor units in a documented range can use this contract.
+
+```json
+{
+  "@PUT /catalog/{id}/price": {
+    "limits": {},
+    "numeric": [],
+    "json": {
+      "fields": {"currency": ["string"], "price": ["number"]},
+      "required": ["price"],
+      "enum": {"currency": ["USD", "EUR"]},
+      "integer_range": {"price": [0, 5000]}
+    }
+  }
+}
+```
+
+The optional currency must match exactly when present. The price must be a JSON integer, including either boundary. A decimal literal such as `3.0` fails this integer contract. Constraints apply only to declared fields with a single compatible type. Each section allows up to 32 fields. Each enum allows 1–32 unique public tokens of up to 64 ASCII letters, digits, underscores, hyphens or dots. Integer bounds must be between −9,007,199,254,740,991 and 9,007,199,254,740,991.
+
+Use application documentation and the owner’s approval to set these values. Never include credentials, personal data or per-user permissions. Traffic learning retains types and names only. Start in monitor mode, inspect `PROFILE_JSON_ENUM` and `PROFILE_JSON_RANGE` in shadow, and verify supported clients before enforcing. The backend remains responsible for authorization and business rules. This synthetic example does not change the published crAPI replay figures.

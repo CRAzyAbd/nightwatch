@@ -51,7 +51,7 @@ def invalid_constant(_):
     raise ValueError("Nonstandard JSON constant")
 
 
-def shape(req):
+def payload(req):
     headers = req.get("headers") or {}
     mime = next((v for k, v in headers.items() if k.lower() == "content-type"), "")
     if mime.partition(";")[0].strip().lower() != "application/json":
@@ -63,7 +63,13 @@ def shape(req):
         return None
     if not isinstance(obj, dict) or len(obj) > 128:
         return None
-    return {name: TYPES[type(value)] for name, value in obj.items()}
+    return obj
+
+
+def shape(req):
+    obj = payload(req)
+    if obj is not None:
+        return {name: TYPES[type(value)] for name, value in obj.items()}
 
 
 def draft_json(rows):
@@ -84,25 +90,55 @@ def draft_json(rows):
     return {"fields": {k: sorted(v) for k, v in types.items()}, "required": sorted(required)}
 
 
+def valid_constraints(spec, fields):
+    # Only an application owner supplies these values. Traffic learning never
+    # promotes observed field contents to trusted policy.
+    for kind in ("enum", "integer_range"):
+        if kind not in spec:
+            continue
+        constraints = spec[kind]
+        if not isinstance(constraints, dict) or not 1 <= len(constraints) <= 32:
+            return False
+        for name, values in constraints.items():
+            if not isinstance(values, list):
+                return False
+            if kind == "enum":
+                if (fields.get(name) != ["string"] or not 1 <= len(values) <= 32 or
+                        any(not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", v)
+                            for v in values) or len(set(values)) != len(values)):
+                    return False
+            elif (fields.get(name) != ["number"] or len(values) != 2 or
+                  any(type(v) is not int or abs(v) >= 2**53 for v in values) or values[0] > values[1]):
+                return False
+    return True
+
+
 def valid(spec):
-    if not isinstance(spec, dict) or set(spec) != {"fields", "required"}:
+    if not isinstance(spec, dict) or not {"fields", "required"} <= set(spec) <= {
+            "fields", "required", "enum", "integer_range"}:
         return False
     fields, required = spec["fields"], spec["required"]
-    return (isinstance(fields, dict) and len(fields) <= 128
+    return (isinstance(fields, dict) and len(fields) <= 128 and valid_constraints(spec, fields)
             and isinstance(required, list) and all(isinstance(k, str) and k in fields for k in required)
             and all(isinstance(v, list) and v and all(t in TYPES.values() for t in v)
                     for v in fields.values()))
 
 
 def check(spec, req):
-    fields = shape(req)
+    fields = payload(req)
     if fields is None:
         return "JSON_OBJECT"
     if any(k not in fields for k in spec["required"]):
         return "JSON_REQUIRED"
-    for k, t in fields.items():
+    for k, value in fields.items():
         if k not in spec["fields"]:
             return "JSON_FIELD"
-        if t not in spec["fields"][k]:
+        if TYPES[type(value)] not in spec["fields"][k]:
             return "JSON_TYPE"
+    for name, options in spec.get("enum", {}).items():
+        if name in fields and fields[name] not in options:
+            return "JSON_ENUM"
+    for name, (lo, hi) in spec.get("integer_range", {}).items():
+        if name in fields and (type(fields[name]) is not int or not lo <= fields[name] <= hi):
+            return "JSON_RANGE"
     return None
