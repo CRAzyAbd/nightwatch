@@ -149,7 +149,11 @@ The [aggregate run](wordpress-soak.json) reports the timed phase separately unde
 
 ### Sustained concurrent store test
 
-Use `python scripts/check_wordpress.py --shop --endurance` for the extended variant. The loopback fixture runs 18 paced six-client windows over at least ten minutes. It requires 3,834 matching logs and verifies 108 isolated shopping carts. Each window also captures stage timings, process CPU time and peak resident memory. The sampled process includes the local clients and the proxy. The database and store run separately. This measures short-term behavior only.
+Use `python scripts/check_wordpress.py --shop --endurance` for the extended variant. The loopback fixture runs 18 paced six-client windows over at least ten minutes. It requires 3,834 matching logs and verifies 108 isolated shopping carts. Each window also captures stage timings, process CPU time and peak resident memory. The sampled process includes the local clients and the proxy. The SQLite database is local to the probe. WordPress and its database run separately. This measures short-term behavior only.
+
+[Extended store results](wordpress-endurance.json) · Over 633.904 seconds, all 3,834 logs and 108 carts reconciled. The rules-only proxy allowed 3,456 requests and monitored 378, with zero would-blocks. Every window reached six overlapping requests. End-to-end latency was 55.17 ms at p50, 69.78 ms at p95 and 75.78 ms at p99. Window two included a 1,054.59 ms maximum and the upstream stage peaked at 1,035.88 ms in the same window. Aggregate samples cannot link those two maxima to a specific request.
+
+Peak resident memory rose from 84.58 MiB in the first window to 88.06 MiB in the last, with a maximum of 88.09 MiB. Window averages ranged from 0.032 to 0.042 CPU cores. The fixture ran on a shared local host at a paced 6.05 requests per second. This duration cannot rule out slow memory growth or establish capacity at production load.
 
 Run `python3 scripts/check_wordpress.py --shop --sustained` on the disposable installation. The pinned local ZIP option also works. The five extensions `--scale`, `--sustained`, `--concurrent`, `--compare` and `--soak` run separately so their log ranges cannot overlap. The **NIGHTWATCH store endurance** workflow offers the same sustained run on demand.
 

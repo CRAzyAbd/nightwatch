@@ -140,6 +140,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Retraining and calibration](docs/public-apps.md#offline-advisory-calibration)** · The calibrated candidate cut benign reviews from 3,120 to 668 on the same sample. It lost 706 WordPress positive reviews. Both candidates remain offline. The [per-application check](docs/public-apps.md#check-individual-advisory-changes) tracks every added and lost review.
 
+**[WordPress recovery](docs/public-apps.md#wordpress-advisory-recovery)** · The offline candidate recovered all 706 lost positive reviews but added 1,798 benign reviews. On [later benign traffic](docs/public-apps.md#later-wordpress-review-volume), eight distinct inputs accounted for 307,797 priority signals. Only VAmPI cleared the separate [per-application priority screen](docs/public-apps.md#application-specific-priority-thresholds). No model was promoted.
+
 **[Portable scoring](docs/public-apps.md#portable-inference-latency)** · Sharing identical tree paths reduced p99 scoring time from 179–181 µs to 156–159 µs across three six-worker runs. All three probabilities matched exactly on the public sample. These timings cover inference alone.
 
 **[Rules-only container](docs/hardening.md#container-comparison)** · The patched Alpine image measured 195 MB, down from 393 MB. The local scan matched all 38 OS packages and 29 Python distributions against the inventory and reported zero findings. Rescan every release.
@@ -178,6 +180,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[crAPI route coverage](docs/public-apps.md#explicitly-closed-api-inventories)** · A partial policy can now require listed routes under selected API prefixes. Closing three GET inventories raised detection from 99 to 186 of 389 positive records, matching the structured result above. Both policies blocked zero of 180 benign records. Counting distinct nonconflicting inputs gives 185 of 188 positives and zero of 69 benign inputs. This small sample leaves the policy on hold.
 
+**[crAPI repeat analysis](docs/public-apps.md#crapi-repeat-coverage)** · One input with conflicting labels accounted for 200 of 203 missed positive records. A 60-second repeat window surfaced 140 of those records. The combined replay also flagged four benign records. [Optional shadow telemetry](docs/operations.md#shadow-mode) counts repeats without changing decisions.
+
 **Pilot an application** · [Connect a backend](docs/operations.md#onboard-a-backend) · [Preview and roll back policies](docs/operations.md#application-policies) · [Inspect would-block decisions](docs/operations.md#shadow-mode)
 
 **WordPress shadow check** · [Run it locally](docs/operations.md#wordpress-shadow-rehearsal) with `python3 scripts/check_wordpress.py`. WordPress 7.2 returned the expected content for all 59 scripted visitor actions. None would have been blocked. A separate form control verified shadow forwarding.
@@ -187,6 +191,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 **[Compare shadow policies](docs/operations.md#compare-shadow-policies-on-wordpress)** · On the same 71 scripted WordPress actions, an isolated candidate reduced would-blocks from 12 to zero while flagging all five policy controls, including missing or mismatched collection selectors. No default policy changed.
 
 **[Store concurrency](docs/operations.md#sqlite-write-contention)** · With 24 clients, p99 fell from **793–896 ms to 214–240 ms** and throughput rose from 171 to 190–193 requests per second. Median latency rose from 79–82 ms to 115–116 ms. All 2,982 decisions and 84 isolated carts reconciled in each completed run. [Stage timings](docs/wordpress-performance.json) cover a local SQLite fixture with WooCommerce.
+
+**[Extended store rehearsal](docs/operations.md#sustained-concurrent-store-test)** · `python3 scripts/check_wordpress.py --shop --endurance` verified 3,834 requests and 108 carts in 10 minutes 34 seconds. Six paced clients saw a p99 of 75.78 ms and a maximum of 1,054.59 ms.
 
 **[Sustained concurrent store test](docs/operations.md#sustained-concurrent-store-test)** · `python3 scripts/check_wordpress.py --shop --sustained` exercises 54 isolated carts and checks 1,917 decisions across nine windows.
 
