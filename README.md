@@ -133,6 +133,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **What the scores mean.** The bundled generator produces 406 synthetic examples, split evenly between benign and attack labels. The [saved report](ml/saved_models/training_report.json) shows F1 of 1.00 for each model on 82 held-out examples after training on 324. The scaler is fitted separately for each training fold. These results describe one small synthetic dataset. The book search above illustrates why real traffic needs separate evaluation.
 
+**[Full ML container](docs/ml-release.md)** · All three models run from one read-only numeric export. The Linux ARM64 proxy measured 195 MB, down from 1,643 MB. Its scan reported zero package findings. The separate offline trainer has one unresolved high-severity finding.
+
+**[Public model evaluation](docs/public-apps.md#numeric-ensemble-compared-with-rules)** · Blocking decisions were unchanged across 11,549 public inputs. The model flagged 3,120 benign inputs for review. Keep the ensemble offline and validate each application in shadow mode.
+
 **[Rules-only container](docs/hardening.md#container-comparison)** · The patched Alpine image measured 195 MB, down from 393 MB. The local scan matched all 38 OS packages and 29 Python distributions against the inventory and reported zero findings. Rescan every release.
 
 [Build a local release candidate](docs/releases.md) · Choose a rules-only or full image. [Sign the inventory](docs/releases.md#sign-and-verify-the-inventory), [scan installed packages](docs/releases.md#inspect-dependency-findings) and rehearse a rollback on both staging replicas.
