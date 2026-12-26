@@ -18,6 +18,13 @@ class AdvisoryTests(unittest.TestCase):
         self.assertNotIn("catalog", str(data))
         self.assertNotIn("192.0", str(data))
 
+    def test_replay_never_groups_across_pages(self):
+        from benchmark.alert_volume import measure
+        row = dict(url="/catalog", method="GET", verdict="ALLOW", shadow_verdict=None,
+                   ml_score=.92, ml_agreement=None, risk_score=.4, ml_review=True)
+        events = [("2026-01-01T00:00:00+00:00", i, 0, row) for i in range(51)]
+        self.assertEqual(measure(events, 50), dict(pages=2, alerts=51, folded=49, visible=2))
+
     def test_dashboard_limits_to_visible_page(self):
         c = client("shop")
         with c.application.app_context():

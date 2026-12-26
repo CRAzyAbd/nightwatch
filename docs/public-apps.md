@@ -261,3 +261,9 @@ Run `ML_ENABLED=false python -m benchmark.wordpress_drift ../nw-eval ../ml-evalu
 | Distinct inputs absent from earlier partitions | 11 | 0 | 0 | 11 |
 
 Only eight distinct inputs reached priority, yet they represented 86% of records. Counting distinct cases alone would substantially understate operator volume. This window has no positive labels and cannot measure recall. Keep recovery offline.
+
+## Advisory grouping replay
+
+Run `ML_ENABLED=false python -m benchmark.alert_volume ../nw-eval ../ml-evaluate/ensemble.json` in the training environment. This offline check uses the original portable bundle and July 20–29 benign SR-BH records. Scoring uses the same visible fields as the earlier evaluation. Recorded time and source equality inform grouping only. The benchmark retains source ordinals in memory and emits counts only.
+
+On [7,157 non-overlapping pages](alert-volume.json) of up to 50 records, the original model produced 357,808 advisories. The five-minute groups displayed 35,446 rows and folded 322,362 observations (90.1%). Each member ID appeared exactly once. This static replay approximates successive full dashboard pages. The live dashboard refreshes its most recent 50 records and can revisit earlier events. The result measures fewer initial rows on repetitive traffic. It gives no estimate of time saved, recall or false-positive reduction.

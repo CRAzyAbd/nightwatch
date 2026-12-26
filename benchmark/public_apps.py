@@ -29,7 +29,7 @@ def request(key):
             "headers": {"Content-Type": mime} if mime else {}}
 
 
-def sr_rows(path, split):
+def sr_rows(path, split, *, with_context=False):
     """July 17 benign training, July 18 development, July 19 test, July 20–29 drift."""
     with verified(path, SR).open(newline="", encoding="utf8", errors="replace") as stream:
         reader = csv.reader(stream)
@@ -51,7 +51,8 @@ def sr_rows(path, split):
                 stage = "drift"
             else:
                 continue
-            yield "wordpress", stage, label, (row[5], row[6], row[19], row[13])
+            key = row[5], row[6], row[19], row[13]
+            yield "wordpress", stage, label, (row[0], row[1], key) if with_context else key
 
 
 def lab_partition(ordered, label, split, *, timed=False):
