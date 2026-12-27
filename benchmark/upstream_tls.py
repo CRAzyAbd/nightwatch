@@ -24,6 +24,17 @@ BODY = b"catalog item\n" * 128
 class Catalog(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def setup(self):
+        # Negotiate TLS inside each handler thread so handshakes can overlap.
+        self.request = self.server.tls.wrap_socket(self.request, server_side=True)
+        super().setup()
+
+    def finish(self):
+        try:
+            super().finish()
+        finally:
+            self.request.close()
+
     def do_GET(self):
         with self.server.guard:
             self.server.visits[self.client_address] += 1
@@ -38,6 +49,8 @@ class Catalog(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    request_queue_size = 64
+
     # Avoid benchmarking the interaction of delayed ACKs and two small writes.
     def get_request(self):
         conn, address = super().get_request()
@@ -55,7 +68,7 @@ def catalog(handler=Catalog):
             server.guard = Lock()
             tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             tls.load_cert_chain(folder / "server.crt", folder / "server.key")
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
+            server.tls = tls
             worker = Thread(target=server.serve_forever, daemon=True)
             worker.start()
             try:
@@ -101,11 +114,16 @@ def main():
     parser.add_argument("--requests", type=int, default=240)
     parser.add_argument("--clients", type=int, choices=range(1, 17), default=4)
     parser.add_argument("--compare", action="store_true", help="Run baseline, reuse, reuse, baseline")
+    parser.add_argument("--reverse", action="store_true", help="Start and finish a comparison with reuse")
     args = parser.parse_args()
     if not args.clients <= args.requests <= 10000:
         parser.error("Choose at least one request per client and at most 10000 requests")
+    if args.reverse and not args.compare:
+        parser.error("--reverse requires --compare")
     with catalog() as server:
         modes = (False, True, True, False) if args.compare else (False,)
+        if args.reverse:
+            modes = tuple(not mode for mode in modes)
         print(json.dumps([window(server, args.clients, args.requests, mode) for mode in modes], indent=2))
 
 
