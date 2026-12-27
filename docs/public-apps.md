@@ -290,3 +290,9 @@ A reviewed route policy can constrain a public string option or a top-level inte
 The optional currency must match exactly when present. The price must be a JSON integer, including either boundary. A decimal literal such as `3.0` fails this integer contract. Constraints apply only to declared fields with a single compatible type. Each section allows up to 32 fields. Each enum allows 1–32 unique public tokens of up to 64 ASCII letters, digits, underscores, hyphens or dots. Integer bounds must be between −9,007,199,254,740,991 and 9,007,199,254,740,991.
 
 Use application documentation and the owner’s approval to set these values. Never include credentials, personal data or per-user permissions. Traffic learning retains types and names only. Start in monitor mode, inspect `PROFILE_JSON_ENUM` and `PROFILE_JSON_RANGE` in shadow, and verify supported clients before enforcing. The backend remains responsible for authorization and business rules. This synthetic example does not change the published crAPI replay figures.
+
+### Mixed-label advisory replay
+
+Run the [advisory replay](#advisory-grouping-replay) with `--mixed` to evaluate the July 19 test partition. Labels enter only after grouping. [The replay](alert-mixed.json) reconciled all 35,711 advisory IDs from 55,006 requests across 1,101 pages. Grouping showed 29,096 rows, an 18.5% reduction. Of 15,478 positive advisories, 14,238 were first rows and 1,240 were additional members. There were 420 groups with both labels. A benign first row represented 269 additional positive observations. These are advisory counts for the original bundle, independent of blocking performance.
+
+An operator cannot infer a group's disposition from its first member. Inspect each alert before making a decision. This replay measures a display risk on public data. Real application traffic may have a different mix of inputs, labels and repetition.

@@ -1,0 +1,13 @@
+{
+  "alerts": 35711,
+  "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "folded": 6615,
+  "mixed_groups": 420,
+  "page_size": 50,
+  "pages": 1101,
+  "positive_advisories": 15478,
+  "positive_representatives": 14238,
+  "positives_behind_benign": 269,
+  "records": 55006,
+  "visible": 29096
+}

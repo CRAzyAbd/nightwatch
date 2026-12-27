@@ -25,6 +25,16 @@ class AdvisoryTests(unittest.TestCase):
         events = [("2026-01-01T00:00:00+00:00", i, 0, row) for i in range(51)]
         self.assertEqual(measure(events, 50), dict(pages=2, alerts=51, folded=49, visible=2))
 
+    def test_ground_truth_cannot_change_the_representative(self):
+        from benchmark.alert_volume import measure
+        row = dict(url="/catalog", method="GET", verdict="ALLOW", shadow_verdict=None,
+                   ml_score=.92, ml_agreement=None, risk_score=.4, ml_review=True)
+        events = [("2026-01-01T00:00:00+00:00", i, 0, row) for i in range(4)]
+        labels = {0: "malicious", 1: "benign", 2: "benign", 3: "malicious"}
+        result = measure(events, 2, labels)
+        self.assertEqual(result, dict(pages=2, alerts=4, visible=2, folded=2, positive_advisories=2,
+                                      positive_representatives=1, mixed_groups=2, positives_behind_benign=1))
+
     def test_dashboard_limits_to_visible_page(self):
         c = client("shop")
         with c.application.app_context():
