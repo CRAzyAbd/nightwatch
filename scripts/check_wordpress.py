@@ -63,9 +63,55 @@ def plugin(folder, local):
     return local
 
 
+def https_catalog(run):
+    # Install a one-day certificate inside this project's disposable Apache container.
+    setup = """set -eu
+umask 077
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=wordpress \\
+    -addext subjectAltName=DNS:wordpress -keyout /tmp/store.key -out /tmp/store.crt 2>/dev/null
+cat >/etc/apache2/sites-available/catalog-tls.conf <<'SITE'
+<VirtualHost *:443>
+    ServerName wordpress
+    DocumentRoot /var/www/html
+    SSLEngine on
+    SSLCertificateFile /tmp/store.crt
+    SSLCertificateKeyFile /tmp/store.key
+    CustomLog /tmp/catalog-connections "%q %k %>s"
+</VirtualHost>
+SITE
+a2enmod ssl >/dev/null
+a2ensite catalog-tls >/dev/null
+apachectl -t
+apachectl -k graceful
+cat /tmp/store.crt
+"""
+    cert = run("exec", "-T", "wordpress", "sh", "-ec", setup, capture=True)
+    with TemporaryDirectory() as tmp:
+        trust = Path(tmp) / "store.crt"
+        trust.write_text(cert)
+        with trust.open("rb") as stream:
+            raw = run("run", "--rm", "--no-deps", "-T", "probe", "python", "-m",
+                      "benchmark.wordpress_https", capture=True, source=stream)
+    windows = json.loads(raw)
+    access = run("exec", "-T", "wordpress", "cat", "/tmp/catalog-connections", capture=True)
+    rows = [line.split() for line in access.splitlines()]
+    if len(rows) != sum(window["requests"] for window in windows):
+        raise RuntimeError("TLS access log count mismatch")
+    for window in windows:
+        query = f"?rest_route=/wc/store/v1/products&window={window['window']}"
+        hits = [(int(sequence), status) for route, sequence, status in rows if route == query]
+        if len(hits) != window["requests"] or any(status != "200" for _, status in hits):
+            raise RuntimeError("Unexpected TLS catalog access")
+        window["connections"] = sum(sequence == 0 for sequence, _ in hits)
+        if (window["connections"] == window["requests"]) == window["reuse"]:
+            raise RuntimeError("TLS connection reuse disagrees with configuration")
+    return windows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--https-catalog", action="store_true", help="Compare upstream TLS reuse on private catalog reads with --shop")
     mode.add_argument("--concurrent", action="store_true", help="Six local visitors and isolated carts")
     mode.add_argument("--sustained", action="store_true", help="Nine paced six-client windows with --shop")
     mode.add_argument("--endurance", action="store_true", help="18 paced store windows with resource sampling")
@@ -77,6 +123,8 @@ def main():
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.https_catalog and (not args.shop or args.pool):
+        parser.error("--https-catalog requires --shop and controls its own transport settings")
     if args.long_run and not args.shop:
         parser.error("--long-run requires --shop")
     if args.endurance and not args.shop:
@@ -116,6 +164,8 @@ def main():
         report = json.loads(result.strip().splitlines()[-1])
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
+        if args.https_catalog:
+            report["https_catalog"] = https_catalog(run)
         if args.shop:
             report["woocommerce_version"] = WOO
     finally:
