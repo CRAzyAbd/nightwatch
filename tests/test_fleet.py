@@ -3,7 +3,7 @@ from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.fleet import compose, init, summarize, validate
+from scripts.fleet import compose, init, rollout, summarize, wait_ready, validate
 from scripts.check_fleet import demo
 
 
@@ -32,6 +32,39 @@ class Applications(unittest.TestCase):
                 self.assertEqual(settings["POLICY_APP"], "store")
                 with self.assertRaises(ValueError):
                     compose(path, "absent", "ps")
+
+    def test_rollout_checks_every_project_then_stops_on_failure(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "apps"
+            init(folder, demo())
+            with patch("scripts.fleet.compose") as run, patch("scripts.fleet.wait_ready") as ready:
+                rollout(folder)
+                self.assertEqual([c.args[2] for c in run.call_args_list], ["config", "config"])
+                ready.assert_not_called()
+                run.reset_mock()
+                ready.side_effect = RuntimeError("unready")
+                with self.assertRaises(RuntimeError):
+                    rollout(folder, deploy=True)
+                self.assertEqual([(c.args[1], c.args[2]) for c in run.call_args_list],
+                                 [("editorial", "config"), ("store", "config"), ("editorial", "up")])
+                run.reset_mock()
+                (folder / "store/.env.mfa").unlink()
+                with self.assertRaises(ValueError):
+                    rollout(folder, deploy=True)
+                self.assertEqual([c.args[2] for c in run.call_args_list], ["config"])
+
+    def test_readiness_rejects_redirects_and_uses_only_own_certificate(self):
+        with patch("scripts.fleet.requests.Session") as session, patch("scripts.fleet.sleep"):
+            client = session.return_value.__enter__.return_value
+            response = client.get.return_value
+            response.json.return_value = {"status": "ready"}
+            from unittest.mock import PropertyMock
+            type(response).status_code = PropertyMock(side_effect=[302, 200])
+            wait_ready(Path("store"), 29080)
+            self.assertEqual(client.get.call_count, 2)
+            self.assertFalse(client.trust_env)
+            client.get.assert_called_with("https://127.0.0.1:29080/readyz", verify="store/.tls/server.crt",
+                                          timeout=5, allow_redirects=False)
 
     def test_report_summary_keeps_applications_distinct(self):
         apps = validate(demo())

@@ -8,12 +8,12 @@ Use a local Docker engine, Docker Compose, Python 3.12 and OpenSSL 3. The [examp
 
 ```bash
 python3 -m scripts.fleet ../private-pilots init deploy/fleet.example.json
-python3 -m scripts.fleet ../private-pilots check editorial
-python3 -m scripts.fleet ../private-pilots check store
-python3 -m scripts.fleet ../private-pilots up editorial
-python3 -m scripts.fleet ../private-pilots up store
+python3 -m scripts.fleet ../private-pilots check-all
+python3 -m scripts.fleet ../private-pilots up-all
 python3 -m scripts.fleet ../private-pilots status editorial
 ```
+
+`check-all` verifies the manifest, local state, certificate and key pairs, expiry and Compose configuration before any start. `up-all` repeats these checks, then starts projects in manifest order. Each traffic listener must return ready over loopback HTTPS using its own certificate before the next project starts. A failure stops the sequence. Inspect the affected project with `status NAME`. Earlier and partially started projects stay in place for inspection. Repair and rerun, or use `check NAME` and `up NAME` for one project. Keep the fleet files unchanged during rollout. Readiness does not verify the upstream application.
 
 The private directory must be new and outside the checkout. Keep it private and back it up securely. Preserve the generated project identifier. A copy pointed at the same Docker engine addresses the same projects. Keep the application names and upstream identities stable. Never reuse an application directory for another customer's traffic.
 

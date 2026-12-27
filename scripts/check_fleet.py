@@ -3,13 +3,12 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from time import monotonic, sleep
 
 import pyotp
 import requests
 from dotenv import dotenv_values
 
-from scripts.fleet import FIXTURE, ROOT, compose, init, summarize, validate
+from scripts.fleet import FIXTURE, ROOT, compose, init, rollout, summarize, validate
 
 
 def demo():
@@ -37,16 +36,6 @@ def check(folder):
     auth, reports = {}, []
     try:
         for name in apps:
-            end = monotonic() + 60
-            while monotonic() < end:
-                try:
-                    if call(name, "/readyz", operator=False).json()["status"] == "ready":
-                        break
-                except (requests.RequestException, KeyError, ValueError):
-                    pass
-                sleep(1)
-            else:
-                raise RuntimeError("No ready fixture")
             password = dotenv_values(folder / name / ".env.staging")["ADMIN_PASSWORD"]
             seed = dotenv_values(folder / name / ".env.mfa")["ADMIN_TOTP_SECRET"]
             credentials = dict(username="admin", password=password, otp=pyotp.TOTP(seed).now())
@@ -85,9 +74,7 @@ def main():
         init(folder, items)
         started = []
         try:
-            for name in validate(items):
-                started.append(name)
-                compose(folder, name, "up", "-d", "--build", "--wait", "--wait-timeout", "180")
+            rollout(folder, deploy=True, on_start=started.append)
             check(folder)
         finally:
             for name in reversed(started):
