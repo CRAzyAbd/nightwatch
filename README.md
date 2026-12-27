@@ -194,7 +194,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[Store concurrency](docs/operations.md#sqlite-write-contention)** · With 24 clients, p99 fell from **793–896 ms to 214–240 ms** and throughput rose from 171 to 190–193 requests per second. Median latency rose from 79–82 ms to 115–116 ms. All 2,982 decisions and 84 isolated carts reconciled in each completed run. [Stage timings](docs/wordpress-performance.json) cover a local SQLite fixture with WooCommerce.
 
-**Upstream HTTPS latency** · An opt-in connection pool reuses TLS connections for eligible anonymous reads. Across 24,000 local catalog requests, four-client p95 forwarding latency fell from 3.20 to 2.10 ms. The feature defaults to off. [Configuration and measurements](docs/operations.md#reuse-upstream-https-connections)
+**Upstream HTTPS latency** · An opt-in connection pool reuses TLS connections for eligible anonymous reads. Across two isolated WooCommerce installations, four-client p95 catalog forwarding time fell from 26.91 to 23.21 ms and from 27.46 to 24.12 ms. Apache verified all 1,600 reads. The feature defaults to off. [Configuration and measurements](docs/operations.md#reuse-upstream-https-connections)
 
 **[Paired store timings](docs/wordpress-long.json)** · Six paced clients completed 5,751 requests and verified 162 carts in 16 minutes 19 seconds. The shared host saw a p99 of 1,213 ms. The slowest response spent 2,072 of 2,299 ms upstream. [Run the same check](docs/operations.md#sustained-concurrent-store-test) with `--shop --long-run`. Repeat on a dedicated host before setting latency targets.
 

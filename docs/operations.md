@@ -201,7 +201,18 @@ The [loopback results](upstream-tls.json) cover 24,000 requests for a 1,664-byte
 | 4 | 2.388 → 1.292 | 3.200 → 2.096 | 3.793 → 2.596 | 1,000 → 4 |
 | 12 | 7.450 → 3.905 | 9.374 → 7.629 | 16.011 → 13.495 | 1,000 → 12 |
 
-Run `python -m benchmark.upstream_tls --compare --clients 4 --requests 1000` and repeat with `--reverse`. Substitute 1 and 12 for the other windows. The fixture checks each response body, status, cookie header and upstream request count. The WordPress study above used HTTP. Measuring WooCommerce over its intended HTTPS ingress and visitor mix is still necessary to estimate its benefit.
+Run `python -m benchmark.upstream_tls --compare --clients 4 --requests 1000` and repeat with `--reverse`. Substitute 1 and 12 for the other windows. The fixture checks each response body, status, cookie header and upstream request count. The earlier WordPress endurance study used HTTP.
+
+To measure a working store, run `python scripts/check_wordpress.py --shop --https-catalog`. The optional `--zip` argument accepts the pinned local WooCommerce package. The rehearsal builds a private WordPress installation, runs the editor and cart checks, enables Apache TLS inside the temporary container and passes its public certificate to the probe. Each of four clients reads the same public product list. Apache logs reconcile the response count, status and number of requests that opened a connection for each window.
+
+Two fresh WordPress 7.2 and WooCommerce 11.4.1 installations returned the expected product on all 1,600 timed reads. Each installation ran eight windows of 100 reads. The table gives median window percentiles. Each 100-read window used 100 TLS connections with reuse off and four with reuse on.
+
+| Installation | p50 off → on (ms) | p95 off → on (ms) | p99 off → on (ms) |
+|---|---:|---:|---:|
+| First | 23.26 → 20.60 | 26.91 → 23.21 | 28.54 → 24.46 |
+| Second | 24.17 → 21.20 | 27.46 → 24.12 | 28.81 → 26.78 |
+
+The [per-window results](woocommerce-https.json) cover direct forwarding, including local network time, TLS, Apache, PHP and the database. The earlier multi-minute endurance measurement included the full WAF pipeline, mixed routes and cart traffic. Its p99 requires a separate like-for-like endurance comparison.
 
 ### Higher concurrency on the store fixture
 
