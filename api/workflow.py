@@ -71,15 +71,22 @@ def change(case_id):
     return jsonify(describe(entry)), 201
 
 
-def awaiting_acceptance():
-    """Scan escalations only and stop as soon as one unresolved handoff is found."""
+def _pending_escalations():
+    """Return only the latest handoff for each retained case in this application."""
     newer = aliased(CaseEvent)
     superseded = (db.select(newer.id).where(newer.case_id == CaseEvent.case_id,
                                             newer.version > CaseEvent.version).exists())
-    pending = (db.select(CaseEvent.id).join(ReviewCase, CaseEvent.case_id == ReviewCase.id)
-               .where(ReviewCase.application == current_app.config["POLICY_APP"],
-                      CaseEvent.action == "escalate", ~superseded).limit(1))
-    return db.session.execute(pending).first() is not None
+    return (db.select(CaseEvent.id).join(ReviewCase, CaseEvent.case_id == ReviewCase.id)
+            .where(ReviewCase.application == current_app.config["POLICY_APP"],
+                   CaseEvent.action == "escalate", ~superseded))
+
+
+def awaiting_acceptance():
+    return db.session.execute(_pending_escalations().limit(1)).first() is not None
+
+
+def pending_count():
+    return db.session.scalar(db.select(db.func.count()).select_from(_pending_escalations().subquery()))
 
 
 def filter_state(query, state):

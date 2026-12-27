@@ -28,7 +28,7 @@ The demo targets use shadow mode and permit temporary policy changes. A custom m
 
 ## Report and stop
 
-Download each administrator's 24-hour incident report on the same reporting cycle. Keep reports private. The summary requires exactly one export per configured application, reconciles label totals and preserves each window separately. It does not collect credentials or call the operators' APIs.
+Download each administrator's 24-hour incident report on the same reporting cycle. Keep reports private. The summary requires exactly one export per configured application, reconciles label totals and preserves each window separately. Each application also reports `active_escalations`, the count of retained cases awaiting administrator acceptance at export time. Older cases can still need attention, so this count can exceed the 24-hour case total. A summary of an older export shows `null` when that measure is unavailable. The summary does not collect credentials or call the operators' APIs.
 
 ```bash
 python3 -m scripts.fleet ../private-pilots summary ../editorial.json ../store.json
@@ -40,4 +40,4 @@ Stopping removes that project's containers and network and preserves its databas
 
 ## Automated isolation drill
 
-Run `python3 -m scripts.check_fleet` with the project dependencies. The test creates its own fresh pair, signs in with MFA, verifies that sessions do not cross projects, changes one synthetic policy and compares decisions and reports. The same book search should produce one would-block case for editorial and none for store. Both projects and their test volumes are removed at the end.
+Run `python3 -m scripts.check_fleet` with the project dependencies. The test creates its own fresh pair, signs in with MFA, verifies that sessions do not cross projects, changes one synthetic policy and compares decisions and reports. The same book search should produce one would-block case for editorial and none for store. The drill escalates that case and verifies that the store report still shows zero active handoffs. Both projects and their test volumes are removed at the end.

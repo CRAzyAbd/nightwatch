@@ -176,8 +176,9 @@ def incident():
     counts = grouped(start, end, ReviewCase.revision)
     rows = [dict(revision=rev, decision="blocked" if verdict == "BLOCK" else "would_block",
                  label=label or "pending", count=count) for rev, verdict, label, count in counts]
+    pending = workflow.pending_count()
     record(200)
-    response = jsonify(application=current_app.config["POLICY_APP"], start=start.isoformat(),
+    response = jsonify(active_escalations=pending, application=current_app.config["POLICY_APP"], start=start.isoformat(),
                        end=end.isoformat(), engine_cases=sum(r["count"] for r in rows), groups=rows)
     response.headers["Content-Disposition"] = "attachment; filename=nightwatch-incident.json"
     return response

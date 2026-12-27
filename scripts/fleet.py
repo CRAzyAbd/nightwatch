@@ -153,7 +153,11 @@ def summarize(apps, records):
             counts[group["label"]] += n
         if sum(counts.values()) != row["engine_cases"]:
             raise ValueError("Report totals disagree")
-        result[name] = dict(start=row["start"], end=row["end"], cases=row["engine_cases"], labels=counts)
+        active = row.get("active_escalations")
+        if "active_escalations" in row and (type(active) is not int or active < 0):
+            raise ValueError("Invalid escalation count")
+        result[name] = dict(start=row["start"], end=row["end"], cases=row["engine_cases"],
+                            labels=counts, active_escalations=active)
     if set(result) != set(apps):
         raise ValueError("Expected one report for each application")
     return result

@@ -70,7 +70,13 @@ class Applications(unittest.TestCase):
         apps = validate(demo())
         first, second = [dict(application=name, groups=[], engine_cases=0, start="begin", end="end")
                          for name in apps]
-        self.assertEqual(set(summarize(apps, [first, second])), set(apps))
+        data = summarize(apps, [dict(first, active_escalations=2), second])
+        self.assertEqual(set(data), set(apps))
+        self.assertEqual(data[first["application"]]["active_escalations"], 2)
+        self.assertIsNone(data[second["application"]]["active_escalations"])
+        for bad in (-1, True, None, "1"):
+            with self.assertRaises(ValueError):
+                summarize(apps, [dict(first, active_escalations=bad), second])
         for records in ([first], [first, first], [first, dict(second, engine_cases=2)]):
             with self.assertRaises(ValueError):
                 summarize(apps, records)

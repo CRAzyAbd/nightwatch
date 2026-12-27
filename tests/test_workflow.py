@@ -58,11 +58,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(c.get(root + "?state=mine").json["items"], [])
         self.assertEqual(len(c.get(root + "?state=escalated").json["items"]), 1)
         self.assertEqual(client("second").get(root + "?state=escalated").json["items"], [])
+        self.assertEqual(c.get(root + "/report").json["active_escalations"], 1)
+        self.assertEqual(client("second").get(root + "/report").json["active_escalations"], 0)
         self.assertEqual(c.post(url, json=dict(base=2, action="resolve")).status_code, 403)
         self.assertEqual(c.post(url, json=dict(base=2, action="accept")).status_code, 201)
         self.assertEqual(c.post(url, json=dict(base=2, action="accept")).status_code, 409)
         self.assertEqual(len(c.get(root + "?state=mine").json["items"]), 1)
         self.assertFalse(c.get(root + "?state=escalated").json["items"])
+        self.assertEqual(c.get(root + "/report").json["active_escalations"], 0)
 
     def test_only_owner_resolves_admin_can_release(self):
         entry = SimpleNamespace(actor="worker", version=2, action="claim")

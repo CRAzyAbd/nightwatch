@@ -54,8 +54,17 @@ def check(folder):
             response = call(name, "/search?q=books", operator=False)
             if response.status_code != 200 or response.headers.get("X-Nightwatch-Verdict") != verdict:
                 raise RuntimeError("Unexpected application policy result")
+            if name == "editorial":
+                case = call(name, "/api/reviews", token=auth[name]).json()["items"][0]
+                for base, action in enumerate(("claim", "escalate")):
+                    path = f"/api/reviews/{case['id']}/workflow"
+                    event = call(name, path, token=auth[name], body={"base": base, "action": action})
+                    if event.status_code != 201:
+                        raise RuntimeError("Fixture handoff failed")
             reports.append(call(name, "/api/reviews/report", token=auth[name]).json())
         data = summarize(apps, reports)
+        if data["editorial"]["active_escalations"] != 1 or data["store"]["active_escalations"] != 0:
+            raise RuntimeError("Unexpected cross-project escalation")
         if data["editorial"]["labels"]["pending"] != 1 or data["store"]["cases"] != 0:
             raise RuntimeError("Application report mismatch")
         if call("store", "/api/policies", token=auth["store"]).json()["version"] != 0:
