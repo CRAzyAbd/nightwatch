@@ -1,0 +1,1802 @@
+{
+  "carts_verified": 162,
+  "clients": 6,
+  "decisions": {
+    "ALLOW": 5184,
+    "MONITOR": 567
+  },
+  "latency_ms": {
+    "max": 2299.41,
+    "p50": 349.27,
+    "p95": 697.4,
+    "p99": 1213.23
+  },
+  "requests": 5751,
+  "requests_per_second": 5.87,
+  "seconds": 978.993,
+  "verified_logs": 5751,
+  "windows": [
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 1393.47,
+        "p50": 372.43,
+        "p95": 1012.64,
+        "p99": 1262.64
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 1393.47,
+        "slowest_upstream_ms": 1279.12,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.917
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.252,
+        "cpu_seconds": 9.132,
+        "peak_rss_mib": 85.05,
+        "rss_samples": 531
+      },
+      "requests": 213,
+      "requests_per_second": 5.88,
+      "seconds": 36.245,
+      "stage_ms": {
+        "engine": {
+          "max": 14.91,
+          "p50": 0.92,
+          "p95": 2.51,
+          "p99": 4.91
+        },
+        "ip": {
+          "max": 76.55,
+          "p50": 8.33,
+          "p95": 33.13,
+          "p99": 51.13
+        },
+        "policy": {
+          "max": 47.49,
+          "p50": 3.87,
+          "p95": 18.21,
+          "p99": 35.32
+        },
+        "storage": {
+          "max": 301.66,
+          "p50": 14.62,
+          "p95": 60.05,
+          "p99": 80.38
+        },
+        "upstream": {
+          "max": 1279.12,
+          "p50": 317.56,
+          "p95": 850.84,
+          "p99": 1146.32
+        }
+      },
+      "verified_logs": 213,
+      "window": 1
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 652.51,
+        "p50": 356.22,
+        "p95": 525.03,
+        "p99": 596.89
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 652.51,
+        "slowest_upstream_ms": 562.58,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8422
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.195,
+        "cpu_seconds": 7.041,
+        "peak_rss_mib": 85.54,
+        "rss_samples": 521
+      },
+      "requests": 213,
+      "requests_per_second": 5.9,
+      "seconds": 36.119,
+      "stage_ms": {
+        "engine": {
+          "max": 98.31,
+          "p50": 0.88,
+          "p95": 2.68,
+          "p99": 19.88
+        },
+        "ip": {
+          "max": 54.89,
+          "p50": 9.16,
+          "p95": 27.88,
+          "p99": 48.65
+        },
+        "policy": {
+          "max": 30.16,
+          "p50": 4.67,
+          "p95": 13.68,
+          "p99": 19.32
+        },
+        "storage": {
+          "max": 79.37,
+          "p50": 16.6,
+          "p95": 48.17,
+          "p99": 66.7
+        },
+        "upstream": {
+          "max": 562.58,
+          "p50": 280.08,
+          "p95": 440.15,
+          "p99": 489.01
+        }
+      },
+      "verified_logs": 213,
+      "window": 2
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 767.71,
+        "p50": 351.12,
+        "p95": 536.4,
+        "p99": 716.55
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 767.71,
+        "slowest_upstream_ms": 577.93,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.7813
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.205,
+        "cpu_seconds": 7.374,
+        "peak_rss_mib": 85.99,
+        "rss_samples": 510
+      },
+      "requests": 213,
+      "requests_per_second": 5.94,
+      "seconds": 35.887,
+      "stage_ms": {
+        "engine": {
+          "max": 54.04,
+          "p50": 0.85,
+          "p95": 2.88,
+          "p99": 5.25
+        },
+        "ip": {
+          "max": 78.25,
+          "p50": 8.06,
+          "p95": 31.22,
+          "p99": 46.13
+        },
+        "policy": {
+          "max": 82.21,
+          "p50": 3.8,
+          "p95": 16.63,
+          "p99": 24.39
+        },
+        "storage": {
+          "max": 161.5,
+          "p50": 19.65,
+          "p95": 47.14,
+          "p99": 73.65
+        },
+        "upstream": {
+          "max": 672.15,
+          "p50": 278.6,
+          "p95": 424.73,
+          "p99": 605.07
+        }
+      },
+      "verified_logs": 213,
+      "window": 3
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 756.79,
+        "p50": 340.2,
+        "p95": 576.95,
+        "p99": 653.63
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 756.79,
+        "slowest_upstream_ms": 619.43,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8438
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.208,
+        "cpu_seconds": 7.44,
+        "peak_rss_mib": 86.6,
+        "rss_samples": 503
+      },
+      "requests": 213,
+      "requests_per_second": 5.95,
+      "seconds": 35.797,
+      "stage_ms": {
+        "engine": {
+          "max": 7.68,
+          "p50": 0.93,
+          "p95": 2.58,
+          "p99": 4.98
+        },
+        "ip": {
+          "max": 124.87,
+          "p50": 7.88,
+          "p95": 27.05,
+          "p99": 97.1
+        },
+        "policy": {
+          "max": 33.99,
+          "p50": 3.56,
+          "p95": 20.5,
+          "p99": 33.45
+        },
+        "storage": {
+          "max": 55.55,
+          "p50": 17.77,
+          "p95": 40.07,
+          "p99": 49.22
+        },
+        "upstream": {
+          "max": 619.43,
+          "p50": 275.31,
+          "p95": 484.01,
+          "p99": 559.89
+        }
+      },
+      "verified_logs": 213,
+      "window": 4
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 581.2,
+        "p50": 360.64,
+        "p95": 535.79,
+        "p99": 578.95
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 581.2,
+        "slowest_upstream_ms": 463.53,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8313
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.206,
+        "cpu_seconds": 7.411,
+        "peak_rss_mib": 87.07,
+        "rss_samples": 504
+      },
+      "requests": 213,
+      "requests_per_second": 5.91,
+      "seconds": 36.064,
+      "stage_ms": {
+        "engine": {
+          "max": 15.01,
+          "p50": 0.89,
+          "p95": 2.55,
+          "p99": 3.76
+        },
+        "ip": {
+          "max": 91.15,
+          "p50": 9.0,
+          "p95": 24.08,
+          "p99": 46.44
+        },
+        "policy": {
+          "max": 27.52,
+          "p50": 5.12,
+          "p95": 15.34,
+          "p99": 20.09
+        },
+        "storage": {
+          "max": 64.7,
+          "p50": 19.46,
+          "p95": 38.32,
+          "p99": 52.42
+        },
+        "upstream": {
+          "max": 511.35,
+          "p50": 289.56,
+          "p95": 447.9,
+          "p99": 479.84
+        }
+      },
+      "verified_logs": 213,
+      "window": 5
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 1849.42,
+        "p50": 771.41,
+        "p95": 1343.69,
+        "p99": 1786.1
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 1849.42,
+        "slowest_upstream_ms": 1724.06,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8815
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.474,
+        "cpu_seconds": 18.554,
+        "peak_rss_mib": 89.76,
+        "rss_samples": 589
+      },
+      "requests": 213,
+      "requests_per_second": 5.44,
+      "seconds": 39.137,
+      "stage_ms": {
+        "engine": {
+          "max": 51.72,
+          "p50": 1.42,
+          "p95": 7.49,
+          "p99": 21.25
+        },
+        "ip": {
+          "max": 184.96,
+          "p50": 10.99,
+          "p95": 83.04,
+          "p99": 167.12
+        },
+        "policy": {
+          "max": 181.24,
+          "p50": 3.03,
+          "p95": 22.28,
+          "p99": 41.06
+        },
+        "storage": {
+          "max": 182.85,
+          "p50": 18.18,
+          "p95": 86.18,
+          "p99": 153.54
+        },
+        "upstream": {
+          "max": 1724.06,
+          "p50": 647.22,
+          "p95": 1222.71,
+          "p99": 1471.44
+        }
+      },
+      "verified_logs": 213,
+      "window": 6
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 2299.41,
+        "p50": 511.75,
+        "p95": 1596.76,
+        "p99": 1877.2
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 2299.41,
+        "slowest_upstream_ms": 2072.19,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8778
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.349,
+        "cpu_seconds": 13.721,
+        "peak_rss_mib": 89.62,
+        "rss_samples": 568
+      },
+      "requests": 213,
+      "requests_per_second": 5.42,
+      "seconds": 39.302,
+      "stage_ms": {
+        "engine": {
+          "max": 66.77,
+          "p50": 1.09,
+          "p95": 9.22,
+          "p99": 25.28
+        },
+        "ip": {
+          "max": 128.49,
+          "p50": 8.65,
+          "p95": 44.92,
+          "p99": 74.1
+        },
+        "policy": {
+          "max": 52.67,
+          "p50": 3.88,
+          "p95": 21.24,
+          "p99": 34.21
+        },
+        "storage": {
+          "max": 187.57,
+          "p50": 20.27,
+          "p95": 53.44,
+          "p99": 72.56
+        },
+        "upstream": {
+          "max": 2072.19,
+          "p50": 434.76,
+          "p95": 1367.64,
+          "p99": 1540.34
+        }
+      },
+      "verified_logs": 213,
+      "window": 7
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 910.28,
+        "p50": 423.18,
+        "p95": 850.37,
+        "p99": 905.12
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 910.28,
+        "slowest_upstream_ms": 736.85,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8355
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.273,
+        "cpu_seconds": 9.804,
+        "peak_rss_mib": 89.59,
+        "rss_samples": 536
+      },
+      "requests": 213,
+      "requests_per_second": 5.93,
+      "seconds": 35.903,
+      "stage_ms": {
+        "engine": {
+          "max": 39.78,
+          "p50": 0.92,
+          "p95": 3.76,
+          "p99": 17.99
+        },
+        "ip": {
+          "max": 128.3,
+          "p50": 9.35,
+          "p95": 36.97,
+          "p99": 49.26
+        },
+        "policy": {
+          "max": 66.45,
+          "p50": 5.08,
+          "p95": 23.87,
+          "p99": 34.03
+        },
+        "storage": {
+          "max": 89.09,
+          "p50": 22.8,
+          "p95": 48.24,
+          "p99": 77.74
+        },
+        "upstream": {
+          "max": 795.94,
+          "p50": 341.09,
+          "p95": 643.27,
+          "p99": 772.38
+        }
+      },
+      "verified_logs": 213,
+      "window": 8
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 916.39,
+        "p50": 417.89,
+        "p95": 732.29,
+        "p99": 875.58
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 916.39,
+        "slowest_upstream_ms": 469.0,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.7003
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.256,
+        "cpu_seconds": 9.215,
+        "peak_rss_mib": 89.63,
+        "rss_samples": 522
+      },
+      "requests": 213,
+      "requests_per_second": 5.93,
+      "seconds": 35.932,
+      "stage_ms": {
+        "engine": {
+          "max": 21.3,
+          "p50": 0.93,
+          "p95": 2.99,
+          "p99": 9.45
+        },
+        "ip": {
+          "max": 337.47,
+          "p50": 9.18,
+          "p95": 30.05,
+          "p99": 331.67
+        },
+        "policy": {
+          "max": 317.04,
+          "p50": 5.21,
+          "p95": 18.1,
+          "p99": 32.78
+        },
+        "storage": {
+          "max": 98.01,
+          "p50": 21.39,
+          "p95": 56.32,
+          "p99": 77.99
+        },
+        "upstream": {
+          "max": 772.05,
+          "p50": 328.94,
+          "p95": 571.17,
+          "p99": 713.7
+        }
+      },
+      "verified_logs": 213,
+      "window": 9
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 743.03,
+        "p50": 408.28,
+        "p95": 581.22,
+        "p99": 697.23
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 743.03,
+        "slowest_upstream_ms": 614.4,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8013
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.232,
+        "cpu_seconds": 8.336,
+        "peak_rss_mib": 89.59,
+        "rss_samples": 525
+      },
+      "requests": 213,
+      "requests_per_second": 5.94,
+      "seconds": 35.857,
+      "stage_ms": {
+        "engine": {
+          "max": 15.67,
+          "p50": 0.99,
+          "p95": 2.95,
+          "p99": 5.11
+        },
+        "ip": {
+          "max": 50.41,
+          "p50": 10.74,
+          "p95": 29.85,
+          "p99": 42.2
+        },
+        "policy": {
+          "max": 38.86,
+          "p50": 4.84,
+          "p95": 20.44,
+          "p99": 32.74
+        },
+        "storage": {
+          "max": 72.6,
+          "p50": 23.83,
+          "p95": 48.67,
+          "p99": 62.43
+        },
+        "upstream": {
+          "max": 617.3,
+          "p50": 329.39,
+          "p95": 483.37,
+          "p99": 580.11
+        }
+      },
+      "verified_logs": 213,
+      "window": 10
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 711.31,
+        "p50": 381.11,
+        "p95": 584.85,
+        "p99": 679.86
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 711.31,
+        "slowest_upstream_ms": 564.19,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.7796
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.226,
+        "cpu_seconds": 8.073,
+        "peak_rss_mib": 89.57,
+        "rss_samples": 522
+      },
+      "requests": 213,
+      "requests_per_second": 5.96,
+      "seconds": 35.708,
+      "stage_ms": {
+        "engine": {
+          "max": 21.87,
+          "p50": 0.93,
+          "p95": 2.52,
+          "p99": 8.25
+        },
+        "ip": {
+          "max": 57.76,
+          "p50": 10.14,
+          "p95": 30.06,
+          "p99": 45.22
+        },
+        "policy": {
+          "max": 43.09,
+          "p50": 4.78,
+          "p95": 20.52,
+          "p99": 31.12
+        },
+        "storage": {
+          "max": 271.58,
+          "p50": 19.6,
+          "p95": 44.74,
+          "p99": 81.76
+        },
+        "upstream": {
+          "max": 564.78,
+          "p50": 303.39,
+          "p95": 484.92,
+          "p99": 541.7
+        }
+      },
+      "verified_logs": 213,
+      "window": 11
+    },
+    {
+      "cart_signatures_with_double_dash": 1,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 584.68,
+        "p50": 363.5,
+        "p95": 567.19,
+        "p99": 583.32
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 584.68,
+        "slowest_upstream_ms": 371.43,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.7328
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.205,
+        "cpu_seconds": 7.345,
+        "peak_rss_mib": 89.58,
+        "rss_samples": 523
+      },
+      "requests": 213,
+      "requests_per_second": 5.95,
+      "seconds": 35.783,
+      "stage_ms": {
+        "engine": {
+          "max": 13.58,
+          "p50": 0.86,
+          "p95": 2.84,
+          "p99": 4.14
+        },
+        "ip": {
+          "max": 84.98,
+          "p50": 9.13,
+          "p95": 28.64,
+          "p99": 45.06
+        },
+        "policy": {
+          "max": 55.13,
+          "p50": 4.86,
+          "p95": 20.86,
+          "p99": 32.56
+        },
+        "storage": {
+          "max": 92.3,
+          "p50": 19.66,
+          "p95": 50.89,
+          "p99": 59.7
+        },
+        "upstream": {
+          "max": 525.41,
+          "p50": 288.31,
+          "p95": 431.72,
+          "p99": 506.84
+        }
+      },
+      "verified_logs": 213,
+      "window": 12
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 688.66,
+        "p50": 376.7,
+        "p95": 579.15,
+        "p99": 684.19
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 688.66,
+        "slowest_upstream_ms": 605.57,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8538
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.204,
+        "cpu_seconds": 7.299,
+        "peak_rss_mib": 89.55,
+        "rss_samples": 517
+      },
+      "requests": 213,
+      "requests_per_second": 5.94,
+      "seconds": 35.856,
+      "stage_ms": {
+        "engine": {
+          "max": 4.9,
+          "p50": 0.89,
+          "p95": 2.13,
+          "p99": 3.28
+        },
+        "ip": {
+          "max": 73.41,
+          "p50": 7.39,
+          "p95": 26.81,
+          "p99": 36.87
+        },
+        "policy": {
+          "max": 37.61,
+          "p50": 3.04,
+          "p95": 15.39,
+          "p99": 26.1
+        },
+        "storage": {
+          "max": 66.1,
+          "p50": 16.43,
+          "p95": 40.12,
+          "p99": 47.85
+        },
+        "upstream": {
+          "max": 613.85,
+          "p50": 299.28,
+          "p95": 484.12,
+          "p99": 597.18
+        }
+      },
+      "verified_logs": 213,
+      "window": 13
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 743.36,
+        "p50": 385.54,
+        "p95": 615.2,
+        "p99": 693.59
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 743.36,
+        "slowest_upstream_ms": 693.25,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8767
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.208,
+        "cpu_seconds": 7.465,
+        "peak_rss_mib": 89.59,
+        "rss_samples": 515
+      },
+      "requests": 213,
+      "requests_per_second": 5.93,
+      "seconds": 35.897,
+      "stage_ms": {
+        "engine": {
+          "max": 5.48,
+          "p50": 0.89,
+          "p95": 2.68,
+          "p99": 3.68
+        },
+        "ip": {
+          "max": 50.17,
+          "p50": 7.73,
+          "p95": 28.81,
+          "p99": 41.71
+        },
+        "policy": {
+          "max": 31.95,
+          "p50": 3.96,
+          "p95": 14.02,
+          "p99": 23.34
+        },
+        "storage": {
+          "max": 68.11,
+          "p50": 19.74,
+          "p95": 40.92,
+          "p99": 54.66
+        },
+        "upstream": {
+          "max": 693.25,
+          "p50": 306.1,
+          "p95": 521.39,
+          "p99": 607.43
+        }
+      },
+      "verified_logs": 213,
+      "window": 14
+    },
+    {
+      "cart_signatures_with_double_dash": 1,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 581.41,
+        "p50": 329.18,
+        "p95": 525.39,
+        "p99": 565.96
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 581.41,
+        "slowest_upstream_ms": 534.25,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8226
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.191,
+        "cpu_seconds": 6.826,
+        "peak_rss_mib": 89.6,
+        "rss_samples": 512
+      },
+      "requests": 213,
+      "requests_per_second": 5.96,
+      "seconds": 35.715,
+      "stage_ms": {
+        "engine": {
+          "max": 8.35,
+          "p50": 0.78,
+          "p95": 1.98,
+          "p99": 3.69
+        },
+        "ip": {
+          "max": 34.58,
+          "p50": 6.83,
+          "p95": 22.29,
+          "p99": 29.29
+        },
+        "policy": {
+          "max": 22.25,
+          "p50": 3.9,
+          "p95": 17.9,
+          "p99": 22.11
+        },
+        "storage": {
+          "max": 82.99,
+          "p50": 17.38,
+          "p95": 48.18,
+          "p99": 79.52
+        },
+        "upstream": {
+          "max": 534.25,
+          "p50": 252.6,
+          "p95": 426.53,
+          "p99": 480.57
+        }
+      },
+      "verified_logs": 213,
+      "window": 15
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 531.76,
+        "p50": 299.97,
+        "p95": 453.07,
+        "p99": 491.44
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 531.76,
+        "slowest_upstream_ms": 465.66,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8848
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.18,
+        "cpu_seconds": 6.446,
+        "peak_rss_mib": 89.68,
+        "rss_samples": 509
+      },
+      "requests": 213,
+      "requests_per_second": 5.93,
+      "seconds": 35.892,
+      "stage_ms": {
+        "engine": {
+          "max": 4.07,
+          "p50": 0.78,
+          "p95": 1.89,
+          "p99": 2.93
+        },
+        "ip": {
+          "max": 44.64,
+          "p50": 7.11,
+          "p95": 26.25,
+          "p99": 38.55
+        },
+        "policy": {
+          "max": 25.82,
+          "p50": 3.79,
+          "p95": 13.16,
+          "p99": 20.16
+        },
+        "storage": {
+          "max": 50.16,
+          "p50": 16.2,
+          "p95": 33.62,
+          "p99": 42.66
+        },
+        "upstream": {
+          "max": 503.36,
+          "p50": 244.83,
+          "p95": 383.64,
+          "p99": 420.82
+        }
+      },
+      "verified_logs": 213,
+      "window": 16
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 502.24,
+        "p50": 317.21,
+        "p95": 469.09,
+        "p99": 498.37
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 502.24,
+        "slowest_upstream_ms": 401.78,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8135
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.176,
+        "cpu_seconds": 6.278,
+        "peak_rss_mib": 89.6,
+        "rss_samples": 513
+      },
+      "requests": 213,
+      "requests_per_second": 5.96,
+      "seconds": 35.719,
+      "stage_ms": {
+        "engine": {
+          "max": 7.55,
+          "p50": 0.83,
+          "p95": 2.28,
+          "p99": 4.96
+        },
+        "ip": {
+          "max": 64.25,
+          "p50": 9.3,
+          "p95": 25.0,
+          "p99": 57.1
+        },
+        "policy": {
+          "max": 46.05,
+          "p50": 4.41,
+          "p95": 14.3,
+          "p99": 23.08
+        },
+        "storage": {
+          "max": 83.52,
+          "p50": 17.55,
+          "p95": 41.2,
+          "p99": 59.01
+        },
+        "upstream": {
+          "max": 433.0,
+          "p50": 251.24,
+          "p95": 387.52,
+          "p99": 421.21
+        }
+      },
+      "verified_logs": 213,
+      "window": 17
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 586.1,
+        "p50": 319.19,
+        "p95": 536.74,
+        "p99": 569.99
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 586.1,
+        "slowest_upstream_ms": 479.16,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8218
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.176,
+        "cpu_seconds": 6.329,
+        "peak_rss_mib": 89.61,
+        "rss_samples": 508
+      },
+      "requests": 213,
+      "requests_per_second": 5.93,
+      "seconds": 35.909,
+      "stage_ms": {
+        "engine": {
+          "max": 18.74,
+          "p50": 0.77,
+          "p95": 1.79,
+          "p99": 4.61
+        },
+        "ip": {
+          "max": 57.52,
+          "p50": 8.07,
+          "p95": 25.88,
+          "p99": 39.18
+        },
+        "policy": {
+          "max": 32.49,
+          "p50": 3.92,
+          "p95": 17.12,
+          "p99": 25.26
+        },
+        "storage": {
+          "max": 56.08,
+          "p50": 17.6,
+          "p95": 37.83,
+          "p99": 55.13
+        },
+        "upstream": {
+          "max": 499.97,
+          "p50": 248.34,
+          "p95": 437.99,
+          "p99": 481.45
+        }
+      },
+      "verified_logs": 213,
+      "window": 18
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 592.55,
+        "p50": 308.55,
+        "p95": 545.26,
+        "p99": 583.88
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 592.55,
+        "slowest_upstream_ms": 501.92,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8514
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.17,
+        "cpu_seconds": 6.067,
+        "peak_rss_mib": 89.67,
+        "rss_samples": 502
+      },
+      "requests": 213,
+      "requests_per_second": 5.97,
+      "seconds": 35.664,
+      "stage_ms": {
+        "engine": {
+          "max": 15.02,
+          "p50": 0.7,
+          "p95": 1.79,
+          "p99": 4.2
+        },
+        "ip": {
+          "max": 37.57,
+          "p50": 6.95,
+          "p95": 22.72,
+          "p99": 36.61
+        },
+        "policy": {
+          "max": 22.92,
+          "p50": 3.42,
+          "p95": 16.51,
+          "p99": 21.93
+        },
+        "storage": {
+          "max": 46.74,
+          "p50": 18.07,
+          "p95": 36.95,
+          "p99": 43.9
+        },
+        "upstream": {
+          "max": 507.24,
+          "p50": 240.8,
+          "p95": 442.17,
+          "p99": 496.51
+        }
+      },
+      "verified_logs": 213,
+      "window": 19
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 597.72,
+        "p50": 314.73,
+        "p95": 480.73,
+        "p99": 560.38
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 597.72,
+        "slowest_upstream_ms": 402.64,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.683
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.176,
+        "cpu_seconds": 6.344,
+        "peak_rss_mib": 89.59,
+        "rss_samples": 513
+      },
+      "requests": 213,
+      "requests_per_second": 5.92,
+      "seconds": 35.959,
+      "stage_ms": {
+        "engine": {
+          "max": 7.57,
+          "p50": 0.79,
+          "p95": 2.38,
+          "p99": 3.64
+        },
+        "ip": {
+          "max": 52.28,
+          "p50": 8.1,
+          "p95": 24.4,
+          "p99": 46.22
+        },
+        "policy": {
+          "max": 25.12,
+          "p50": 4.63,
+          "p95": 14.1,
+          "p99": 21.8
+        },
+        "storage": {
+          "max": 120.06,
+          "p50": 17.52,
+          "p95": 46.82,
+          "p99": 103.39
+        },
+        "upstream": {
+          "max": 459.7,
+          "p50": 250.37,
+          "p95": 389.55,
+          "p99": 449.45
+        }
+      },
+      "verified_logs": 213,
+      "window": 20
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 520.19,
+        "p50": 318.69,
+        "p95": 459.25,
+        "p99": 502.15
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 520.19,
+        "slowest_upstream_ms": 449.75,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8849
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.183,
+        "cpu_seconds": 6.544,
+        "peak_rss_mib": 89.68,
+        "rss_samples": 509
+      },
+      "requests": 213,
+      "requests_per_second": 5.95,
+      "seconds": 35.788,
+      "stage_ms": {
+        "engine": {
+          "max": 34.88,
+          "p50": 0.76,
+          "p95": 2.6,
+          "p99": 18.17
+        },
+        "ip": {
+          "max": 52.61,
+          "p50": 7.72,
+          "p95": 22.19,
+          "p99": 41.62
+        },
+        "policy": {
+          "max": 51.57,
+          "p50": 4.41,
+          "p95": 16.43,
+          "p99": 46.16
+        },
+        "storage": {
+          "max": 80.05,
+          "p50": 16.56,
+          "p95": 49.94,
+          "p99": 66.2
+        },
+        "upstream": {
+          "max": 467.04,
+          "p50": 249.25,
+          "p95": 398.42,
+          "p99": 447.6
+        }
+      },
+      "verified_logs": 213,
+      "window": 21
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 545.39,
+        "p50": 322.64,
+        "p95": 503.16,
+        "p99": 543.92
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 545.39,
+        "slowest_upstream_ms": 441.26,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8018
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.185,
+        "cpu_seconds": 6.624,
+        "peak_rss_mib": 89.66,
+        "rss_samples": 506
+      },
+      "requests": 213,
+      "requests_per_second": 5.94,
+      "seconds": 35.857,
+      "stage_ms": {
+        "engine": {
+          "max": 26.33,
+          "p50": 0.8,
+          "p95": 2.54,
+          "p99": 6.76
+        },
+        "ip": {
+          "max": 48.91,
+          "p50": 6.89,
+          "p95": 23.58,
+          "p99": 39.8
+        },
+        "policy": {
+          "max": 51.68,
+          "p50": 3.57,
+          "p95": 16.38,
+          "p99": 25.26
+        },
+        "storage": {
+          "max": 66.9,
+          "p50": 18.93,
+          "p95": 43.14,
+          "p99": 53.99
+        },
+        "upstream": {
+          "max": 465.88,
+          "p50": 263.42,
+          "p95": 410.1,
+          "p99": 445.24
+        }
+      },
+      "verified_logs": 213,
+      "window": 22
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 525.14,
+        "p50": 307.96,
+        "p95": 468.75,
+        "p99": 486.12
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 525.14,
+        "slowest_upstream_ms": 463.73,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8186
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.173,
+        "cpu_seconds": 6.197,
+        "peak_rss_mib": 89.63,
+        "rss_samples": 499
+      },
+      "requests": 213,
+      "requests_per_second": 5.94,
+      "seconds": 35.848,
+      "stage_ms": {
+        "engine": {
+          "max": 4.51,
+          "p50": 0.81,
+          "p95": 2.01,
+          "p99": 2.59
+        },
+        "ip": {
+          "max": 38.08,
+          "p50": 7.63,
+          "p95": 19.95,
+          "p99": 29.68
+        },
+        "policy": {
+          "max": 30.77,
+          "p50": 3.51,
+          "p95": 13.55,
+          "p99": 21.3
+        },
+        "storage": {
+          "max": 61.01,
+          "p50": 17.88,
+          "p95": 41.28,
+          "p99": 56.17
+        },
+        "upstream": {
+          "max": 463.73,
+          "p50": 246.72,
+          "p95": 366.55,
+          "p99": 418.46
+        }
+      },
+      "verified_logs": 213,
+      "window": 23
+    },
+    {
+      "cart_signatures_with_double_dash": 1,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 556.07,
+        "p50": 308.22,
+        "p95": 513.45,
+        "p99": 551.14
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 556.07,
+        "slowest_upstream_ms": 499.88,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8935
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.172,
+        "cpu_seconds": 6.179,
+        "peak_rss_mib": 89.64,
+        "rss_samples": 505
+      },
+      "requests": 213,
+      "requests_per_second": 5.94,
+      "seconds": 35.83,
+      "stage_ms": {
+        "engine": {
+          "max": 4.86,
+          "p50": 0.74,
+          "p95": 1.85,
+          "p99": 2.91
+        },
+        "ip": {
+          "max": 50.1,
+          "p50": 6.37,
+          "p95": 21.89,
+          "p99": 30.3
+        },
+        "policy": {
+          "max": 20.5,
+          "p50": 3.43,
+          "p95": 13.85,
+          "p99": 19.01
+        },
+        "storage": {
+          "max": 83.78,
+          "p50": 17.68,
+          "p95": 36.21,
+          "p99": 62.69
+        },
+        "upstream": {
+          "max": 514.75,
+          "p50": 251.63,
+          "p95": 437.74,
+          "p99": 484.78
+        }
+      },
+      "verified_logs": 213,
+      "window": 24
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 558.48,
+        "p50": 333.03,
+        "p95": 482.78,
+        "p99": 529.97
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 558.48,
+        "slowest_upstream_ms": 509.8,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8822
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.179,
+        "cpu_seconds": 6.402,
+        "peak_rss_mib": 89.66,
+        "rss_samples": 503
+      },
+      "requests": 213,
+      "requests_per_second": 5.97,
+      "seconds": 35.7,
+      "stage_ms": {
+        "engine": {
+          "max": 14.81,
+          "p50": 0.76,
+          "p95": 2.79,
+          "p99": 5.21
+        },
+        "ip": {
+          "max": 45.45,
+          "p50": 7.57,
+          "p95": 23.75,
+          "p99": 35.81
+        },
+        "policy": {
+          "max": 44.46,
+          "p50": 4.12,
+          "p95": 17.08,
+          "p99": 29.16
+        },
+        "storage": {
+          "max": 71.09,
+          "p50": 16.99,
+          "p95": 35.66,
+          "p99": 49.22
+        },
+        "upstream": {
+          "max": 509.8,
+          "p50": 257.1,
+          "p95": 411.35,
+          "p99": 440.4
+        }
+      },
+      "verified_logs": 213,
+      "window": 25
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 622.29,
+        "p50": 314.35,
+        "p95": 501.89,
+        "p99": 569.61
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 622.29,
+        "slowest_upstream_ms": 465.2,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.7834
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.183,
+        "cpu_seconds": 6.543,
+        "peak_rss_mib": 89.65,
+        "rss_samples": 508
+      },
+      "requests": 213,
+      "requests_per_second": 5.96,
+      "seconds": 35.738,
+      "stage_ms": {
+        "engine": {
+          "max": 17.19,
+          "p50": 0.78,
+          "p95": 2.17,
+          "p99": 3.18
+        },
+        "ip": {
+          "max": 45.39,
+          "p50": 6.86,
+          "p95": 28.66,
+          "p99": 38.55
+        },
+        "policy": {
+          "max": 30.24,
+          "p50": 4.0,
+          "p95": 15.1,
+          "p99": 26.56
+        },
+        "storage": {
+          "max": 49.51,
+          "p50": 18.4,
+          "p95": 42.29,
+          "p99": 48.68
+        },
+        "upstream": {
+          "max": 489.93,
+          "p50": 248.3,
+          "p95": 406.89,
+          "p99": 476.41
+        }
+      },
+      "verified_logs": 213,
+      "window": 26
+    },
+    {
+      "cart_signatures_with_double_dash": 0,
+      "carts_verified": 6,
+      "clients": 6,
+      "decisions": {
+        "ALLOW": 192,
+        "MONITOR": 21
+      },
+      "latency_ms": {
+        "max": 577.61,
+        "p50": 328.91,
+        "p95": 456.17,
+        "p99": 505.94
+      },
+      "paired": {
+        "samples": 213,
+        "slowest_ms": 577.61,
+        "slowest_upstream_ms": 507.95,
+        "tail_samples": 3,
+        "tail_upstream_share": 0.8352
+      },
+      "peak_in_flight": 6,
+      "probe": {
+        "average_cores": 0.181,
+        "cpu_seconds": 6.542,
+        "peak_rss_mib": 89.67,
+        "rss_samples": 506
+      },
+      "requests": 213,
+      "requests_per_second": 5.9,
+      "seconds": 36.075,
+      "stage_ms": {
+        "engine": {
+          "max": 3.28,
+          "p50": 0.83,
+          "p95": 1.98,
+          "p99": 2.64
+        },
+        "ip": {
+          "max": 40.47,
+          "p50": 8.44,
+          "p95": 21.64,
+          "p99": 24.94
+        },
+        "policy": {
+          "max": 18.54,
+          "p50": 4.61,
+          "p95": 14.77,
+          "p99": 18.34
+        },
+        "storage": {
+          "max": 72.22,
+          "p50": 18.63,
+          "p95": 32.99,
+          "p99": 46.42
+        },
+        "upstream": {
+          "max": 507.95,
+          "p50": 261.59,
+          "p95": 388.02,
+          "p99": 435.58
+        }
+      },
+      "verified_logs": 213,
+      "window": 27
+    }
+  ]
+}
