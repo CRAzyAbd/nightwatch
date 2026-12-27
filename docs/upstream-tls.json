@@ -1,0 +1,225 @@
+{
+  "workload": "Loopback catalog, 1664-byte response, direct HTTP/1.1 over TLS",
+  "python": "3.12.16",
+  "tls": "OpenSSL 3.5.10 1 Dec 2026",
+  "requests_version": "2.34.2",
+  "platform": "Darwin arm64",
+  "windows": [
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1000,
+      "p50_ms": 0.948,
+      "p95_ms": 1.043,
+      "p99_ms": 1.134
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1,
+      "p50_ms": 0.302,
+      "p95_ms": 0.352,
+      "p99_ms": 0.395
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1,
+      "p50_ms": 0.306,
+      "p95_ms": 0.356,
+      "p99_ms": 0.383
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1000,
+      "p50_ms": 0.93,
+      "p95_ms": 1.005,
+      "p99_ms": 1.058
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1,
+      "p50_ms": 0.305,
+      "p95_ms": 0.357,
+      "p99_ms": 0.409
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1000,
+      "p50_ms": 0.927,
+      "p95_ms": 1.003,
+      "p99_ms": 1.046
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1000,
+      "p50_ms": 0.947,
+      "p95_ms": 1.055,
+      "p99_ms": 1.287
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 1,
+      "connections": 1,
+      "p50_ms": 0.306,
+      "p95_ms": 0.36,
+      "p99_ms": 0.393
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 1000,
+      "p50_ms": 2.389,
+      "p95_ms": 3.197,
+      "p99_ms": 3.86
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 4,
+      "p50_ms": 1.288,
+      "p95_ms": 2.086,
+      "p99_ms": 2.749
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 4,
+      "p50_ms": 1.318,
+      "p95_ms": 2.178,
+      "p99_ms": 2.694
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 1000,
+      "p50_ms": 2.459,
+      "p95_ms": 3.315,
+      "p99_ms": 3.977
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 4,
+      "p50_ms": 1.285,
+      "p95_ms": 2.106,
+      "p99_ms": 2.485
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 1000,
+      "p50_ms": 2.387,
+      "p95_ms": 3.191,
+      "p99_ms": 3.703
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 1000,
+      "p50_ms": 2.382,
+      "p95_ms": 3.204,
+      "p99_ms": 3.726
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 4,
+      "connections": 4,
+      "p50_ms": 1.295,
+      "p95_ms": 1.997,
+      "p99_ms": 2.498
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 1000,
+      "p50_ms": 7.411,
+      "p95_ms": 9.347,
+      "p99_ms": 15.597
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 12,
+      "p50_ms": 3.891,
+      "p95_ms": 7.571,
+      "p99_ms": 13.609
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 12,
+      "p50_ms": 3.879,
+      "p95_ms": 7.2,
+      "p99_ms": 9.261
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 1000,
+      "p50_ms": 7.398,
+      "p95_ms": 9.167,
+      "p99_ms": 17.111
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 12,
+      "p50_ms": 3.92,
+      "p95_ms": 7.687,
+      "p99_ms": 13.381
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 1000,
+      "p50_ms": 7.489,
+      "p95_ms": 9.401,
+      "p99_ms": 16.425
+    },
+    {
+      "reuse": false,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 1000,
+      "p50_ms": 7.499,
+      "p95_ms": 9.497,
+      "p99_ms": 10.586
+    },
+    {
+      "reuse": true,
+      "requests": 1000,
+      "clients": 12,
+      "connections": 12,
+      "p50_ms": 4.012,
+      "p95_ms": 8.158,
+      "p99_ms": 15.309
+    }
+  ]
+}

@@ -187,6 +187,22 @@ The report includes per-window latency percentiles and peak overlapping client c
 
 Repeat the store scale test with `--pool` to share up to 24 idle upstream connections across isolated visitor sessions. This switch applies only to the disposable HTTP fixture. The probe checks the same cart and request totals in each mode. Separate loopback tests verify cookie and authorization isolation. [Four local scale runs](store-transport.json) verified 11,928 requests and 336 carts in the order off, on, on, off. Three of four paired 24-client windows had higher p99 with reuse, so the deployed proxy retains the existing per-request transport.
 
+### Reuse upstream HTTPS connections
+
+For a fixed HTTPS origin that authorizes each request independently, set `UPSTREAM_TLS_REUSE=1` in the WAF environment. The staging Compose service accepts the same setting. The default is `0`. Recreate the WAF workers after changing it. Use `0` for backends that bind user identity to a connection, or to return to per-request connections. Rotate the workers when replacing a trusted CA in place.
+
+Each serving thread can reuse one connection to the configured origin for direct GET and HEAD requests without a body. It checks the prepared request headers after Requests applies credentials. Cookie, authorization and application-specific headers select the ordinary transport, as does an outbound proxy. Each visitor request gets its own cookie jar. The adapter rotates on the next eligible read after 60 seconds, a fork or a change in trust settings. Upstream read timeouts and certificate checks apply in both modes.
+
+The [loopback results](upstream-tls.json) cover 24,000 requests for a 1,664-byte catalog response. Timings cover buffered upstream forwarding. At each concurrency, eight windows of 1,000 requests ran in the order off/on/on/off and on/off/off/on. Each cell gives the median of four window percentiles in milliseconds.
+
+| Concurrent clients | p50 off → on | p95 off → on | p99 off → on | TLS connections per window off → on |
+|---|---:|---:|---:|---:|
+| 1 | 0.939 → 0.305 | 1.024 → 0.356 | 1.096 → 0.394 | 1,000 → 1 |
+| 4 | 2.388 → 1.292 | 3.200 → 2.096 | 3.793 → 2.596 | 1,000 → 4 |
+| 12 | 7.450 → 3.905 | 9.374 → 7.629 | 16.011 → 13.495 | 1,000 → 12 |
+
+Run `python -m benchmark.upstream_tls --compare --clients 4 --requests 1000` and repeat with `--reverse`. Substitute 1 and 12 for the other windows. The fixture checks each response body, status, cookie header and upstream request count. The WordPress study above used HTTP. Measuring WooCommerce over its intended HTTPS ingress and visitor mix is still necessary to estimate its benefit.
+
 ### Higher concurrency on the store fixture
 
 Run `python3 scripts/check_wordpress.py --shop --scale` to compare unpaced batches of 6, 12 and 24 clients, then repeat in reverse order. Each group of six adds 177 visitor actions and 36 cart operations. The disposable quota rises to 3,400 for this mode only. Each batch must reach its intended overlap, preserve every cart quantity and reconcile all requests before the next batch. The on-demand endurance workflow also runs this comparison.
