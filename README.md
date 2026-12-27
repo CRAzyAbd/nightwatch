@@ -150,7 +150,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Multiple applications
 
-[Manage separate pilots](docs/applications.md) · Run two loopback applications with independent databases, policies, credentials and incident reports. The isolation drill changes one policy and verifies that the second application's decision stays unchanged.
+[Manage separate pilots](docs/applications.md) · Run two loopback applications with independent databases, policies, credentials and incident reports. Use `check-all` to validate every project and `up-all` to start each one after its predecessor passes HTTPS readiness. The isolation drill verifies that policy changes and escalations stay with the intended application.
 
 ## Multi-worker staging
 
@@ -182,6 +182,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **[crAPI repeat analysis](docs/public-apps.md#crapi-repeat-coverage)** · One input with conflicting labels accounted for 200 of 203 missed positive records. A 60-second repeat window surfaced 140 of those records. The combined replay also flagged four benign records. [Optional shadow telemetry](docs/operations.md#shadow-mode) counts repeats without changing decisions.
 
+**[Application-owned JSON values](docs/public-apps.md#application-owned-json-values)** · Supply reviewed string options and integer ranges for documented API fields. Try them in shadow mode before enabling enforcement.
+
 **Pilot an application** · [Connect a backend](docs/operations.md#onboard-a-backend) · [Preview and roll back policies](docs/operations.md#application-policies) · [Inspect would-block decisions](docs/operations.md#shadow-mode)
 
 **WordPress shadow check** · [Run it locally](docs/operations.md#wordpress-shadow-rehearsal) with `python3 scripts/check_wordpress.py`. WordPress 7.2 returned the expected content for all 59 scripted visitor actions. None would have been blocked. A separate form control verified shadow forwarding.
@@ -191,6 +193,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 **[Compare shadow policies](docs/operations.md#compare-shadow-policies-on-wordpress)** · On the same 71 scripted WordPress actions, an isolated candidate reduced would-blocks from 12 to zero while flagging all five policy controls, including missing or mismatched collection selectors. No default policy changed.
 
 **[Store concurrency](docs/operations.md#sqlite-write-contention)** · With 24 clients, p99 fell from **793–896 ms to 214–240 ms** and throughput rose from 171 to 190–193 requests per second. Median latency rose from 79–82 ms to 115–116 ms. All 2,982 decisions and 84 isolated carts reconciled in each completed run. [Stage timings](docs/wordpress-performance.json) cover a local SQLite fixture with WooCommerce.
+
+**[Paired store timings](docs/wordpress-long.json)** · Six paced clients completed 5,751 requests and verified 162 carts in 16 minutes 19 seconds. The shared host saw a p99 of 1,213 ms. The slowest response spent 2,072 of 2,299 ms upstream. [Run the same check](docs/operations.md#sustained-concurrent-store-test) with `--shop --long-run`. Repeat on a dedicated host before setting latency targets.
 
 **[Extended store rehearsal](docs/operations.md#sustained-concurrent-store-test)** · `python3 scripts/check_wordpress.py --shop --endurance` verified 3,834 requests and 108 carts in 10 minutes 34 seconds. Six paced clients saw a p99 of 75.78 ms and a maximum of 1,054.59 ms.
 
@@ -224,7 +228,9 @@ CSIC uses generated traffic and includes harmless anomalies. In the earlier 1,00
 
 **[Group repeats](docs/operations.md#group-repeated-alerts)** · Investigate folds matching, untouched cases on the current page into five-minute groups. Open a group to act on one case or turn grouping off to see the full list. Counts, decisions and histories stay intact.
 
-**[Work a case](docs/operations.md#case-ownership-and-resolution)** · Choose **Unassigned** and claim a case. Use **Assigned to me** to see your queue. Open **Timeline** to check prior labels and ownership changes before resolving or reopening a case. Resolution leaves the detection policy unchanged.
+**[Inspect ML advisories](docs/public-apps.md#advisory-grouping-replay)** · Traffic → ML review shows every match by default. Turn on **Group repeats** to fold matching advisories. In public WordPress replays, grouping reduced initial rows by 90.1% on repetitive benign traffic and 18.5% on [mixed traffic](docs/public-apps.md#mixed-label-advisory-replay). On that mixed sample, 269 positive advisories appeared behind a benign first row. Expand a group before judging its members. These percentages measure display volume only.
+
+**[Work a case](docs/operations.md#case-ownership-and-resolution)** · Choose **Unassigned** and claim a case. Use **Assigned to me** to see your queue. Open **Timeline** to check prior labels and ownership changes before resolving or reopening a case. If you need an administrator, choose **Escalate**. An administrator can **Accept** the handoff. [Monitoring](docs/operations.md#responding-to-alerts) groups outstanding handoffs across replicas into one alert per isolated stack. Resolution leaves the detection policy unchanged.
 
 Open **Investigate** as a reviewer or administrator to explore seven or 30 days of history. Select a day and choose a rule or enter a policy revision to [search across pages](docs/operations.md#investigate-engine-decisions). Narrow the current page by route or review status. Compare blocked and would-block requests before recording a verdict. [Policy recommendations](docs/operations.md#recommendations-from-shadow-decisions) use reviewed shadow cases for the active revision. Administrators control publication and rollback and can download a [24-hour incident report](docs/operations.md#responding-to-alerts) with counts by revision, decision and label.
 
