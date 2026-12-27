@@ -121,7 +121,8 @@ def _forward_request(ip: str, verdict: str) -> Response:
     forward_headers["Host"] = upstream.split("//", 1)[1]
 
     try:
-        backend_resp = req_lib.request(
+        transport = current_app.extensions.get("upstream_read_connections", req_lib)
+        backend_resp = transport.request(
             method=request.method,
             url=target_url,
             headers=forward_headers,

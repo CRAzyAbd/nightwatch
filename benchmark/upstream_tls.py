@@ -46,11 +46,11 @@ class Server(ThreadingHTTPServer):
 
 
 @contextmanager
-def catalog():
+def catalog(handler=Catalog):
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         issue(folder)
-        with Server(("127.0.0.1", 0), Catalog) as server:
+        with Server(("127.0.0.1", 0), handler) as server:
             server.visits = Counter()
             server.guard = Lock()
             tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -67,12 +67,13 @@ def catalog():
                 worker.join()
 
 
-def window(server, clients, count, setup=None):
+def window(server, clients, count, reuse=False):
+    from core.upstream import configure
     from api.proxy import _forward_request
     app = Flask(__name__)
     app.config.update(TARGET_URL=f"https://127.0.0.1:{server.server_port}", TRACE_PERCENT=0)
-    if setup:
-        setup(app)
+    with patch.dict(os.environ, UPSTREAM_TLS_REUSE=str(int(reuse))):
+        configure(app)
     with server.guard:
         server.visits.clear()
 
@@ -91,7 +92,7 @@ def window(server, clients, count, setup=None):
         if sum(server.visits.values()) != count:
             raise RuntimeError("Upstream request count mismatch")
         connections = len(server.visits)
-    return dict(requests=count, clients=clients, connections=connections,
+    return dict(reuse=reuse, requests=count, clients=clients, connections=connections,
                 **{f"p{p}_ms": round(timings[math.ceil(count*p/100)-1], 3) for p in (50, 95, 99)})
 
 
@@ -99,11 +100,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--requests", type=int, default=240)
     parser.add_argument("--clients", type=int, choices=range(1, 17), default=4)
+    parser.add_argument("--compare", action="store_true", help="Run baseline, reuse, reuse, baseline")
     args = parser.parse_args()
     if not args.clients <= args.requests <= 10000:
         parser.error("Choose at least one request per client and at most 10000 requests")
     with catalog() as server:
-        print(json.dumps(window(server, args.clients, args.requests), indent=2))
+        modes = (False, True, True, False) if args.compare else (False,)
+        print(json.dumps([window(server, args.clients, args.requests, mode) for mode in modes], indent=2))
 
 
 if __name__ == "__main__":
