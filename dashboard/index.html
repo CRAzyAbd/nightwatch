@@ -871,7 +871,7 @@
       <input class="search-input" id="log-search" placeholder="Search IP or URL…" oninput="renderFilteredLogs()"/>
     </div>
     <div id="advisory-tools" hidden style="margin-bottom:12px">
-      <button class="filter-btn active" aria-pressed="true" id="advisory-group">Group repeats</button>
+      <button class="filter-btn" aria-pressed="false" id="advisory-group">Group repeats</button>
       <small role="status" id="advisory-count"></small>
     </div>
     <div class="tbl-wrap">
@@ -1733,7 +1733,17 @@ policyEl('apply').onclick = async ()=>{
   policyEl('apply').disabled = true;
   if(await policyCall('',reviewedPolicy)) await loadPolicies();
 };
+function resetAdvisories(){
+  advisoryToggle.setAttribute('aria-pressed','false');
+  advisoryToggle.classList.remove('active');
+  advisoryGroups=[];
+  _lastDash=null;
+  expandedAdvisories.clear();
+  _allLogs=[];
+  renderFilteredLogs();
+}
 async function doLogout() {
+  resetAdvisories();
   clearReviews();
   clearPolicies();
   const revoke = fetch('/auth/logout', {method:'POST', headers:ah(), keepalive:true})
@@ -1747,6 +1757,7 @@ async function doLogout() {
 }
 function ah() { return _token ? {'Authorization':'Bearer '+_token} : {}; }
 function handleUnauth() {
+  resetAdvisories();
   clearReviews();
   clearPolicies();
   _token=''; sessionStorage.removeItem('nw_token');
@@ -1836,6 +1847,8 @@ function drawSpark(key, values) {
 //  LOAD DATA
 // ══════════════════════════════════════════════════
 async function loadData() {
+  const sessionToken=_token;
+  if(!sessionToken) return;
   try {
     const _t0 = performance.now();
     const [dashR, driftR, rulesR, rlR] = await Promise.all([
@@ -1845,6 +1858,7 @@ async function loadData() {
       fetch('/api/threat/ratelimit',{headers:ah()}),
     ]);
 
+    if(sessionToken!==_token) return;
     if (dashR.status===401) { handleUnauth(); return; }
 
     const dash  = await dashR.json();
@@ -1852,6 +1866,7 @@ async function loadData() {
     const rules = await rulesR.json();
     const rl    = await rlR.json();
 
+    if(sessionToken!==_token) return;
     _lastDash = dash; _lastDrift = drift; _lastRules = rules; _lastRl = rl;
     document.getElementById('shadow-warning').hidden = dash.waf_mode !== 'shadow';
     _allLogs  = dash.recent_logs || [];
@@ -2096,7 +2111,8 @@ function renderFilteredLogs() {
   if(advisory && filtered.length && advisoryToggle.getAttribute('aria-pressed')==='true'){
     folded=renderAdvisories(tbody,filtered);
   }else tbody.innerHTML = filtered.map(l=>logRow(l,true)).join('') || '<tr><td colspan="9" class="empty">No matching requests</td></tr>';
-  document.getElementById('advisory-count').textContent=filtered.length+' alerts · '+folded+' folded within five minutes';
+  document.getElementById('advisory-count').textContent=filtered.length+' alerts'+
+    (folded?' · '+folded+' folded within five minutes. Inspect each alert before deciding.':' · All matches visible');
 }
 
 // ══════════════════════════════════════════════════
