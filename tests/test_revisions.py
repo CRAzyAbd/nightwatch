@@ -29,10 +29,13 @@ class RevisionTests(unittest.TestCase):
         self.assertEqual(c.get("/api/policies").json["version"], 0)
         self.assertEqual(c.post("/api/policies", json=old).status_code, 201)
         self.assertEqual(c.post("/api/policies", json=old).status_code, 409)
+        # Use the same application with a fresh visitor session. An operator's
+        # random bearer token can match a rule and must never reach the target.
+        visitor = c.application.test_client()
         with patch("api.proxy._forward_request", return_value="ok") as forward:
-            self.assertEqual(c.get("/articles?page=last").status_code, 403)
+            self.assertEqual(visitor.get("/articles?page=last").status_code, 403)
             forward.assert_not_called()
-            self.assertEqual(c.get("/new").status_code, 200)
+            self.assertEqual(visitor.get("/new").status_code, 200)
             self.assertEqual(forward.call_args.args[-1], "MONITOR")
         self.assertEqual(c.post("/api/policies", json=dict(base=1, restore=0)).json["version"], 2)
         self.assertIsNone(c.get("/api/policies").json["routes"])
