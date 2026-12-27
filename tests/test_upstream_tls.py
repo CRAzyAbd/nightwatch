@@ -8,6 +8,7 @@ from requests import Request, Session
 from requests.adapters import HTTPAdapter
 
 from api.proxy import _forward_request
+from app import create_app
 from benchmark.upstream_tls import BODY, Catalog, catalog
 from core.upstream import ReadConnections, ReadSession, configure
 
@@ -39,6 +40,35 @@ class SecureReads(unittest.TestCase):
             with patch.dict(os.environ, REQUESTS_CA_BUNDLE="", CURL_CA_BUNDLE=""), app.test_request_context("/catalog"):
                 self.assertEqual(_forward_request("127.0.0.1", "ALLOW").status_code, 502)
             self.assertEqual(len(seen), 4)
+            app.extensions["upstream_read_connections"].adapter.close()
+
+    def test_proxy_recovers_after_origin_closes_keepalive(self):
+        seen = []
+
+        class Closing(Catalog):
+            def do_GET(self):
+                seen.append(self.client_address)
+                if len(seen) == 2:
+                    self.close_connection = True
+                super().do_GET()
+
+            def end_headers(self):
+                if self.close_connection:
+                    self.send_header("Connection", "close")
+                super().end_headers()
+
+        with catalog(Closing) as server, patch.dict(
+                os.environ, UPSTREAM_TLS_REUSE="1", TARGET_URL=f"https://127.0.0.1:{server.server_port}"):
+            app = create_app()
+            # Each request represents a fresh anonymous visitor through the full WAF route.
+            for _ in range(4):
+                response = app.test_client(use_cookies=False).get("/catalog")
+                self.assertEqual((response.status_code, response.data), (200, BODY))
+                self.assertEqual(response.headers["X-Nightwatch-Verdict"], "ALLOW")
+            self.assertEqual(len(seen), 4)
+            self.assertEqual(seen[0], seen[1])
+            self.assertNotEqual(seen[1], seen[2])
+            self.assertEqual(seen[2], seen[3])
             app.extensions["upstream_read_connections"].adapter.close()
 
     def test_only_direct_credential_free_reads_are_eligible(self):
