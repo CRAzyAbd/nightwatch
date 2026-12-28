@@ -63,7 +63,12 @@ def plugin(folder, local):
     return local
 
 
-def https_catalog(run):
+def store_cli(run, php):
+    return run("run", "--rm", "--no-deps", "-T", "--entrypoint", "php", "shop",
+               "-d", "memory_limit=384M", "/usr/local/bin/wp", "eval", php, capture=True).strip()
+
+
+def https_catalog(run, checkout=False):
     # Install a one-day certificate inside this project's disposable Apache container.
     setup = """set -eu
 umask 077
@@ -86,17 +91,30 @@ apachectl -k graceful
 cat /tmp/store.crt
 """
     cert = run("exec", "-T", "wordpress", "sh", "-ec", setup, capture=True)
+    args = []
+    if checkout:
+        product = int(store_cli(run, """
+            $products = wc_get_products(["limit"=>2]);
+            if (count($products) !== 1) { exit(1); }
+            $p = $products[0]; $p->set_virtual(true); $p->save();
+            update_option("woocommerce_cod_settings", ["enabled"=>"yes","enable_for_virtual"=>"yes"]);
+            update_option("woocommerce_enable_guest_checkout", "yes");
+            echo $p->get_id();
+        """))
+        args.append(str(product))
     with TemporaryDirectory() as tmp:
         trust = Path(tmp) / "store.crt"
         trust.write_text(cert)
         with trust.open("rb") as stream:
             raw = run("run", "--rm", "--no-deps", "-T", "probe", "python", "-m",
-                      "benchmark.wordpress_https", capture=True, source=stream)
+                      "benchmark.wordpress_https", *args, capture=True, source=stream)
     windows = json.loads(raw)
     access = run("exec", "-T", "wordpress", "cat", "/tmp/catalog-connections", capture=True)
     rows = [line.split() for line in access.splitlines()]
     if len(rows) != sum(window["requests"] for window in windows):
         raise RuntimeError("TLS access log count mismatch")
+    if checkout:
+        return verify_checkout(run, windows, rows, product)
     for window in windows:
         query = f"?rest_route=/wc/store/v1/products&window={window['window']}"
         hits = [(int(sequence), status) for route, sequence, status in rows if route == query]
@@ -108,9 +126,45 @@ cat /tmp/store.crt
     return windows
 
 
+def verify_checkout(run, windows, rows, product):
+    receipts = []
+    for window in windows:
+        orders = window.pop("receipts")
+        receipts.extend(orders)
+        window["orders"] = len(orders)
+        for route, action, status in (("cart/add-item", "add_item", "201"), ("checkout", "checkout", "200")):
+            query = f"?rest_route=/wc/store/v1/{route}&window={window['window']}"
+            hits = [(seq, code) for path, seq, code in rows if path == query]
+            if hits != [("0", status)] * len(orders):
+                raise RuntimeError(f"Write count or connection mismatch for {action}")
+        query = f"?rest_route=/wc/store/v1/cart&window={window['window']}"
+        reads = [(seq, code) for path, seq, code in rows if path == query]
+        if len(reads) != 2 * len(orders) or any(code != "200" for _, code in reads):
+            raise RuntimeError("Cart read count mismatch")
+        window["connections"] = 2 * len(orders) + sum(seq == "0" for seq, _ in reads)
+
+    stored = json.loads(store_cli(run, """
+        $rows = [];
+        foreach (wc_get_orders(["limit"=>-1, "type"=>"shop_order", "status"=>array_keys(wc_get_order_statuses())]) as $o) {
+            $items = array_values($o->get_items());
+            if (count($items) !== 1 || $o->get_status() !== "processing" || $o->get_payment_method() !== "cod")
+                { exit(1); }
+            $item = $items[0];
+            if ($item->get_product_id() !== PRODUCT || (float)$o->get_total() !== 12.5*$item->get_quantity())
+                { exit(1); }
+            $rows[] = [$o->get_id(), $o->get_billing_email(), $item->get_quantity()];
+        }
+        echo wp_json_encode($rows);
+    """.replace("PRODUCT", str(product))))
+    if sorted(receipts) != sorted(stored) or len({r[0] for r in receipts}) != len(receipts):
+        raise RuntimeError("Order reconciliation failed")
+    return windows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--https-checkout", action="store_true", help="Measure synthetic cart and offline checkout operations with --shop")
     mode.add_argument("--https-catalog", action="store_true", help="Compare upstream TLS reuse on private catalog reads with --shop")
     mode.add_argument("--concurrent", action="store_true", help="Six local visitors and isolated carts")
     mode.add_argument("--sustained", action="store_true", help="Nine paced six-client windows with --shop")
@@ -123,8 +177,8 @@ def main():
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
-    if args.https_catalog and (not args.shop or args.pool):
-        parser.error("--https-catalog requires --shop and controls its own transport settings")
+    if (args.https_catalog or args.https_checkout) and (not args.shop or args.pool):
+        parser.error("HTTPS comparisons require --shop and control their own transport settings")
     if args.long_run and not args.shop:
         parser.error("--long-run requires --shop")
     if args.endurance and not args.shop:
@@ -164,8 +218,8 @@ def main():
         report = json.loads(result.strip().splitlines()[-1])
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
-        if args.https_catalog:
-            report["https_catalog"] = https_catalog(run)
+        if args.https_checkout or args.https_catalog:
+            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout)
         if args.shop:
             report["woocommerce_version"] = WOO
     finally:

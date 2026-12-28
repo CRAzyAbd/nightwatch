@@ -15,11 +15,14 @@ from api.proxy import _forward_request
 from core.upstream import configure
 
 
-def measure(reuse, index):
+def measure(reuse, index, product=None):
     app = Flask(__name__)
     app.config.update(TARGET_URL="https://wordpress", TRACE_PERCENT=0)
     with patch.dict(os.environ, UPSTREAM_TLS_REUSE=str(int(reuse))):
         configure(app)
+    if product is not None:
+        from benchmark.wordpress_checkout import checkout_window
+        return checkout_window(app, reuse, index, product)
     path = f"/?rest_route=/wc/store/v1/products&window={index}"
 
     def read(_):
@@ -43,12 +46,13 @@ def measure(reuse, index):
 def main():
     if os.getenv("POLICY_APP") != "wordpress-fixture" or os.getenv("TARGET_URL") != "http://wordpress":
         raise SystemExit("Use the disposable WordPress fixture")
+    product = int(sys.argv[1]) if len(sys.argv) == 2 else None
     with TemporaryDirectory() as folder:
         cert = Path(folder) / "wordpress.crt"
         cert.write_bytes(sys.stdin.buffer.read(8192))
         with patch.dict(os.environ, REQUESTS_CA_BUNDLE=str(cert), NO_PROXY="*", no_proxy="*"):
             modes = (False, True, True, False, True, False, False, True)
-            print(json.dumps([measure(mode, i) for i, mode in enumerate(modes)]))
+            print(json.dumps([measure(mode, i, product) for i, mode in enumerate(modes)]))
 
 
 if __name__ == "__main__":
