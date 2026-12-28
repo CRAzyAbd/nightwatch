@@ -145,12 +145,14 @@ cat /tmp/store.crt
 def summarize_order_profile(raw, windows):
     expected = {(w["window"], i): w["reuse"] for w in windows for i in range(w["orders"])}
     intervals = {False: {}, True: {}}
+    query_groups = {False: {}, True: {}}
     for line in raw.splitlines():
         row = json.loads(line)
         key = row["window"], row["sample"]
         if key not in expected:
             raise RuntimeError("Duplicate or unknown checkout profile")
-        bucket = intervals[expected.pop(key)]
+        reuse = expected.pop(key)
+        bucket = intervals[reuse]
         request = row["php_request"]
         draft = row["create_order_from_cart"]
         for metric in ("wall_ms", "cpu_ms", "sql_ms", "queries"):
@@ -158,6 +160,16 @@ def summarize_order_profile(raw, windows):
                 raise RuntimeError("Invalid nested checkout measurements")
         if draft["queries"] < 1:
             raise RuntimeError("Missing draft query measurements")
+        groups = row["draft_query_groups"]
+        if (sum(v["queries"] for v in groups.values()) != draft["queries"]
+                or abs(sum(v["sql_ms"] for v in groups.values()) - draft["sql_ms"]) > 0.001):
+            raise RuntimeError("Draft query groups do not reconcile")
+        for label, counters in groups.items():
+            if not re.fullmatch(r"select|transaction|other|(insert|replace|update|delete)_(order|order_meta|items|item_meta|posts|post_meta|options|other)", label):
+                raise RuntimeError("Unexpected query group")
+            total = query_groups[reuse].setdefault(label, {"queries": 0, "sql_ms": 0.0})
+            total["queries"] += counters["queries"]
+            total["sql_ms"] += counters["sql_ms"]
         for name, values in (("php_request", request), ("create_order_from_cart", draft)):
             bucket.setdefault(name, []).append(values)
     if expected:
@@ -175,6 +187,10 @@ def summarize_order_profile(raw, windows):
             measures["sql_wall_percent"] = round(100 * sum(r["sql_ms"] for r in rows)
                                                  / sum(r["wall_ms"] for r in rows), 2)
             summary[phase] = measures
+        groups = query_groups[reuse]
+        for counters in groups.values():
+            counters["sql_ms"] = round(counters["sql_ms"], 3)
+        summary["draft_query_groups"] = groups
         result.append(summary)
     return result
 

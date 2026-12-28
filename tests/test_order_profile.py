@@ -9,7 +9,8 @@ class OrderProfile(unittest.TestCase):
         self.windows = [{"window": 0, "orders": 1, "reuse": False}, {"window": 1, "orders": 1, "reuse": True}]
         request = dict(wall_ms=80, cpu_ms=28, sql_ms=40, queries=96)
         draft = dict(wall_ms=20, cpu_ms=12, sql_ms=7, queries=9)
-        self.row = dict(window=0, sample=0, php_request=request, create_order_from_cart=draft)
+        self.row = dict(window=0, sample=0, php_request=request, create_order_from_cart=draft,
+                        draft_query_groups={"select": {"queries": 9, "sql_ms": 7}})
 
     def test_reconcile_and_summarize_out_of_order(self):
         raw = "\n".join(json.dumps(dict(self.row, window=w)) for w in (1, 0))
@@ -17,6 +18,12 @@ class OrderProfile(unittest.TestCase):
         self.assertEqual([r["reuse"] for r in results], [False, True])
         self.assertEqual(results[1]["create_order_from_cart"]["sql_wall_percent"], 35)
         self.assertEqual(results[0]["php_request"]["samples"], 1)
+
+    def test_query_groups_reconcile_and_only_fixed_labels_are_exported(self):
+        counts = self.row["draft_query_groups"]["select"]
+        for groups in ({"unknown": counts}, {"select": dict(counts, sql_ms=6)}, {"select": dict(counts, queries=10)}):
+            with self.subTest(groups=groups), self.assertRaises(RuntimeError):
+                summarize_order_profile(json.dumps(dict(self.row, draft_query_groups=groups)), self.windows[:1])
 
     def test_missing_duplicate_or_impossible_intervals_fail(self):
         for rows in ([self.row], [self.row, self.row], [dict(self.row, sample=2)],
