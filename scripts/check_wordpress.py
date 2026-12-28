@@ -91,6 +91,8 @@ apachectl -t
 apachectl -k graceful
 cat /tmp/store.crt
 """
+    if checkout:
+        setup = setup.replace('"%q %k %>s"', '"%q %k %>s %D"')
     cert = run("exec", "-T", "wordpress", "sh", "-ec", setup, capture=True)
     args = []
     if checkout:
@@ -135,31 +137,50 @@ def percentiles(samples):
                                        for p in (50, 95)}}
 
 
+def paired_summary(pairs):
+    slowest = sorted(pairs, reverse=True)[:ceil(len(pairs)/20)]
+    return {**percentiles([elapsed for elapsed, _ in pairs]),
+            "apache": percentiles([apache for _, apache in pairs]),
+            "tail_samples": len(slowest),
+            "tail_apache_percent": round(100 * sum(apache for _, apache in slowest)
+                                        / sum(elapsed for elapsed, _ in slowest), 2)}
+
+
 def verify_checkout(run, windows, rows, product):
     receipts = []
     timings = {False: {}, True: {}}
+    access = {query: (int(seq), status, int(duration)/1000) for query, seq, status, duration in rows}
+    if len(access) != len(rows):
+        raise RuntimeError("Repeated fixture request")
     for window in windows:
         orders = window.pop("receipts")
+        samples = window.pop("samples")
         receipts.extend(orders)
         window["orders"] = len(orders)
         window["connections"] = {}
         window["stages"] = {}
-        for action, samples in window.pop("samples").items():
-            if len(samples) != len(orders):
-                raise RuntimeError("Missing stage timings")
-            window["stages"][action] = percentiles(samples)
-            timings[window["reuse"]].setdefault(action, []).extend(samples)
         for route, action, status in (("cart", "open_cart", "200"), ("cart", "read_cart", "200"),
                                       ("cart/add-item", "add_item", "201"), ("checkout", "checkout", "200")):
+            values = samples[action]
+            if len(values) != len(orders):
+                raise RuntimeError("Missing stage timings")
             query = f"?rest_route=/wc/store/v1/{route}&window={window['window']}&step={action}"
-            hits = [(int(seq), code) for path, seq, code in rows if path == query]
-            if len(hits) != len(orders) or any(code != status for _, code in hits):
-                raise RuntimeError(f"Unexpected access log for {action}")
-            fresh = sum(seq == 0 for seq, _ in hits)
+            pairs = []
+            fresh = 0
+            for i, elapsed in enumerate(values):
+                sequence, code, apache_ms = access.pop(f"{query}&sample={i}")
+                if code != status or apache_ms < 0 or elapsed <= 0:
+                    raise RuntimeError(f"Unexpected access record for {action}")
+                fresh += sequence == 0
+                pairs.append((elapsed, apache_ms))
             eligible = window["reuse"] and action == "open_cart"
-            if eligible and not 0 < fresh < len(orders) or not eligible and fresh != len(orders):
+            if (eligible and not 0 < fresh < len(orders)) or (not eligible and fresh != len(orders)):
                 raise RuntimeError(f"Unexpected connection count for {action}")
             window["connections"][action] = fresh
+            window["stages"][action] = paired_summary(pairs)
+            timings[window["reuse"]].setdefault(action, []).extend(pairs)
+    if access:
+        raise RuntimeError("Unexpected additional access records")
 
     stored = json.loads(store_cli(run, """
         $rows = [];
@@ -176,7 +197,7 @@ def verify_checkout(run, windows, rows, product):
     """.replace("PRODUCT", str(product))))
     if sorted(receipts) != sorted(stored) or len({r[0] for r in receipts}) != len(receipts):
         raise RuntimeError("Order reconciliation failed")
-    summaries = [{"reuse": reuse, "stages": {action: percentiles(samples) for action, samples in stages.items()}}
+    summaries = [{"reuse": reuse, "stages": {action: paired_summary(pairs) for action, pairs in stages.items()}}
                  for reuse, stages in timings.items()]
     return {"windows": windows, "summary": summaries}
 

@@ -13,7 +13,7 @@ def checkout_window(app, reuse, index, product):
         email = f"buyer-{index}-{shopper}@example.invalid"
 
         def visit(action, route, expected=200, body=None):
-            path = f"/?rest_route=/wc/store/v1/{route}&window={index}&step={action}"
+            path = f"/?rest_route=/wc/store/v1/{route}&window={index}&step={action}&sample={shopper}"
             with app.test_request_context(path, method="GET" if body is None else "POST",
                                           headers=token, json=body):
                 start = perf_counter()
