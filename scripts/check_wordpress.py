@@ -69,7 +69,7 @@ def store_cli(run, php):
                "-d", "memory_limit=384M", "/usr/local/bin/wp", "eval", php, capture=True).strip()
 
 
-def https_catalog(run, checkout=False, reuse_first=False, profile_order=False):
+def https_catalog(run, checkout=False, reuse_first=False, profile_order=False, profile_db_server=False):
     # Install a one-day certificate inside this project's disposable Apache container.
     setup = """set -eu
 umask 077
@@ -100,6 +100,8 @@ cat /tmp/store.crt
         with (fixture / "instrument-checkout.php").open("rb") as source:
             run("exec", "-T", "wordpress", "php", source=source)
         setup = setup.replace("    SSLEngine on", "    php_admin_value auto_prepend_file /tmp/order-profile.php\n    SSLEngine on")
+    if profile_db_server:
+        setup = setup.replace("    SSLEngine on", "    SetEnv NW_FIXTURE_DB_PROFILE 1\n    SSLEngine on")
     cert = run("exec", "-T", "wordpress", "sh", "-ec", setup, capture=True)
     args = []
     if checkout:
@@ -129,7 +131,7 @@ cat /tmp/store.crt
         report = verify_checkout(run, windows, rows, product)
         if profile_order:
             profile = run("exec", "-T", "wordpress", "cat", "/tmp/nw-order-profile.jsonl", capture=True)
-            report["order_profile"] = summarize_order_profile(profile, windows)
+            report["order_profile"] = summarize_order_profile(profile, windows, profile_db_server)
         return report
     for window in windows:
         query = f"?rest_route=/wc/store/v1/products&window={window['window']}"
@@ -142,10 +144,11 @@ cat /tmp/store.crt
     return windows
 
 
-def summarize_order_profile(raw, windows):
+def summarize_order_profile(raw, windows, server=False):
     expected = {(w["window"], i): w["reuse"] for w in windows for i in range(w["orders"])}
     intervals = {False: {}, True: {}}
     query_groups = {False: {}, True: {}}
+    server_samples = {False: [], True: []}
     for line in raw.splitlines():
         row = json.loads(line)
         key = row["window"], row["sample"]
@@ -160,6 +163,11 @@ def summarize_order_profile(raw, windows):
                 raise RuntimeError("Invalid nested checkout measurements")
         if draft["queries"] < 1:
             raise RuntimeError("Missing draft query measurements")
+        if server:
+            db = row.get("mariadb", {})
+            if db.get("queries") != draft["queries"] or db.get("statement_ms", 0) <= 0:
+                raise RuntimeError("MariaDB statement history did not match the draft query trace")
+            server_samples[reuse].append((db["statement_ms"], draft["sql_ms"]))
         groups = row["draft_query_groups"]
         if (sum(v["queries"] for v in groups.values()) != draft["queries"]
                 or abs(sum(v["sql_ms"] for v in groups.values()) - draft["sql_ms"]) > 0.001):
@@ -190,6 +198,11 @@ def summarize_order_profile(raw, windows):
         groups = query_groups[reuse]
         for counters in groups.values():
             counters["sql_ms"] = round(counters["sql_ms"], 3)
+        if server:
+            samples = server_samples[reuse]
+            summary["mariadb_draft"] = percentiles([duration for duration, _ in samples])
+            summary["mariadb_draft"]["percent_of_wpdb_time"] = round(
+                100 * sum(duration for duration, _ in samples) / sum(sql for _, sql in samples), 2)
         summary["draft_query_groups"] = groups
         result.append(summary)
     return result
@@ -278,12 +291,15 @@ def main():
     mode.add_argument("--scale", action="store_true", help="Compare 6, 12 and 24 local clients with --shop")
     mode.add_argument("--compare", action="store_true", help="Compare two shadow profiles on the same scripted actions")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
+    parser.add_argument("--profile-db-server", action="store_true", help="Match MariaDB session statement times to the draft query trace with --profile-order")
     parser.add_argument("--profile-order", action="store_true", help="Measure PHP and wpdb time during HTTPS checkout and draft creation")
     parser.add_argument("--reuse-first", action="store_true", help="Reverse the checkout comparison order")
     parser.add_argument("--pool", action="store_true", help="Reuse up to 24 idle connections on this fixture")
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.profile_db_server and not args.profile_order:
+        parser.error("--profile-db-server requires --profile-order")
     if args.profile_order and not args.https_checkout:
         parser.error("--profile-order requires --https-checkout")
     if args.reuse_first and not args.https_checkout:
@@ -330,7 +346,7 @@ def main():
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
         if args.https_checkout or args.https_catalog:
-            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first, args.profile_order)
+            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first, args.profile_order, args.profile_db_server)
         if args.shop:
             report["woocommerce_version"] = WOO
     finally:

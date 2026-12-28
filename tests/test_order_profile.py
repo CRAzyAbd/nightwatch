@@ -25,6 +25,15 @@ class OrderProfile(unittest.TestCase):
             with self.subTest(groups=groups), self.assertRaises(RuntimeError):
                 summarize_order_profile(json.dumps(dict(self.row, draft_query_groups=groups)), self.windows[:1])
 
+    def test_server_profile_must_match_the_same_draft(self):
+        raw = "\n".join(json.dumps(dict(self.row, window=w, mariadb={"queries": 9, "statement_ms": 5.6}))
+                        for w in (0, 1))
+        groups = summarize_order_profile(raw, self.windows, server=True)
+        self.assertEqual(groups[1]["mariadb_draft"]["percent_of_wpdb_time"], 80)
+        with self.assertRaisesRegex(RuntimeError, "MariaDB"):
+            summarize_order_profile(raw.replace('"queries": 9, "statement_ms"', '"queries": 8, "statement_ms"'),
+                                    self.windows, server=True)
+
     def test_missing_duplicate_or_impossible_intervals_fail(self):
         for rows in ([self.row], [self.row, self.row], [dict(self.row, sample=2)],
                      [dict(self.row, create_order_from_cart=dict(self.row["create_order_from_cart"], queries=100))]):

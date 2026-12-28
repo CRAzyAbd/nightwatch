@@ -61,6 +61,41 @@ function nw_fixture_draft_queries($start, $end) {
     return $groups;
 }
 
+function nw_fixture_start_draft() {
+    global $wpdb;
+    if (getenv('NW_FIXTURE_DB_PROFILE') === '1') {
+        $wpdb->query('SET SESSION profiling_history_size=100');
+        $wpdb->query('SET SESSION profiling=1');
+    }
+    $GLOBALS['nw_fixture_draft_start'] = nw_fixture_mark();
+}
+
+function nw_fixture_end_draft() {
+    $end = nw_fixture_mark();
+    $GLOBALS['nw_fixture_draft_end'] = $end;
+    if (getenv('NW_FIXTURE_DB_PROFILE') !== '1') {
+        return;
+    }
+    global $wpdb;
+    $start = $GLOBALS['nw_fixture_draft_start'];
+    $wpdb->query('SET SESSION profiling=0');
+    $server = $wpdb->get_results('SHOW PROFILES', ARRAY_A);
+    // MariaDB bounds the session history and may truncate long statement text.
+    // Require a matching count and ordered statement prefixes before using any duration.
+    if (count($server) !== $end[2] - $start[2]) {
+        return;
+    }
+    $total = 0.0;
+    foreach ($server as $i => $record) {
+        $prefix = trim($record['Query']);
+        if ($prefix === '' || !str_starts_with(trim($wpdb->queries[$start[2]+$i][0]), $prefix)) {
+            return;
+        }
+        $total += (float)$record['Duration'] * 1000;
+    }
+    $GLOBALS['nw_fixture_mariadb'] = ['queries' => count($server), 'statement_ms' => $total];
+}
+
 $GLOBALS['nw_fixture_profile_active'] = true;
 $entry = nw_fixture_mark();
 register_shutdown_function(function () use ($entry) {
@@ -72,6 +107,9 @@ register_shutdown_function(function () use ($entry) {
             'php_request' => nw_fixture_interval($entry, $end),
             'create_order_from_cart' => nw_fixture_interval($GLOBALS['nw_fixture_draft_start'],
                                                           $GLOBALS['nw_fixture_draft_end'])];
+    if (isset($GLOBALS['nw_fixture_mariadb'])) {
+        $row['mariadb'] = $GLOBALS['nw_fixture_mariadb'];
+    }
     $row['draft_query_groups'] = nw_fixture_draft_queries($GLOBALS['nw_fixture_draft_start'],
                                                         $GLOBALS['nw_fixture_draft_end']);
     file_put_contents('/tmp/nw-order-profile.jsonl', json_encode($row, JSON_THROW_ON_ERROR) . "\n",

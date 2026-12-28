@@ -8,11 +8,11 @@ if (substr_count($source, $call) !== 1) {
 }
 $replacement = <<<'CODE'
 if (!empty($GLOBALS['nw_fixture_profile_active'])) {
-            $GLOBALS['nw_fixture_draft_start'] = nw_fixture_mark();
+            nw_fixture_start_draft();
         }
         $this->order = $this->order_controller->create_order_from_cart();
         if (!empty($GLOBALS['nw_fixture_profile_active'])) {
-            $GLOBALS['nw_fixture_draft_end'] = nw_fixture_mark();
+            nw_fixture_end_draft();
         }
 CODE;
 if (file_put_contents($path, str_replace($call, $replacement, $source)) === false) {
