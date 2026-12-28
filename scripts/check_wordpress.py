@@ -69,7 +69,7 @@ def store_cli(run, php):
                "-d", "memory_limit=384M", "/usr/local/bin/wp", "eval", php, capture=True).strip()
 
 
-def https_catalog(run, checkout=False, reuse_first=False):
+def https_catalog(run, checkout=False, reuse_first=False, profile_order=False):
     # Install a one-day certificate inside this project's disposable Apache container.
     setup = """set -eu
 umask 077
@@ -93,6 +93,13 @@ cat /tmp/store.crt
 """
     if checkout:
         setup = setup.replace('"%q %k %>s"', '"%q %k %>s %D"')
+    if profile_order:
+        fixture = ROOT / "benchmark/fixtures"
+        with (fixture / "order-profile.php").open("rb") as source:
+            run("exec", "-T", "wordpress", "sh", "-ec", "cat > /tmp/order-profile.php", source=source)
+        with (fixture / "instrument-checkout.php").open("rb") as source:
+            run("exec", "-T", "wordpress", "php", source=source)
+        setup = setup.replace("    SSLEngine on", "    php_admin_value auto_prepend_file /tmp/order-profile.php\n    SSLEngine on")
     cert = run("exec", "-T", "wordpress", "sh", "-ec", setup, capture=True)
     args = []
     if checkout:
@@ -119,7 +126,11 @@ cat /tmp/store.crt
     if len(rows) != sum(window["requests"] for window in windows):
         raise RuntimeError("TLS access log count mismatch")
     if checkout:
-        return verify_checkout(run, windows, rows, product)
+        report = verify_checkout(run, windows, rows, product)
+        if profile_order:
+            profile = run("exec", "-T", "wordpress", "cat", "/tmp/nw-order-profile.jsonl", capture=True)
+            report["order_profile"] = summarize_order_profile(profile, windows)
+        return report
     for window in windows:
         query = f"?rest_route=/wc/store/v1/products&window={window['window']}"
         hits = [(int(sequence), status) for route, sequence, status in rows if route == query]
@@ -129,6 +140,43 @@ cat /tmp/store.crt
         if (window["connections"] == window["requests"]) == window["reuse"]:
             raise RuntimeError("TLS connection reuse disagrees with configuration")
     return windows
+
+
+def summarize_order_profile(raw, windows):
+    expected = {(w["window"], i): w["reuse"] for w in windows for i in range(w["orders"])}
+    intervals = {False: {}, True: {}}
+    for line in raw.splitlines():
+        row = json.loads(line)
+        key = row["window"], row["sample"]
+        if key not in expected:
+            raise RuntimeError("Duplicate or unknown checkout profile")
+        bucket = intervals[expected.pop(key)]
+        request = row["php_request"]
+        draft = row["create_order_from_cart"]
+        for metric in ("wall_ms", "cpu_ms", "sql_ms", "queries"):
+            if not 0 <= draft[metric] <= request[metric] or request[metric] <= 0:
+                raise RuntimeError("Invalid nested checkout measurements")
+        if draft["queries"] < 1:
+            raise RuntimeError("Missing draft query measurements")
+        for name, values in (("php_request", request), ("create_order_from_cart", draft)):
+            bucket.setdefault(name, []).append(values)
+    if expected:
+        raise RuntimeError("Incomplete checkout profiles")
+    result = []
+    for reuse, phases in intervals.items():
+        summary = {"reuse": reuse}
+        for phase, rows in phases.items():
+            measures = {}
+            for metric in ("wall_ms", "cpu_ms", "sql_ms", "queries"):
+                values = sorted(row[metric] for row in rows)
+                measures[metric] = {f"p{p}": round(values[ceil(p * len(values) / 100) - 1], 3)
+                                    for p in (50, 95)}
+            measures["samples"] = len(rows)
+            measures["sql_wall_percent"] = round(100 * sum(r["sql_ms"] for r in rows)
+                                                 / sum(r["wall_ms"] for r in rows), 2)
+            summary[phase] = measures
+        result.append(summary)
+    return result
 
 
 def percentiles(samples):
@@ -214,11 +262,14 @@ def main():
     mode.add_argument("--scale", action="store_true", help="Compare 6, 12 and 24 local clients with --shop")
     mode.add_argument("--compare", action="store_true", help="Compare two shadow profiles on the same scripted actions")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
+    parser.add_argument("--profile-order", action="store_true", help="Measure PHP and wpdb time during HTTPS checkout and draft creation")
     parser.add_argument("--reuse-first", action="store_true", help="Reverse the checkout comparison order")
     parser.add_argument("--pool", action="store_true", help="Reuse up to 24 idle connections on this fixture")
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.profile_order and not args.https_checkout:
+        parser.error("--profile-order requires --https-checkout")
     if args.reuse_first and not args.https_checkout:
         parser.error("--reuse-first requires --https-checkout")
     if (args.https_catalog or args.https_checkout) and (not args.shop or args.pool):
@@ -263,7 +314,7 @@ def main():
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
         if args.https_checkout or args.https_catalog:
-            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first)
+            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first, args.profile_order)
         if args.shop:
             report["woocommerce_version"] = WOO
     finally:
