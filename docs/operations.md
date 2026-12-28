@@ -238,6 +238,33 @@ With reuse enabled, each window opened four TLS connections for 24 empty-cart re
 
 Installations 3 and 4 also matched each proxy timing to the Apache service time for the same request. For the five slowest checkouts per setting, Apache accounted for 98.00% and 97.33% of elapsed time on installation 3 (off and on), and 96.95% and 64.57% on installation 4. This is the sum of Apache durations divided by the sum of the paired forwarding durations. Profiling PHP order creation and database time would distinguish the costs inside Apache. Shipping calculations, external payment processing and the rest of the WAF pipeline require separate measurements. [Per-installation and per-window results](woocommerce-checkout.json)
 
+### Profile WooCommerce order creation
+
+The checkout fixture can time the exact Store API call to `create_order_from_cart()` inside the disposable WordPress container. Start with the ordinary checkout rehearsal as a control, then run the following commands. Repeat each mode with `--reuse-first` to reverse the order of transport settings. Each invocation installs a fresh store. The optional `--zip PATH` uses the locally cached, digest-checked WooCommerce package.
+
+```sh
+python3 scripts/check_wordpress.py --shop --https-checkout
+python3 scripts/check_wordpress.py --shop --https-checkout --profile-order
+python3 scripts/check_wordpress.py --shop --https-checkout --profile-order --profile-db-server
+```
+
+The PHP probe runs only for synthetic checkout POSTs in the temporary SSL virtual host. It measures elapsed time and Apache worker process CPU from PHP script entry to the start of shutdown, and around the nested draft creation call. WordPress query timers measure elapsed time around database calls. PHP process CPU includes native extensions and can overlap a query timer. Adding CPU and query durations would double-count some time.
+
+The optional MariaDB probe enables statement profiling on the checkout's own database connection just before draft creation and disables it immediately afterward. It checks each history entry against the corresponding WordPress query in order, using the statement prefix when MariaDB truncates the text. The collector fails on a missing or unmatched query, including a history exceeding the 100-statement fixture limit. Statement durations include time spent waiting inside MariaDB. The exported JSON contains aggregate counts, durations and fixed operation labels. WordPress retains query text in request memory during instrumentation.
+
+**Six fresh installations reconciled 1,152 orders across 4,608 timed requests.** Two ran as controls, two recorded PHP and WordPress query timings, and two also enabled MariaDB statement profiling. Every mode used four guest shoppers concurrently. Each installation produced 96 orders per transport setting. The table gives the range of medians across the four groups from the two WordPress-profiled installations.
+
+| Scope | Elapsed | PHP worker CPU | WordPress query time | Queries |
+|---|---:|---:|---:|---:|
+| Checkout PHP request | 78.6–80.1 ms | 51.1–51.8 ms | 31.1–32.2 ms | 295 |
+| Create draft from cart | 13.7–14.8 ms | 4.4–4.5 ms | 10.5–11.5 ms | 78 |
+
+Across those groups, query time accounted for 75.0–78.0% of draft elapsed time and 37.8–40.5% of checkout PHP elapsed time, using sums over the same requests. In the two MariaDB-profiled installations, median server statement time per draft was 9.5–10.3 ms. Across each group, MariaDB accounted for 79.5–80.2% of the matched WordPress query interval.
+
+The draft averaged eight inserts into order metadata and nine into item metadata. Together these writes consumed 35.6–37.1% of draft query time in the WordPress-profiled runs. Tracing these writes to their WooCommerce callers would show which cart or order fields trigger each insert. The larger checkout also has substantial PHP CPU time outside draft creation.
+
+Instrumentation collects query timing and optional server history. Median checkout forwarding was 82.8–85.7 ms in the controls, 85.9–86.9 ms with WordPress profiling, and 87.9–90.0 ms with both profilers. These separate installations ran on a shared host with a virtual product and offline payment. [Aggregate measurements by installation and transport setting](woocommerce-order-profile.json)
+
 ### Higher concurrency on the store fixture
 
 Run `python3 scripts/check_wordpress.py --shop --scale` to compare unpaced batches of 6, 12 and 24 clients, then repeat in reverse order. Each group of six adds 177 visitor actions and 36 cart operations. The disposable quota rises to 3,400 for this mode only. Each batch must reach its intended overlap, preserve every cart quantity and reconcile all requests before the next batch. The on-demand endurance workflow also runs this comparison.
