@@ -46,12 +46,14 @@ def measure(reuse, index, product=None):
 def main():
     if os.getenv("POLICY_APP") != "wordpress-fixture" or os.getenv("TARGET_URL") != "http://wordpress":
         raise SystemExit("Use the disposable WordPress fixture")
-    product = int(sys.argv[1]) if len(sys.argv) == 2 else None
+    product = int(sys.argv[1]) if len(sys.argv) >= 2 else None
     with TemporaryDirectory() as folder:
         cert = Path(folder) / "wordpress.crt"
         cert.write_bytes(sys.stdin.buffer.read(8192))
         with patch.dict(os.environ, REQUESTS_CA_BUNDLE=str(cert), NO_PROXY="*", no_proxy="*"):
             modes = (False, True, True, False, True, False, False, True)
+            if sys.argv[2:] == ["--reuse-first"]:
+                modes = tuple(not v for v in modes)
             print(json.dumps([measure(mode, i, product) for i, mode in enumerate(modes)]))
 
 

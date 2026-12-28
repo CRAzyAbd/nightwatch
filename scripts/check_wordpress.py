@@ -3,6 +3,7 @@ import argparse
 import hashlib
 from http.client import IncompleteRead
 import json
+from math import ceil
 import os
 from pathlib import Path
 import re
@@ -68,7 +69,7 @@ def store_cli(run, php):
                "-d", "memory_limit=384M", "/usr/local/bin/wp", "eval", php, capture=True).strip()
 
 
-def https_catalog(run, checkout=False):
+def https_catalog(run, checkout=False, reuse_first=False):
     # Install a one-day certificate inside this project's disposable Apache container.
     setup = """set -eu
 umask 077
@@ -102,6 +103,8 @@ cat /tmp/store.crt
             echo $p->get_id();
         """))
         args.append(str(product))
+        if reuse_first:
+            args.append("--reuse-first")
     with TemporaryDirectory() as tmp:
         trust = Path(tmp) / "store.crt"
         trust.write_text(cert)
@@ -126,22 +129,37 @@ cat /tmp/store.crt
     return windows
 
 
+def percentiles(samples):
+    ordered = sorted(samples)
+    return {"samples": len(ordered), **{f"p{p}_ms": round(ordered[ceil(p*len(ordered)/100)-1], 3)
+                                       for p in (50, 95)}}
+
+
 def verify_checkout(run, windows, rows, product):
     receipts = []
+    timings = {False: {}, True: {}}
     for window in windows:
         orders = window.pop("receipts")
         receipts.extend(orders)
         window["orders"] = len(orders)
-        for route, action, status in (("cart/add-item", "add_item", "201"), ("checkout", "checkout", "200")):
-            query = f"?rest_route=/wc/store/v1/{route}&window={window['window']}"
-            hits = [(seq, code) for path, seq, code in rows if path == query]
-            if hits != [("0", status)] * len(orders):
-                raise RuntimeError(f"Write count or connection mismatch for {action}")
-        query = f"?rest_route=/wc/store/v1/cart&window={window['window']}"
-        reads = [(seq, code) for path, seq, code in rows if path == query]
-        if len(reads) != 2 * len(orders) or any(code != "200" for _, code in reads):
-            raise RuntimeError("Cart read count mismatch")
-        window["connections"] = 2 * len(orders) + sum(seq == "0" for seq, _ in reads)
+        window["connections"] = {}
+        window["stages"] = {}
+        for action, samples in window.pop("samples").items():
+            if len(samples) != len(orders):
+                raise RuntimeError("Missing stage timings")
+            window["stages"][action] = percentiles(samples)
+            timings[window["reuse"]].setdefault(action, []).extend(samples)
+        for route, action, status in (("cart", "open_cart", "200"), ("cart", "read_cart", "200"),
+                                      ("cart/add-item", "add_item", "201"), ("checkout", "checkout", "200")):
+            query = f"?rest_route=/wc/store/v1/{route}&window={window['window']}&step={action}"
+            hits = [(int(seq), code) for path, seq, code in rows if path == query]
+            if len(hits) != len(orders) or any(code != status for _, code in hits):
+                raise RuntimeError(f"Unexpected access log for {action}")
+            fresh = sum(seq == 0 for seq, _ in hits)
+            eligible = window["reuse"] and action == "open_cart"
+            if eligible and not 0 < fresh < len(orders) or not eligible and fresh != len(orders):
+                raise RuntimeError(f"Unexpected connection count for {action}")
+            window["connections"][action] = fresh
 
     stored = json.loads(store_cli(run, """
         $rows = [];
@@ -158,7 +176,9 @@ def verify_checkout(run, windows, rows, product):
     """.replace("PRODUCT", str(product))))
     if sorted(receipts) != sorted(stored) or len({r[0] for r in receipts}) != len(receipts):
         raise RuntimeError("Order reconciliation failed")
-    return windows
+    summaries = [{"reuse": reuse, "stages": {action: percentiles(samples) for action, samples in stages.items()}}
+                 for reuse, stages in timings.items()]
+    return {"windows": windows, "summary": summaries}
 
 
 def main():
@@ -173,10 +193,13 @@ def main():
     mode.add_argument("--scale", action="store_true", help="Compare 6, 12 and 24 local clients with --shop")
     mode.add_argument("--compare", action="store_true", help="Compare two shadow profiles on the same scripted actions")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
+    parser.add_argument("--reuse-first", action="store_true", help="Reverse the checkout comparison order")
     parser.add_argument("--pool", action="store_true", help="Reuse up to 24 idle connections on this fixture")
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.reuse_first and not args.https_checkout:
+        parser.error("--reuse-first requires --https-checkout")
     if (args.https_catalog or args.https_checkout) and (not args.shop or args.pool):
         parser.error("HTTPS comparisons require --shop and control their own transport settings")
     if args.long_run and not args.shop:
@@ -219,7 +242,7 @@ def main():
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
         if args.https_checkout or args.https_catalog:
-            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout)
+            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first)
         if args.shop:
             report["woocommerce_version"] = WOO
     finally:

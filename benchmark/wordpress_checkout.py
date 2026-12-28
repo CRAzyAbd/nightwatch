@@ -1,6 +1,5 @@
 """Time synthetic guest orders against a disposable HTTPS WooCommerce installation."""
 from concurrent.futures import ThreadPoolExecutor
-from math import ceil
 from time import perf_counter
 
 
@@ -14,7 +13,7 @@ def checkout_window(app, reuse, index, product):
         email = f"buyer-{index}-{shopper}@example.invalid"
 
         def visit(action, route, expected=200, body=None):
-            path = f"/?rest_route=/wc/store/v1/{route}&window={index}"
+            path = f"/?rest_route=/wc/store/v1/{route}&window={index}&step={action}"
             with app.test_request_context(path, method="GET" if body is None else "POST",
                                           headers=token, json=body):
                 start = perf_counter()
@@ -44,10 +43,7 @@ def checkout_window(app, reuse, index, product):
         return timings, [order["order_id"], email, quantity]
 
     with ThreadPoolExecutor(max_workers=4) as executor:
-        shoppers = list(executor.map(shop, range(12)))
-    stages = {}
-    for action in shoppers[0][0]:
-        values = sorted(t[action] for t, _ in shoppers)
-        stages[action] = {f"p{p}_ms": round(values[ceil(p*len(values)/100)-1], 3) for p in (50, 95)}
+        shoppers = list(executor.map(shop, range(24)))
+    samples = {action: [timings[action] for timings, _ in shoppers] for action in shoppers[0][0]}
     return dict(window=index, clients=4, reuse=reuse, requests=4*len(shoppers),
-                stages=stages, receipts=[receipt for _, receipt in shoppers])
+                samples=samples, receipts=[receipt for _, receipt in shoppers])
