@@ -196,6 +196,8 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **Upstream HTTPS latency** · An opt-in connection pool reuses TLS connections for eligible anonymous reads. Across two isolated WooCommerce installations, four-client p95 catalog forwarding time fell from 26.91 to 23.21 ms and from 27.46 to 24.12 ms. Apache verified all 1,600 reads. The feature defaults to off. [Configuration and measurements](docs/operations.md#reuse-upstream-https-connections)
 
+**Cart and checkout latency** · Four isolated WooCommerce installations verified 768 orders. TLS reuse reduced median empty-cart forwarding time by 3.3–6.3 ms. Checkout p95 varied in both directions. [Timings and order verification](docs/operations.md#https-cart-and-checkout-latency)
+
 **[Paired store timings](docs/wordpress-long.json)** · Six paced clients completed 5,751 requests and verified 162 carts in 16 minutes 19 seconds. The shared host saw a p99 of 1,213 ms. The slowest response spent 2,072 of 2,299 ms upstream. [Run the same check](docs/operations.md#sustained-concurrent-store-test) with `--shop --long-run`. Repeat on a dedicated host before setting latency targets.
 
 **[Extended store rehearsal](docs/operations.md#sustained-concurrent-store-test)** · `python3 scripts/check_wordpress.py --shop --endurance` verified 3,834 requests and 108 carts in 10 minutes 34 seconds. Six paced clients saw a p99 of 75.78 ms and a maximum of 1,054.59 ms.

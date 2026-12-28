@@ -214,6 +214,30 @@ Two fresh WordPress 7.2 and WooCommerce 11.4.1 installations returned the expect
 
 The [per-window results](woocommerce-https.json) cover direct forwarding, including local network time, TLS, Apache, PHP and the database. The earlier multi-minute endurance measurement included the full WAF pipeline, mixed routes and cart traffic. Its p99 requires a separate like-for-like endurance comparison.
 
+### HTTPS cart and checkout latency
+
+Run the following commands on the same host. Each creates a fresh, private WordPress store with one virtual product and an offline cash-on-delivery gateway. Add `--zip PATH` to use the pinned WooCommerce package from a local cache.
+
+```sh
+python3 scripts/check_wordpress.py --shop --https-checkout
+python3 scripts/check_wordpress.py --shop --https-checkout --reuse-first
+```
+
+Four concurrent guest shoppers each open a cart, add a quantity, read their token-protected cart and submit an order. The fixture verifies each receipt against WooCommerce's saved order ID, shopper, product, quantity, total, status and payment method. Apache access logs independently verify one request per step. Reports contain aggregate timings and counts. Each installation runs eight windows of 24 shoppers, split evenly between the transport settings. The second command reverses the window order.
+
+Four fresh installations of WordPress 7.2 and WooCommerce 11.4.1 reconciled 768 orders and 3,072 timed requests. Each cell below gives forwarding latency in milliseconds with TLS reuse off → on. Each percentile uses all 96 observations of that step and setting on that installation.
+
+| Installation | Empty cart p50 | Checkout p95 |
+|---|---:|---:|
+| 1 | 29.03 → 25.35 | 156.70 → 157.46 |
+| 2 | 28.72 → 25.42 | 173.09 → 156.32 |
+| 3 | 37.95 → 31.66 | 239.39 → 223.96 |
+| 4 | 34.16 → 29.77 | 148.21 → 196.89 |
+
+With reuse enabled, each window opened four TLS connections for 24 empty-cart requests. All 24 token-bearing reads, 24 cart writes and 24 checkout writes in each window opened their own connections. Empty-cart medians improved in all four installations. Checkout p95 varied in both directions.
+
+Installations 3 and 4 also matched each proxy timing to the Apache service time for the same request. For the five slowest checkouts per setting, Apache accounted for 98.00% and 97.33% of elapsed time on installation 3 (off and on), and 96.95% and 64.57% on installation 4. This is the sum of Apache durations divided by the sum of the paired forwarding durations. Profiling PHP order creation and database time would distinguish the costs inside Apache. Shipping calculations, external payment processing and the rest of the WAF pipeline require separate measurements. [Per-installation and per-window results](woocommerce-checkout.json)
+
 ### Higher concurrency on the store fixture
 
 Run `python3 scripts/check_wordpress.py --shop --scale` to compare unpaced batches of 6, 12 and 24 clients, then repeat in reverse order. Each group of six adds 177 visitor actions and 36 cart operations. The disposable quota rises to 3,400 for this mode only. Each batch must reach its intended overlap, preserve every cart quantity and reconcile all requests before the next batch. The on-demand endurance workflow also runs this comparison.

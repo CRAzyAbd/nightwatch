@@ -1,0 +1,1920 @@
+{
+  "wordpress": "7.2",
+  "woocommerce": "11.4.1",
+  "orders": 768,
+  "requests": 3072,
+  "installations": [
+    {
+      "installation": 1,
+      "apache_timing": false,
+      "summary": [
+        {
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 32.094,
+              "p95_ms": 39.776,
+              "samples": 96
+            },
+            "checkout": {
+              "p50_ms": 110.691,
+              "p95_ms": 156.698,
+              "samples": 96
+            },
+            "open_cart": {
+              "p50_ms": 29.029,
+              "p95_ms": 74.428,
+              "samples": 96
+            },
+            "read_cart": {
+              "p50_ms": 30.808,
+              "p95_ms": 36.223,
+              "samples": 96
+            }
+          }
+        },
+        {
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 30.96,
+              "p95_ms": 53.926,
+              "samples": 96
+            },
+            "checkout": {
+              "p50_ms": 109.978,
+              "p95_ms": 157.462,
+              "samples": 96
+            },
+            "open_cart": {
+              "p50_ms": 25.354,
+              "p95_ms": 30.022,
+              "samples": 96
+            },
+            "read_cart": {
+              "p50_ms": 30.371,
+              "p95_ms": 52.989,
+              "samples": 96
+            }
+          }
+        }
+      ],
+      "windows": [
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.892,
+              "p95_ms": 37.157,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 110.334,
+              "p95_ms": 178.648,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 29.703,
+              "p95_ms": 532.168,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.921,
+              "p95_ms": 40.468,
+              "samples": 24
+            }
+          },
+          "window": 0
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 29.481,
+              "p95_ms": 49.591,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 109.978,
+              "p95_ms": 159.323,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 24.878,
+              "p95_ms": 30.073,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 28.999,
+              "p95_ms": 64.503,
+              "samples": 24
+            }
+          },
+          "window": 1
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.059,
+              "p95_ms": 58.294,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 108.028,
+              "p95_ms": 132.003,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 25.636,
+              "p95_ms": 29.041,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.573,
+              "p95_ms": 52.989,
+              "samples": 24
+            }
+          },
+          "window": 2
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.344,
+              "p95_ms": 33.635,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 110.609,
+              "p95_ms": 118.084,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 28.519,
+              "p95_ms": 72.617,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.165,
+              "p95_ms": 33.678,
+              "samples": 24
+            }
+          },
+          "window": 3
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 30.657,
+              "p95_ms": 33.739,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 109.236,
+              "p95_ms": 157.462,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 24.892,
+              "p95_ms": 29.657,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.371,
+              "p95_ms": 32.773,
+              "samples": 24
+            }
+          },
+          "window": 4
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 32.094,
+              "p95_ms": 33.717,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 110.691,
+              "p95_ms": 155.237,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 29.377,
+              "p95_ms": 47.529,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.162,
+              "p95_ms": 33.92,
+              "samples": 24
+            }
+          },
+          "window": 5
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 33.572,
+              "p95_ms": 83.353,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 110.763,
+              "p95_ms": 155.532,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 28.948,
+              "p95_ms": 33.012,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 31.675,
+              "p95_ms": 36.446,
+              "samples": 24
+            }
+          },
+          "window": 6
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.533,
+              "p95_ms": 33.808,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 112.013,
+              "p95_ms": 155.595,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 26.115,
+              "p95_ms": 29.152,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.641,
+              "p95_ms": 33.557,
+              "samples": 24
+            }
+          },
+          "window": 7
+        }
+      ]
+    },
+    {
+      "installation": 2,
+      "apache_timing": false,
+      "summary": [
+        {
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 32.219,
+              "p95_ms": 36.147,
+              "samples": 96
+            },
+            "checkout": {
+              "p50_ms": 110.556,
+              "p95_ms": 173.09,
+              "samples": 96
+            },
+            "open_cart": {
+              "p50_ms": 28.718,
+              "p95_ms": 38.826,
+              "samples": 96
+            },
+            "read_cart": {
+              "p50_ms": 30.677,
+              "p95_ms": 34.343,
+              "samples": 96
+            }
+          }
+        },
+        {
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 33.561,
+              "p95_ms": 83.115,
+              "samples": 96
+            },
+            "checkout": {
+              "p50_ms": 111.432,
+              "p95_ms": 156.318,
+              "samples": 96
+            },
+            "open_cart": {
+              "p50_ms": 25.424,
+              "p95_ms": 61.584,
+              "samples": 96
+            },
+            "read_cart": {
+              "p50_ms": 31.507,
+              "p95_ms": 75.78,
+              "samples": 96
+            }
+          }
+        }
+      ],
+      "windows": [
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 49.857,
+              "p95_ms": 94.632,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 122.983,
+              "p95_ms": 200.275,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 23.826,
+              "p95_ms": 500.353,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 51.075,
+              "p95_ms": 92.862,
+              "samples": 24
+            }
+          },
+          "window": 0
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 32.219,
+              "p95_ms": 35.019,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 109.598,
+              "p95_ms": 209.522,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 28.738,
+              "p95_ms": 42.165,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 29.798,
+              "p95_ms": 34.283,
+              "samples": 24
+            }
+          },
+          "window": 1
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 32.584,
+              "p95_ms": 35.183,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 109.206,
+              "p95_ms": 156.278,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 28.574,
+              "p95_ms": 31.023,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 31.222,
+              "p95_ms": 34.898,
+              "samples": 24
+            }
+          },
+          "window": 2
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 32.47,
+              "p95_ms": 77.075,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 109.395,
+              "p95_ms": 115.762,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 25.785,
+              "p95_ms": 56.572,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.54,
+              "p95_ms": 33.164,
+              "samples": 24
+            }
+          },
+          "window": 3
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.861,
+              "p95_ms": 34.299,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 110.298,
+              "p95_ms": 162.516,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 28.488,
+              "p95_ms": 31.024,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.34,
+              "p95_ms": 32.831,
+              "samples": 24
+            }
+          },
+          "window": 4
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.315,
+              "p95_ms": 47.321,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 113.762,
+              "p95_ms": 156.094,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 25.575,
+              "p95_ms": 30.199,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 30.777,
+              "p95_ms": 34.646,
+              "samples": 24
+            }
+          },
+          "window": 5
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "p50_ms": 33.564,
+              "p95_ms": 36.382,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 111.111,
+              "p95_ms": 117.466,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 25.502,
+              "p95_ms": 30.623,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 31.767,
+              "p95_ms": 75.229,
+              "samples": 24
+            }
+          },
+          "window": 6
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "p50_ms": 31.773,
+              "p95_ms": 79.932,
+              "samples": 24
+            },
+            "checkout": {
+              "p50_ms": 112.059,
+              "p95_ms": 162.953,
+              "samples": 24
+            },
+            "open_cart": {
+              "p50_ms": 29.474,
+              "p95_ms": 33.181,
+              "samples": 24
+            },
+            "read_cart": {
+              "p50_ms": 31.417,
+              "p95_ms": 33.162,
+              "samples": 24
+            }
+          },
+          "window": 7
+        }
+      ]
+    },
+    {
+      "installation": 3,
+      "apache_timing": true,
+      "summary": [
+        {
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 34.331,
+                "p95_ms": 80.079,
+                "samples": 96
+              },
+              "p50_ms": 41.546,
+              "p95_ms": 89.58,
+              "samples": 96,
+              "tail_apache_percent": 89.47,
+              "tail_samples": 5
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 136.958,
+                "p95_ms": 231.483,
+                "samples": 96
+              },
+              "p50_ms": 143.128,
+              "p95_ms": 239.386,
+              "samples": 96,
+              "tail_apache_percent": 98.0,
+              "tail_samples": 5
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 30.84,
+                "p95_ms": 73.007,
+                "samples": 96
+              },
+              "p50_ms": 37.953,
+              "p95_ms": 85.69,
+              "samples": 96,
+              "tail_apache_percent": 97.95,
+              "tail_samples": 5
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 31.554,
+                "p95_ms": 41.848,
+                "samples": 96
+              },
+              "p50_ms": 38.755,
+              "p95_ms": 49.393,
+              "samples": 96,
+              "tail_apache_percent": 83.28,
+              "tail_samples": 5
+            }
+          }
+        },
+        {
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 33.629,
+                "p95_ms": 48.082,
+                "samples": 96
+              },
+              "p50_ms": 41.887,
+              "p95_ms": 54.528,
+              "samples": 96,
+              "tail_apache_percent": 79.7,
+              "tail_samples": 5
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 132.107,
+                "p95_ms": 217.386,
+                "samples": 96
+              },
+              "p50_ms": 140.314,
+              "p95_ms": 223.957,
+              "samples": 96,
+              "tail_apache_percent": 97.33,
+              "tail_samples": 5
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.802,
+                "p95_ms": 71.085,
+                "samples": 96
+              },
+              "p50_ms": 31.655,
+              "p95_ms": 74.939,
+              "samples": 96,
+              "tail_apache_percent": 94.53,
+              "tail_samples": 5
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.911,
+                "p95_ms": 39.398,
+                "samples": 96
+              },
+              "p50_ms": 38.677,
+              "p95_ms": 47.753,
+              "samples": 96,
+              "tail_apache_percent": 83.88,
+              "tail_samples": 5
+            }
+          }
+        }
+      ],
+      "windows": [
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 37.097,
+                "p95_ms": 45.344,
+                "samples": 24
+              },
+              "p50_ms": 42.859,
+              "p95_ms": 51.67,
+              "samples": 24,
+              "tail_apache_percent": 90.35,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 151.85,
+                "p95_ms": 390.495,
+                "samples": 24
+              },
+              "p50_ms": 156.195,
+              "p95_ms": 397.813,
+              "samples": 24,
+              "tail_apache_percent": 98.15,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 34.437,
+                "p95_ms": 731.057,
+                "samples": 24
+              },
+              "p50_ms": 39.062,
+              "p95_ms": 743.51,
+              "samples": 24,
+              "tail_apache_percent": 98.24,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 35.599,
+                "p95_ms": 44.365,
+                "samples": 24
+              },
+              "p50_ms": 40.777,
+              "p95_ms": 49.393,
+              "samples": 24,
+              "tail_apache_percent": 86.79,
+              "tail_samples": 2
+            }
+          },
+          "window": 0
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 33.126,
+                "p95_ms": 45.246,
+                "samples": 24
+              },
+              "p50_ms": 41.887,
+              "p95_ms": 54.381,
+              "samples": 24,
+              "tail_apache_percent": 83.99,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 133.558,
+                "p95_ms": 212.882,
+                "samples": 24
+              },
+              "p50_ms": 141.499,
+              "p95_ms": 218.978,
+              "samples": 24,
+              "tail_apache_percent": 96.84,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.351,
+                "p95_ms": 32.284,
+                "samples": 24
+              },
+              "p50_ms": 31.581,
+              "p95_ms": 37.726,
+              "samples": 24,
+              "tail_apache_percent": 75.11,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.134,
+                "p95_ms": 63.243,
+                "samples": 24
+              },
+              "p50_ms": 38.671,
+              "p95_ms": 76.963,
+              "samples": 24,
+              "tail_apache_percent": 83.7,
+              "tail_samples": 2
+            }
+          },
+          "window": 1
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 33.391,
+                "p95_ms": 35.678,
+                "samples": 24
+              },
+              "p50_ms": 42.3,
+              "p95_ms": 44.811,
+              "samples": 24,
+              "tail_apache_percent": 76.29,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 128.017,
+                "p95_ms": 132.161,
+                "samples": 24
+              },
+              "p50_ms": 134.544,
+              "p95_ms": 141.915,
+              "samples": 24,
+              "tail_apache_percent": 93.85,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 27.849,
+                "p95_ms": 71.015,
+                "samples": 24
+              },
+              "p50_ms": 30.51,
+              "p95_ms": 74.34,
+              "samples": 24,
+              "tail_apache_percent": 97.12,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.576,
+                "p95_ms": 33.167,
+                "samples": 24
+              },
+              "p50_ms": 38.83,
+              "p95_ms": 41.32,
+              "samples": 24,
+              "tail_apache_percent": 73.74,
+              "tail_samples": 2
+            }
+          },
+          "window": 2
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 33.447,
+                "p95_ms": 43.146,
+                "samples": 24
+              },
+              "p50_ms": 42.727,
+              "p95_ms": 53.053,
+              "samples": 24,
+              "tail_apache_percent": 77.87,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 139.134,
+                "p95_ms": 225.877,
+                "samples": 24
+              },
+              "p50_ms": 147.679,
+              "p95_ms": 233.339,
+              "samples": 24,
+              "tail_apache_percent": 96.73,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 30.623,
+                "p95_ms": 48.955,
+                "samples": 24
+              },
+              "p50_ms": 38.719,
+              "p95_ms": 69.527,
+              "samples": 24,
+              "tail_apache_percent": 69.57,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.684,
+                "p95_ms": 41.577,
+                "samples": 24
+              },
+              "p50_ms": 38.252,
+              "p95_ms": 51.33,
+              "samples": 24,
+              "tail_apache_percent": 80.1,
+              "tail_samples": 2
+            }
+          },
+          "window": 3
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 34.977,
+                "p95_ms": 55.634,
+                "samples": 24
+              },
+              "p50_ms": 42.425,
+              "p95_ms": 78.488,
+              "samples": 24,
+              "tail_apache_percent": 71.65,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 140.811,
+                "p95_ms": 219.889,
+                "samples": 24
+              },
+              "p50_ms": 145.996,
+              "p95_ms": 224.585,
+              "samples": 24,
+              "tail_apache_percent": 97.55,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 32.68,
+                "p95_ms": 104.397,
+                "samples": 24
+              },
+              "p50_ms": 34.888,
+              "p95_ms": 107.67,
+              "samples": 24,
+              "tail_apache_percent": 97.62,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 31.62,
+                "p95_ms": 39.24,
+                "samples": 24
+              },
+              "p50_ms": 39.633,
+              "p95_ms": 46.823,
+              "samples": 24,
+              "tail_apache_percent": 83.15,
+              "tail_samples": 2
+            }
+          },
+          "window": 4
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 36.735,
+                "p95_ms": 83.749,
+                "samples": 24
+              },
+              "p50_ms": 45.941,
+              "p95_ms": 93.705,
+              "samples": 24,
+              "tail_apache_percent": 88.6,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 134.43,
+                "p95_ms": 174.061,
+                "samples": 24
+              },
+              "p50_ms": 139.193,
+              "p95_ms": 182.408,
+              "samples": 24,
+              "tail_apache_percent": 95.96,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 31.22,
+                "p95_ms": 60.527,
+                "samples": 24
+              },
+              "p50_ms": 38.066,
+              "p95_ms": 70.596,
+              "samples": 24,
+              "tail_apache_percent": 84.54,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 31.417,
+                "p95_ms": 34.63,
+                "samples": 24
+              },
+              "p50_ms": 38.704,
+              "p95_ms": 43.738,
+              "samples": 24,
+              "tail_apache_percent": 77.17,
+              "tail_samples": 2
+            }
+          },
+          "window": 5
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.92,
+                "p95_ms": 34.331,
+                "samples": 24
+              },
+              "p50_ms": 39.606,
+              "p95_ms": 41.34,
+              "samples": 24,
+              "tail_apache_percent": 83.41,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 127.586,
+                "p95_ms": 184.373,
+                "samples": 24
+              },
+              "p50_ms": 135.073,
+              "p95_ms": 191.375,
+              "samples": 24,
+              "tail_apache_percent": 95.9,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 29.323,
+                "p95_ms": 32.055,
+                "samples": 24
+              },
+              "p50_ms": 35.388,
+              "p95_ms": 39.309,
+              "samples": 24,
+              "tail_apache_percent": 81.0,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.952,
+                "p95_ms": 33.805,
+                "samples": 24
+              },
+              "p50_ms": 37.714,
+              "p95_ms": 40.691,
+              "samples": 24,
+              "tail_apache_percent": 77.01,
+              "tail_samples": 2
+            }
+          },
+          "window": 6
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 34.004,
+                "p95_ms": 35.804,
+                "samples": 24
+              },
+              "p50_ms": 40.841,
+              "p95_ms": 44.504,
+              "samples": 24,
+              "tail_apache_percent": 79.51,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 134.142,
+                "p95_ms": 217.386,
+                "samples": 24
+              },
+              "p50_ms": 141.026,
+              "p95_ms": 223.957,
+              "samples": 24,
+              "tail_apache_percent": 97.13,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.659,
+                "p95_ms": 31.386,
+                "samples": 24
+              },
+              "p50_ms": 30.437,
+              "p95_ms": 36.248,
+              "samples": 24,
+              "tail_apache_percent": 79.12,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.986,
+                "p95_ms": 34.134,
+                "samples": 24
+              },
+              "p50_ms": 38.099,
+              "p95_ms": 41.663,
+              "samples": 24,
+              "tail_apache_percent": 77.83,
+              "tail_samples": 2
+            }
+          },
+          "window": 7
+        }
+      ]
+    },
+    {
+      "installation": 4,
+      "apache_timing": true,
+      "summary": [
+        {
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.763,
+                "p95_ms": 70.288,
+                "samples": 96
+              },
+              "p50_ms": 38.624,
+              "p95_ms": 79.384,
+              "samples": 96,
+              "tail_apache_percent": 90.29,
+              "tail_samples": 5
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 125.215,
+                "p95_ms": 144.078,
+                "samples": 96
+              },
+              "p50_ms": 131.38,
+              "p95_ms": 148.211,
+              "samples": 96,
+              "tail_apache_percent": 96.95,
+              "tail_samples": 5
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.171,
+                "p95_ms": 35.54,
+                "samples": 96
+              },
+              "p50_ms": 34.159,
+              "p95_ms": 40.072,
+              "samples": 96,
+              "tail_apache_percent": 86.61,
+              "tail_samples": 5
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.12,
+                "p95_ms": 55.778,
+                "samples": 96
+              },
+              "p50_ms": 36.584,
+              "p95_ms": 64.364,
+              "samples": 96,
+              "tail_apache_percent": 84.97,
+              "tail_samples": 5
+            }
+          }
+        },
+        {
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.263,
+                "p95_ms": 34.923,
+                "samples": 96
+              },
+              "p50_ms": 38.876,
+              "p95_ms": 96.387,
+              "samples": 96,
+              "tail_apache_percent": 25.61,
+              "tail_samples": 5
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 121.951,
+                "p95_ms": 174.335,
+                "samples": 96
+              },
+              "p50_ms": 130.089,
+              "p95_ms": 196.891,
+              "samples": 96,
+              "tail_apache_percent": 64.57,
+              "tail_samples": 5
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 27.744,
+                "p95_ms": 34.057,
+                "samples": 96
+              },
+              "p50_ms": 29.774,
+              "p95_ms": 37.438,
+              "samples": 96,
+              "tail_apache_percent": 97.99,
+              "tail_samples": 5
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 29.094,
+                "p95_ms": 34.396,
+                "samples": 96
+              },
+              "p50_ms": 36.991,
+              "p95_ms": 105.392,
+              "samples": 96,
+              "tail_apache_percent": 24.31,
+              "tail_samples": 5
+            }
+          }
+        }
+      ],
+      "windows": [
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 26.902,
+                "p95_ms": 33.716,
+                "samples": 24
+              },
+              "p50_ms": 38.13,
+              "p95_ms": 98.108,
+              "samples": 24,
+              "tail_apache_percent": 23.51,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 95.469,
+                "p95_ms": 126.04,
+                "samples": 24
+              },
+              "p50_ms": 127.478,
+              "p95_ms": 229.682,
+              "samples": 24,
+              "tail_apache_percent": 38.76,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 27.311,
+                "p95_ms": 661.005,
+                "samples": 24
+              },
+              "p50_ms": 28.288,
+              "p95_ms": 672.592,
+              "samples": 24,
+              "tail_apache_percent": 98.23,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 27.657,
+                "p95_ms": 33.74,
+                "samples": 24
+              },
+              "p50_ms": 68.439,
+              "p95_ms": 124.468,
+              "samples": 24,
+              "tail_apache_percent": 22.17,
+              "tail_samples": 2
+            }
+          },
+          "window": 0
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.944,
+                "p95_ms": 75.024,
+                "samples": 24
+              },
+              "p50_ms": 38.486,
+              "p95_ms": 81.688,
+              "samples": 24,
+              "tail_apache_percent": 89.12,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 125.707,
+                "p95_ms": 143.309,
+                "samples": 24
+              },
+              "p50_ms": 130.904,
+              "p95_ms": 148.103,
+              "samples": 24,
+              "tail_apache_percent": 96.99,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.254,
+                "p95_ms": 35.54,
+                "samples": 24
+              },
+              "p50_ms": 34.159,
+              "p95_ms": 40.072,
+              "samples": 24,
+              "tail_apache_percent": 87.46,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 30.945,
+                "p95_ms": 47.602,
+                "samples": 24
+              },
+              "p50_ms": 37.02,
+              "p95_ms": 60.291,
+              "samples": 24,
+              "tail_apache_percent": 76.87,
+              "tail_samples": 2
+            }
+          },
+          "window": 1
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.215,
+                "p95_ms": 34.031,
+                "samples": 24
+              },
+              "p50_ms": 37.794,
+              "p95_ms": 42.352,
+              "samples": 24,
+              "tail_apache_percent": 85.69,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 125.891,
+                "p95_ms": 132.087,
+                "samples": 24
+              },
+              "p50_ms": 132.316,
+              "p95_ms": 139.397,
+              "samples": 24,
+              "tail_apache_percent": 94.64,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.18,
+                "p95_ms": 67.185,
+                "samples": 24
+              },
+              "p50_ms": 34.844,
+              "p95_ms": 78.961,
+              "samples": 24,
+              "tail_apache_percent": 84.78,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 29.928,
+                "p95_ms": 33.665,
+                "samples": 24
+              },
+              "p50_ms": 36.417,
+              "p95_ms": 40.392,
+              "samples": 24,
+              "tail_apache_percent": 80.61,
+              "tail_samples": 2
+            }
+          },
+          "window": 2
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.424,
+                "p95_ms": 34.923,
+                "samples": 24
+              },
+              "p50_ms": 39.758,
+              "p95_ms": 43.047,
+              "samples": 24,
+              "tail_apache_percent": 80.92,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 121.306,
+                "p95_ms": 189.125,
+                "samples": 24
+              },
+              "p50_ms": 126.302,
+              "p95_ms": 196.891,
+              "samples": 24,
+              "tail_apache_percent": 95.55,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 27.744,
+                "p95_ms": 29.028,
+                "samples": 24
+              },
+              "p50_ms": 29.77,
+              "p95_ms": 35.383,
+              "samples": 24,
+              "tail_apache_percent": 79.61,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 29.248,
+                "p95_ms": 30.632,
+                "samples": 24
+              },
+              "p50_ms": 36.067,
+              "p95_ms": 38.969,
+              "samples": 24,
+              "tail_apache_percent": 80.43,
+              "tail_samples": 2
+            }
+          },
+          "window": 3
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.438,
+                "p95_ms": 35.096,
+                "samples": 24
+              },
+              "p50_ms": 38.412,
+              "p95_ms": 43.854,
+              "samples": 24,
+              "tail_apache_percent": 78.21,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 125.46,
+                "p95_ms": 171.609,
+                "samples": 24
+              },
+              "p50_ms": 130.837,
+              "p95_ms": 177.219,
+              "samples": 24,
+              "tail_apache_percent": 96.96,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 27.556,
+                "p95_ms": 29.38,
+                "samples": 24
+              },
+              "p50_ms": 33.931,
+              "p95_ms": 36.14,
+              "samples": 24,
+              "tail_apache_percent": 77.7,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 29.297,
+                "p95_ms": 31.66,
+                "samples": 24
+              },
+              "p50_ms": 35.156,
+              "p95_ms": 40.244,
+              "samples": 24,
+              "tail_apache_percent": 74.95,
+              "tail_samples": 2
+            }
+          },
+          "window": 4
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.097,
+                "p95_ms": 33.246,
+                "samples": 24
+              },
+              "p50_ms": 38.775,
+              "p95_ms": 53.271,
+              "samples": 24,
+              "tail_apache_percent": 55.86,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 125.003,
+                "p95_ms": 173.921,
+                "samples": 24
+              },
+              "p50_ms": 131.631,
+              "p95_ms": 178.612,
+              "samples": 24,
+              "tail_apache_percent": 96.94,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 27.03,
+                "p95_ms": 28.723,
+                "samples": 24
+              },
+              "p50_ms": 29.774,
+              "p95_ms": 33.84,
+              "samples": 24,
+              "tail_apache_percent": 76.68,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 28.227,
+                "p95_ms": 30.732,
+                "samples": 24
+              },
+              "p50_ms": 34.592,
+              "p95_ms": 39.732,
+              "samples": 24,
+              "tail_apache_percent": 76.35,
+              "tail_samples": 2
+            }
+          },
+          "window": 5
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 4,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": true,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 31.641,
+                "p95_ms": 35.167,
+                "samples": 24
+              },
+              "p50_ms": 38.767,
+              "p95_ms": 43.215,
+              "samples": 24,
+              "tail_apache_percent": 80.24,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 126.617,
+                "p95_ms": 167.338,
+                "samples": 24
+              },
+              "p50_ms": 133.862,
+              "p95_ms": 173.68,
+              "samples": 24,
+              "tail_apache_percent": 95.39,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.33,
+                "p95_ms": 32.375,
+                "samples": 24
+              },
+              "p50_ms": 29.965,
+              "p95_ms": 36.641,
+              "samples": 24,
+              "tail_apache_percent": 83.94,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 29.868,
+                "p95_ms": 36.754,
+                "samples": 24
+              },
+              "p50_ms": 37.997,
+              "p95_ms": 46.153,
+              "samples": 24,
+              "tail_apache_percent": 78.05,
+              "tail_samples": 2
+            }
+          },
+          "window": 6
+        },
+        {
+          "clients": 4,
+          "connections": {
+            "add_item": 24,
+            "checkout": 24,
+            "open_cart": 24,
+            "read_cart": 24
+          },
+          "orders": 24,
+          "requests": 96,
+          "reuse": false,
+          "stages": {
+            "add_item": {
+              "apache": {
+                "p50_ms": 32.702,
+                "p95_ms": 38.705,
+                "samples": 24
+              },
+              "p50_ms": 38.829,
+              "p95_ms": 47.809,
+              "samples": 24,
+              "tail_apache_percent": 77.98,
+              "tail_samples": 2
+            },
+            "checkout": {
+              "apache": {
+                "p50_ms": 123.98,
+                "p95_ms": 130.456,
+                "samples": 24
+              },
+              "p50_ms": 128.242,
+              "p95_ms": 136.172,
+              "samples": 24,
+              "tail_apache_percent": 94.87,
+              "tail_samples": 2
+            },
+            "open_cart": {
+              "apache": {
+                "p50_ms": 28.572,
+                "p95_ms": 32.406,
+                "samples": 24
+              },
+              "p50_ms": 33.965,
+              "p95_ms": 37.958,
+              "samples": 24,
+              "tail_apache_percent": 79.73,
+              "tail_samples": 2
+            },
+            "read_cart": {
+              "apache": {
+                "p50_ms": 29.836,
+                "p95_ms": 61.541,
+                "samples": 24
+              },
+              "p50_ms": 36.956,
+              "p95_ms": 73.432,
+              "samples": 24,
+              "tail_apache_percent": 82.11,
+              "tail_samples": 2
+            }
+          },
+          "window": 7
+        }
+      ]
+    }
+  ]
+}
