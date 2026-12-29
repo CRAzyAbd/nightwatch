@@ -314,3 +314,34 @@ The new synthetic cart contract accepted 50 valid combinations and blocked 94 in
 All 120 synthetic WordPress searches passed. The synthetic checks measure contract behavior.
 Independent application labels and a later mixed sample are still needed for enforcement.
 [Aggregate counts](later-validation.json)
+
+## Comparing five model families
+
+Run `ML_ENABLED=false python -m benchmark.model_search ../nw-eval` with the training dependencies,
+PyArrow and the same public files used by the portable evaluation. The comparison caps distinct
+inputs per class and application at 2,000 during development and 1,500 for testing. It removes
+conflicting inputs, reserves each test vector from development and uses one consistent example
+per original feature vector for both arms. Five stratified folds tune each model on 7,611
+development vectors with scaling inside each fold. The extra eight measurements summarize
+punctuation counts, character mix, vocabulary of characters and word count.
+
+| Model | Inputs | Development F1 | Test F1 | Benign reviews | Positive reviews |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LogisticRegression | 30 | 0.8579 | 0.7908 | 34 | 588 |
+| GaussianNB | 30 | 0.5544 | 0.5691 | 90 | 370 |
+| DecisionTreeClassifier | 30 | 0.9006 | 0.8333 | 453 | 1402 |
+| RandomForestClassifier | 30 | 0.9209 | 0.8276 | 558 | 1466 |
+| ExtraTreesClassifier | 30 | 0.9194 | 0.8359 | 599 | 1557 |
+| LogisticRegression | 38 | 0.8520 | 0.7522 | 17 | 526 |
+| GaussianNB | 38 | 0.5845 | 0.5835 | 94 | 524 |
+| DecisionTreeClassifier | 38 | 0.9196 | 0.8803 | 399 | 1780 |
+| RandomForestClassifier | 38 | 0.9520 | 0.8603 | 85 | 1492 |
+| ExtraTreesClassifier | 38 | 0.9524 | 0.8823 | 94 | 1547 |
+
+F1 measures classification at 0.5. Reviews require a score of at least 0.85 on a request
+without a rule match. The development winner, Extra Trees with 38 inputs, scored 0.88235
+on 9,049 previously studied public test inputs. It flagged 63 benign WordPress requests
+for review out of 1,500 benign inputs, exceeding the 1% review budget. Keep this candidate
+offline. These results describe individual classifiers. The deployed engine uses its own
+rule and policy logic. Batch timings exclude feature extraction and can vary by host.
+[Per-application confusion matrices, timing and settings](model-search.json)

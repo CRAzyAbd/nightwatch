@@ -1,0 +1,784 @@
+{
+  "candidates": [
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 21,
+          "confusion": [
+            [
+              5,
+              64
+            ],
+            [
+              0,
+              188
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 186,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 0,
+          "confusion": [
+            [
+              683,
+              609
+            ],
+            [
+              426,
+              1074
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 115,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 12,
+          "confusion": [
+            [
+              1311,
+              189
+            ],
+            [
+              89,
+              1411
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 223,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 1,
+          "confusion": [
+            [
+              1371,
+              129
+            ],
+            [
+              459,
+              1041
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 64,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 0.071,
+      "development_f1": 0.85785,
+      "features": 30,
+      "model": "LogisticRegression",
+      "settings": {
+        "logisticregression__alpha": 0.1
+      },
+      "test_f1": 0.7908
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 19,
+          "confusion": [
+            [
+              48,
+              21
+            ],
+            [
+              88,
+              100
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 1,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 0,
+          "confusion": [
+            [
+              1292,
+              0
+            ],
+            [
+              1123,
+              377
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 135,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 10,
+          "confusion": [
+            [
+              1483,
+              17
+            ],
+            [
+              780,
+              720
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 124,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 61,
+          "confusion": [
+            [
+              1429,
+              71
+            ],
+            [
+              789,
+              711
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 110,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 0.165,
+      "development_f1": 0.55442,
+      "features": 30,
+      "model": "GaussianNB",
+      "settings": {
+        "gaussiannb__var_smoothing": 1e-05
+      },
+      "test_f1": 0.56913
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 20,
+          "confusion": [
+            [
+              47,
+              22
+            ],
+            [
+              3,
+              185
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 185,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 361,
+          "confusion": [
+            [
+              743,
+              549
+            ],
+            [
+              88,
+              1412
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 762,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 37,
+          "confusion": [
+            [
+              1290,
+              210
+            ],
+            [
+              73,
+              1427
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 271,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 35,
+          "confusion": [
+            [
+              1371,
+              129
+            ],
+            [
+              526,
+              974
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 184,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 0.074,
+      "development_f1": 0.90057,
+      "features": 30,
+      "model": "DecisionTreeClassifier",
+      "settings": {
+        "decisiontreeclassifier__max_depth": 12
+      },
+      "test_f1": 0.83326
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 3,
+          "confusion": [
+            [
+              63,
+              6
+            ],
+            [
+              0,
+              188
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 184,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 404,
+          "confusion": [
+            [
+              670,
+              622
+            ],
+            [
+              21,
+              1479
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 740,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 36,
+          "confusion": [
+            [
+              1320,
+              180
+            ],
+            [
+              75,
+              1425
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 373,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 115,
+          "confusion": [
+            [
+              882,
+              618
+            ],
+            [
+              276,
+              1224
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 169,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 2.984,
+      "development_f1": 0.9209,
+      "features": 30,
+      "model": "RandomForestClassifier",
+      "settings": {
+        "randomforestclassifier__max_depth": null
+      },
+      "test_f1": 0.82761
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 3,
+          "confusion": [
+            [
+              65,
+              4
+            ],
+            [
+              0,
+              188
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 187,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 358,
+          "confusion": [
+            [
+              748,
+              544
+            ],
+            [
+              28,
+              1472
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 780,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 53,
+          "confusion": [
+            [
+              1340,
+              160
+            ],
+            [
+              84,
+              1416
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 403,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 185,
+          "confusion": [
+            [
+              912,
+              588
+            ],
+            [
+              279,
+              1221
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 187,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 4.139,
+      "development_f1": 0.91942,
+      "features": 30,
+      "model": "ExtraTreesClassifier",
+      "settings": {
+        "extratreesclassifier__max_depth": null
+      },
+      "test_f1": 0.83591
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 0,
+          "confusion": [
+            [
+              5,
+              64
+            ],
+            [
+              0,
+              188
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 86,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 1,
+          "confusion": [
+            [
+              681,
+              611
+            ],
+            [
+              367,
+              1133
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 170,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 14,
+          "confusion": [
+            [
+              880,
+              620
+            ],
+            [
+              95,
+              1405
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 205,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 2,
+          "confusion": [
+            [
+              1312,
+              188
+            ],
+            [
+              506,
+              994
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 65,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 0.067,
+      "development_f1": 0.852,
+      "features": 38,
+      "model": "LogisticRegression",
+      "settings": {
+        "logisticregression__alpha": 10
+      },
+      "test_f1": 0.7522
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 21,
+          "confusion": [
+            [
+              48,
+              21
+            ],
+            [
+              88,
+              100
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 100,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 0,
+          "confusion": [
+            [
+              1292,
+              0
+            ],
+            [
+              1118,
+              382
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 138,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 12,
+          "confusion": [
+            [
+              1481,
+              19
+            ],
+            [
+              738,
+              762
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 170,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 61,
+          "confusion": [
+            [
+              1429,
+              71
+            ],
+            [
+              767,
+              733
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 116,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 0.174,
+      "development_f1": 0.58445,
+      "features": 38,
+      "model": "GaussianNB",
+      "settings": {
+        "gaussiannb__var_smoothing": 1e-05
+      },
+      "test_f1": 0.58353
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 25,
+          "confusion": [
+            [
+              44,
+              25
+            ],
+            [
+              7,
+              181
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 181,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 20,
+          "confusion": [
+            [
+              1272,
+              20
+            ],
+            [
+              48,
+              1452
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 826,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 94,
+          "confusion": [
+            [
+              1372,
+              128
+            ],
+            [
+              109,
+              1391
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 501,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 260,
+          "confusion": [
+            [
+              1221,
+              279
+            ],
+            [
+              483,
+              1017
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 272,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 0.089,
+      "development_f1": 0.91965,
+      "features": 38,
+      "model": "DecisionTreeClassifier",
+      "settings": {
+        "decisiontreeclassifier__max_depth": 12
+      },
+      "test_f1": 0.8803
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 0,
+          "confusion": [
+            [
+              64,
+              5
+            ],
+            [
+              0,
+              188
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 184,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 4,
+          "confusion": [
+            [
+              808,
+              484
+            ],
+            [
+              4,
+              1496
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 796,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 21,
+          "confusion": [
+            [
+              1352,
+              148
+            ],
+            [
+              60,
+              1440
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 377,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 60,
+          "confusion": [
+            [
+              1119,
+              381
+            ],
+            [
+              317,
+              1183
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 135,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 2.603,
+      "development_f1": 0.95201,
+      "features": 38,
+      "model": "RandomForestClassifier",
+      "settings": {
+        "randomforestclassifier__max_depth": null
+      },
+      "test_f1": 0.86028
+    },
+    {
+      "applications": {
+        "crapi": {
+          "benign_reviews": 0,
+          "confusion": [
+            [
+              65,
+              4
+            ],
+            [
+              0,
+              188
+            ]
+          ],
+          "eligible": 257,
+          "positive_reviews": 187,
+          "samples": 257
+        },
+        "vampi": {
+          "benign_reviews": 4,
+          "confusion": [
+            [
+              1120,
+              172
+            ],
+            [
+              3,
+              1497
+            ]
+          ],
+          "eligible": 2154,
+          "positive_reviews": 835,
+          "samples": 2792
+        },
+        "waf-v2": {
+          "benign_reviews": 27,
+          "confusion": [
+            [
+              1350,
+              150
+            ],
+            [
+              64,
+              1436
+            ]
+          ],
+          "eligible": 2042,
+          "positive_reviews": 402,
+          "samples": 3000
+        },
+        "wordpress": {
+          "benign_reviews": 63,
+          "confusion": [
+            [
+              1085,
+              415
+            ],
+            [
+              335,
+              1165
+            ]
+          ],
+          "eligible": 2111,
+          "positive_reviews": 123,
+          "samples": 3000
+        }
+      },
+      "batch_us_per_row": 3.655,
+      "development_f1": 0.95239,
+      "features": 38,
+      "model": "ExtraTreesClassifier",
+      "settings": {
+        "extratreesclassifier__max_depth": null
+      },
+      "test_f1": 0.88235
+    }
+  ],
+  "excluded": {
+    "benign": 5,
+    "crapi_development_conflicts": 0,
+    "crapi_test_conflicts": 1,
+    "malicious": 95,
+    "mixed_development_vectors": 20,
+    "reserved_development_rows": 3430,
+    "vampi_development_conflicts": 0,
+    "vampi_test_conflicts": 0,
+    "waf-v2_development_conflicts": 14,
+    "waf-v2_test_conflicts": 19,
+    "wordpress_development_conflicts": 373,
+    "wordpress_test_conflicts": 520
+  },
+  "selected_by_cv": {
+    "features": 38,
+    "model": "ExtraTreesClassifier"
+  },
+  "test": 9049,
+  "training": 7611
+}
