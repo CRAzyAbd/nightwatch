@@ -119,6 +119,7 @@ def health():
     })
 
 
+@api_bp.post("/playground", endpoint="playground")
 @api_bp.route("/analyze", methods=["POST"])
 def analyze_request():
     """
@@ -162,8 +163,16 @@ def analyze_request():
         "ip":      data.get("ip", request.remote_addr or "unknown"),
     }
 
-    result = analyze(req, route_policy=policies.active())
-    log_request(result, req)
+    preview = request.endpoint == "api.playground"
+    policy = policies.active()
+    start = time.perf_counter()
+    result = analyze(req, route_policy=policy, record_drift=not preview)
+    if preview:
+        result.update(elapsed_ms=round((time.perf_counter() - start) * 1000, 3),
+                      policy_revision=g.policy_revision, policy_mode=policy[1],
+                      shadow=current_app.config["WAF_MODE"] == "shadow")
+    else:
+        log_request(result, req)
 
     result.pop("features", None)
     return jsonify(result), 200

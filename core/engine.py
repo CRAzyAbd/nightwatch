@@ -106,7 +106,7 @@ def _collect_targets(request: Dict[str, Any]) -> List[str]:
     return targets
 
 
-def analyze(request: Dict[str, Any], *, route_policy=None) -> Dict[str, Any]:
+def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) -> Dict[str, Any]:
     """
     Main WAF analysis function.
 
@@ -174,7 +174,7 @@ def analyze(request: Dict[str, Any], *, route_policy=None) -> Dict[str, Any]:
             logger.exception("Prediction unavailable. Applying rule scores.")
             ml_result = {"error": "Prediction unavailable"}
         else:
-            if DRIFT_AVAILABLE and _drift_detector is not None:
+            if record_drift and DRIFT_AVAILABLE and _drift_detector is not None:
                 try:
                     _drift_detector.record(ml_score)
                 except Exception:

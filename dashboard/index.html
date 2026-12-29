@@ -683,6 +683,22 @@
     #review-rule::placeholder{text-transform:none}
     #page-reviews :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
     #review-scope-note{color:var(--text-dim);display:block;margin-top:10px}
+    #quick-test {margin-left:auto;flex-shrink:0;color:var(--cyan)}
+    #playground {width:min(620px,94vw);max-height:90dvh;margin:auto;padding:22px;background:var(--bg);
+      color:var(--text);border:1px solid var(--cyan);border-radius:18px;box-shadow:0 20px 80px #0007}
+    #playground::backdrop {background:#030714aa;backdrop-filter:blur(5px)}
+    #playground form,#playground label {display:grid;gap:10px;min-width:0}
+    #playground header,#playground footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #playground p,#playground label {font-size:13px;line-height:1.55}
+    #playground input,#playground select,#playground textarea {width:100%;min-width:0;color:inherit;background:var(--bg);
+      font:13px var(--font-m);padding:10px;border:1px solid #8491ab88;border-radius:8px}
+    #playground textarea {resize:vertical}
+    #playground output {display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65}
+    #playground output strong {color:var(--cyan)}
+    #playground button {min-height:36px}
+    #playground button[type=submit] {background:var(--cyan);color:var(--bg);font-weight:bold}
+    #playground .request-line {display:grid;grid-template-columns:108px minmax(0,1fr);gap:10px}
+    @media(max-width:480px){#sector-sub{display:none}#playground .request-line{grid-template-columns:1fr}}
   </style>
 </head>
 <body data-threat="calm" class="pre-data">
@@ -768,7 +784,7 @@
 <div id="ticker" class="glass"><span id="ticker-track">··· NIGHTWATCH live event stream initializing ···&nbsp;</span></div>
 
 <!-- ════════ SECTOR HUD ════════ -->
-<div id="sector-line"><span id="sector">OVERVIEW</span><span id="sector-sub">command deck</span></div>
+<div id="sector-line"><span id="sector">OVERVIEW</span><span id="sector-sub">command deck</span><button class="filter-btn admin-only" id="quick-test">Quick Test</button></div>
 
 <!-- ════════ PAGE: OVERVIEW ════════ -->
 <div id="page-overview" class="page active">
@@ -1166,7 +1182,88 @@
 
 <div id="intruder">⚠ INTRUDER SIMULATION ⚠</div>
 
+<dialog id="playground" aria-labelledby="test-heading">
+  <form id="test-form">
+    <header><h2 id="test-heading">Request playground</h2>
+      <button type="button" class="btn-ico" id="test-close" aria-label="Close playground">×</button></header>
+    <p>Preview the active detection policy. Use sample data only. Tests stay out of traffic logs and never reach the site. IP and rate limits are excluded.</p>
+    <label>Example<select id="test-sample"><option>Book search</option><option>Product update</option>
+      <option>Scanner identification</option><option>Script markup in a draft</option></select></label>
+    <div class="request-line">
+      <label>Method<select name="method"><option>GET</option><option>POST</option><option>PUT</option>
+        <option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></select></label>
+      <label>Path and query<input name="url" required maxlength="2048" pattern="/.*" autocomplete="off"></label>
+    </div>
+    <label>Headers · JSON object<textarea name="headers" rows="2" maxlength="4096" spellcheck="false"></textarea></label>
+    <label>Request body<textarea name="body" rows="3" maxlength="16384" spellcheck="false"></textarea></label>
+    <footer><button type="button" class="filter-btn" id="test-reset">Reset example</button>
+      <button class="filter-btn" type="submit">Analyze request</button></footer>
+    <output id="test-result" aria-live="polite"></output>
+  </form>
+</dialog>
 <script>
+const playground = document.getElementById('playground');
+const testForm = document.getElementById('test-form');
+const testResult = document.getElementById('test-result');
+const exampleSelect = document.getElementById('test-sample');
+const examples = [
+  ['GET','/search?q=books',{},''],
+  ['PATCH','/products/42',{'Content-Type':'application/json'},'{"quantity":2}'],
+  ['GET','/catalog',{'User-Agent':'Nuclei'},''],
+  ['POST','/draft',{'Content-Type':'text/plain'},'<script>example only<'+ '/script>']
+];
+let testRun = 0;
+function invalidateTest() {
+  testRun++;
+  testResult.replaceChildren();
+}
+function resetTest() {
+  invalidateTest();
+  const [method,url,headers,body] = examples[exampleSelect.selectedIndex];
+  for (const [key,value] of Object.entries({method,url,headers:JSON.stringify(headers),body})) {
+    testForm.elements.namedItem(key).value = value;
+  }
+}
+function closeTest() {
+  playground.close();
+  testForm.reset();
+  invalidateTest();
+}
+document.getElementById('quick-test').onclick = () => {resetTest(); playground.showModal();};
+document.getElementById('test-close').onclick = closeTest;
+playground.oncancel = closeTest;
+testForm.oninput = invalidateTest;
+exampleSelect.onchange = resetTest;
+document.getElementById('test-reset').onclick = resetTest;
+testForm.onsubmit = async event => {
+  event.preventDefault();
+  const run = ++testRun;
+  const draft = Object.fromEntries(new FormData(testForm));
+  try {
+    draft.headers = JSON.parse(draft.headers || '{}');
+  } catch {
+    testResult.textContent = 'Enter headers as a JSON object.';
+    return;
+  }
+  testResult.textContent = 'Analyzing…';
+  try {
+    const response = await fetch('/api/playground', {method:'POST',
+      headers:{...ah(),'Content-Type':'application/json'},body:JSON.stringify(draft)});
+    if(run !== testRun) return;
+    if(response.status === 401) return handleUnauth();
+    const result = await response.json();
+    if(run !== testRun) return;
+    if(!response.ok) throw new Error(result.error || 'Check your request.');
+    const title = document.createElement('strong');
+    const verdict = result.shadow && result.blocked ? 'WOULD BLOCK' : result.verdict;
+    title.textContent = verdict + ' · Risk ' + result.risk_score + ' · ' + result.elapsed_ms + ' ms';
+    testResult.replaceChildren(title);
+    for (const rule of result.matched_rules) testResult.append('\n'+rule.id+' · '+rule.name);
+    testResult.scrollIntoView({block:'nearest'});
+  } catch(error) {
+    if(run === testRun) testResult.textContent = error.message;
+  }
+};
 // ══════════════════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════════════════
@@ -1745,6 +1842,7 @@ function resetAdvisories(){
 async function doLogout() {
   resetAdvisories();
   clearReviews();
+  closeTest();
   clearPolicies();
   const revoke = fetch('/auth/logout', {method:'POST', headers:ah(), keepalive:true})
     .then(r => r.ok || r.status === 401).catch(() => false);
@@ -1759,6 +1857,7 @@ function ah() { return _token ? {'Authorization':'Bearer '+_token} : {}; }
 function handleUnauth() {
   resetAdvisories();
   clearReviews();
+  closeTest();
   clearPolicies();
   _token=''; sessionStorage.removeItem('nw_token');
   if (_pollId) { clearInterval(_pollId); _pollId = null; }
