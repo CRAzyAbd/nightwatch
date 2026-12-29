@@ -17,6 +17,7 @@ Detection flow:
 
 import logging
 import math
+import time
 import re
 import os
 from urllib.parse import unquote_plus
@@ -170,15 +171,19 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) ->
     ml_result   = None
     ml_score    = 0.0
 
+    predict_seconds = None
     if ML_AVAILABLE and _ensemble is not None:
+        started = time.perf_counter()
         try:
             prediction = _ensemble.predict(features)
+            predict_seconds = time.perf_counter() - started
             probability = float(prediction["attack_probability"])
             if not math.isfinite(probability) or not 0 <= probability <= 1:
                 raise ValueError("Invalid model probability")
             ml_score = probability
             ml_result = prediction
         except Exception:
+            predict_seconds = time.perf_counter() - started
             logger.exception("Prediction unavailable. Applying rule scores.")
             ml_result = {"error": "Prediction unavailable"}
         else:
@@ -235,6 +240,7 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) ->
     if changed:
         source = "hybrid"
     return {
+        "prediction_seconds": predict_seconds,
         "decision_source": source,
         "ml_changed_verdict": changed,
         "blocked": verdict == "BLOCK",

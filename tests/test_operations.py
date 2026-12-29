@@ -83,6 +83,22 @@ class OperationsTests(unittest.TestCase):
             self.assertNotIn(b"private", result.data)
             self.assertEqual(self.client.get("/api/health").status_code, 200)
 
+    def test_prediction_cost_and_decision_sources(self):
+        from api.operations import MODEL, PREDICTION, observe_decision
+        from core import engine
+        with self.app.test_request_context(), patch.object(engine, "ML_AVAILABLE", True), patch.object(engine, "_ensemble") as model:
+            model.predict.return_value = {"attack_probability": .99}
+            count = MODEL.labels("unchanged")._value.get()
+            failed = MODEL.labels("failed")._value.get()
+            result = analyze({"url": "/catalog"}, record_drift=False)
+            self.assertTrue(result["ml_review"])
+            observe_decision(result, "engine")
+            self.assertEqual(MODEL.labels("unchanged")._value.get(), count + 1)
+            model.predict.side_effect = ValueError
+            observe_decision(analyze({"url": "/catalog"}), "engine")
+            self.assertEqual(MODEL.labels("failed")._value.get(), failed + 1)
+            self.assertGreater(PREDICTION._sum.get(), 0)
+
     def test_scrape_token_and_log_privacy(self):
         with patch("api.proxy._forward_request", return_value="ok"):
             self.assertEqual(self.client.get("/items?customer=private-value").status_code, 200)

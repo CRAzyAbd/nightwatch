@@ -71,6 +71,17 @@ def stage(name):
             g.trace["stage_us"][name] = round(elapsed * 1e6)
 
 
+REASONS = Counter("nightwatch_decision_reasons", "Primary decision source", ("reason",), registry=REGISTRY)
+MODEL = Counter("nightwatch_model_outcomes", "Engine calls by prediction outcome", ("outcome",), registry=REGISTRY)
+PREDICTION = Histogram("nightwatch_prediction_seconds", "Time in model prediction including failures",
+                       buckets=(.00005, .0001, .00025, .0005, .001, .0025, .005, .01, .025, .1, 1),
+                       registry=REGISTRY)
+for reason in ("default", "rule", "policy", "heuristic", "hybrid", "local_blocklist", "rate_limit", "abuseipdb"):
+    REASONS.labels(reason)
+for outcome in ("off", "failed", "changed", "unchanged"):
+    MODEL.labels(outcome)
+
+
 EVENTS = Counter("nightwatch_event_exports", "Local security event writes", ("status",), registry=REGISTRY)
 for status in ("written", "failed"):
     EVENTS.labels(status)
@@ -101,6 +112,17 @@ def export_decision(result, source):
 
 
 def observe_decision(result, source):
+    REASONS.labels(result.get("decision_source", source)).inc()
+    if source == "engine":
+        elapsed = result.get("prediction_seconds")
+        if elapsed is None:
+            MODEL.labels("off").inc()
+        else:
+            PREDICTION.observe(elapsed)
+            if (result.get("ml_result") or {}).get("error"):
+                MODEL.labels("failed").inc()
+            else:
+                MODEL.labels("changed" if result["ml_changed_verdict"] else "unchanged").inc()
     if current_app.config["SECURITY_EVENTS"]:
         export_decision(result, source)
     if result.get("shadow_verdict"):

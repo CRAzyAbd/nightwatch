@@ -102,6 +102,16 @@ Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment
 
 Each publication writes an operator event in the same transaction as its immutable version. Deployments that disable automatic schema creation must create the new `policy_versions` table with the application factory before starting workers. The staging restore drill checks this table. CI also exercises a fixture publication and rollback on the disposable stack.
 
+## Read the detection panels
+
+In Grafana open **NIGHTWATCH · Traffic and health**. Decision reasons include IP denials.
+Model outcomes cover requests reaching the detection engine. **Off** includes rules-only workers,
+**failed** means rules handled a prediction error, and **changed** means ML changed the
+pre-shadow verdict compared with the same rules and application policy. A review tag by itself
+counts as unchanged. The invocation fraction includes failed attempts. Prediction latency
+covers the model call, while stage latency includes feature extraction in the engine.
+Quick Test stays outside these proxy measurements. Empty windows may show no data.
+
 ## Collect security events
 
 Set `SECURITY_EVENTS=1` in the Compose environment and recreate the firewall replicas.
