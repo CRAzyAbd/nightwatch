@@ -1,0 +1,40 @@
+# NIGHTWATCH product status
+
+**Assessment at `3dc1f8b` on main.** NIGHTWATCH is a self-hosted web application firewall with enough operating tooling for a controlled shadow pilot. Its clearest first audience is a team responsible for a web application or API that knows its routes and can review samples of its traffic.
+
+A visitor's request reaches the proxy first. The proxy checks traffic limits, detection rules and the application's active policy. In shadow mode the operator can see a would-block decision while the visitor continues to the application. A reviewer can label the event, an administrator can preview and publish a revised policy, and the team can roll that revision back. This gives the team a way to find rules that disrupt real users before enabling enforcement. [Request walkthrough](../README.md#follow-a-request) · [Operator guide](operations.md)
+
+## How the project got here
+
+The original repository already had a working firewall and dashboard. The later upgrade series began with the dashboard, access and training repair in `138ebce`. The table groups the capabilities by what they deliver. The complete history preserves the individual changes and their authors. [Original foundation](https://github.com/CRAzyAbd/nightwatch/commits/f4da009) · [Upgrade history through the approved profiling release](https://github.com/CRAzyAbd/nightwatch/compare/f4da009...3dc1f8b)
+
+| Area | Engineering work | What an operator gains |
+|---|---|---|
+| Original foundation | Regex rules, feature extraction, optional model scoring, Flask reverse proxy, SQLite storage, rate limits, temporary IP blocks, JWT login and dashboard | Inspect a request, see a rule match, control bursts and review recent traffic. |
+| Detection quality | Independent public replays, application-specific splits, analysis by rule and missed case, checked JSON types, route templates, allowed values and numeric ranges. WordPress checks cover editing, pagination, cart signatures and normal paragraph markers. | See which attacks a candidate detects and which legitimate requests it disrupts. |
+| Model evaluation | Repaired training and scaling, three-model evaluation, calibration, portable numeric model export, independent holdouts and advisory-only workflows | Review uncertain traffic and compare models with the rules. The staging pilot runs rules and reviewed policies. |
+| Policy lifecycle | Trusted per-application policies, preview, versioning, shadow forwarding, feedback, suggestions, audited publication and rollback | Try a change with a named application, see its effect and restore an earlier policy. |
+| Identity and access | Separate traffic and operator listeners, TLS, certificate rotation, named roles, MFA, shared revocation, optional OIDC and audit records | Give reviewers, viewers and administrators different powers and track privileged actions. |
+| Incident operations | Search and label cases, follow timelines, group repeats, claim and resolve cases, escalate to an administrator, export aggregate reports and deliver grouped alerts | Keep the evidence for each request while handling repeated events and passing work between people. |
+| Deployment and recovery | PostgreSQL and Redis shared state, two replicas behind Nginx, failover and dependency-outage drills, encrypted backups and restore into a fresh environment, per-application Compose projects, private cluster templates | Rehearse losing a worker, restore state and run independent application pilots. |
+| Release hardening | Pinned build inputs, non-root and read-only runtime images, separate training and inference, dependency inventories, scanning, signed release checks and rollout guards | Identify what ships and exercise candidate release and rollback procedures. |
+| Measurement and throughput | Prometheus and Grafana, stage timing, sampled request tracing, sustained and concurrent load tests, SQLite write contention improvements, cached queries and opt-in upstream TLS reuse | Locate latency spikes and compare performance while verifying decisions and application state. |
+| Store compatibility and profiling | Real WordPress and WooCommerce software with synthetic editors, carts and orders, Apache timing, and PHP, WordPress and MariaDB measurements around draft creation | Check that the store behaves correctly and distinguish WAF forwarding cost from work done by the shop. |
+
+## Evidence and its limits
+
+* **Detection.** On one public WordPress replay, monitoring unknown routes produced 1,091 false blocks among 21,309 benign requests and 54.31% block recall. That false-block rate of about 5.1% exceeds the project's 1% budget. On crAPI, a reviewed inventory detected 186 of 389 positives with zero blocks among 180 benign records. Application policy selection matters, and the benign crAPI sample is small. [Application results](public-apps.md)
+* **Operator workload.** Grouping reduced initially visible ML advisory rows by 90.1% on repetitive benign WordPress traffic and 18.5% on mixed traffic. In the mixed replay, 269 positives sat behind benign representatives. ML grouping is opt-in and the underlying alerts remain accessible. [Grouping evidence](public-apps.md#mixed-label-advisory-replay)
+* **Performance.** In two private store installations, four-client p95 catalog forwarding improved from 26.91 to 23.21 ms and from 27.46 to 24.12 ms with eligible HTTPS connection reuse. Checkout p95 moved in both directions in separate order tests. The timings depend on the route, host and visitor mix. [Catalog measurements](woocommerce-https.json) · [Checkout measurements](woocommerce-checkout.json)
+* **Reliability.** CI exercises staging, WordPress, inference, application isolation, alert delivery, snapshot and recovery alongside the main test suite. The checks demonstrate the tested scenarios. Availability commitments need a representative deployment, an on-call owner and measured recovery objectives. [Release checks](https://github.com/CRAzyAbd/nightwatch/actions/runs/52373925788)
+* **Product readiness.** The evidence is strongest for observation, investigation, repeatable local deployment and recovery drills. Independent labels from the intended application, operator workload over time, deployment-specific false-block and latency budgets, privacy and retention settings, and multi-host operating evidence remain release work. [Evaluation record](evaluation.md) · [Private pilot](private-pilot.md)
+
+## Proposed path to a supported release
+
+1. **Complete the store investigation.** Attribute the draft writes to fields and callers. Rank candidates by measured cost and verify WooCommerce semantics before changing persistence.
+2. **Run one representative shadow pilot.** Establish who reviews incidents, collect authorized and de-identified samples, independently label normal and malicious traffic, and compare the policy on a later time period. Record time spent reviewing alerts and identify false blocks on critical routes.
+3. **Qualify selected rules for that application.** Agree on acceptable false blocks, missed detections, tail latency and review workload with the operator. Exercise canary enforcement, immediate policy rollback and the application's critical user journeys.
+4. **Prove the operating model.** Test upgrades, certificate and account rotation, alert delivery, backup restoration and worker or host failure on the intended infrastructure. Document observed recovery times, supported configurations and incident ownership.
+5. **Package the first supported release.** Publish an installation and upgrade path, supported versions, release and security-update procedures, data retention controls and the measured limits for the pilot application. Expansion to more application types should follow their own validation.
+
+Record those pilot results and the operator’s acceptance alongside the release decision.

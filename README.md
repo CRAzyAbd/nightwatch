@@ -32,6 +32,8 @@ A Python reverse proxy for studying web traffic. See which rule matched a reques
 
 </details>
 
+[Product status, development history and proposed release criteria](docs/product-status.md)
+
 ## Run locally
 
 ### HTTPS pilot
