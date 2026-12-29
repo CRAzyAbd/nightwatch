@@ -102,6 +102,25 @@ Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment
 
 Each publication writes an operator event in the same transaction as its immutable version. Deployments that disable automatic schema creation must create the new `policy_versions` table with the application factory before starting workers. The staging restore drill checks this table. CI also exercises a fixture publication and rollback on the disposable stack.
 
+## Guided local demonstration
+
+1. Start a fresh [single-worker lab](../README.md#single-worker-python-lab) on loopback with
+   the generated credentials. Keep the sample target stopped for the first part.
+2. Sign in as administrator and open **Traffic**. Note the latest record. Open **Quick Test**
+   beside the page heading and analyze **Book search**. In the fresh rules-only lab the verdict
+   is Allow. Look for the base configuration and elapsed engine time.
+3. Choose **Scanner identification**. Compare the header and the Monitor decision. Try
+   **Script markup in a draft** and read the XSS finding. Choose **Reset example** after edits.
+   The risk score is an engine score between zero and one. IP controls and rate counters apply
+   to proxied traffic and are outside the playground. Close with Escape and check Traffic again.
+4. Start `.venv/bin/python target_app.py` in another terminal. Open
+   [the sample search through NIGHTWATCH](http://127.0.0.1:5000/search?q=books)
+   in a second window. Refresh Traffic and locate the new request. This step exercises forwarding.
+5. Sign out, stop both local processes and close the demo windows. The dashboard browser policy
+   restricts scripts to the bundled dashboard code and a pinned Chart.js URL. Google Fonts and
+   inline styles support the existing themes. The policy applies to the operator UI and its static
+   route. The target application controls its own browser policy.
+
 ## Read the detection panels
 
 In Grafana open **NIGHTWATCH · Traffic and health**. Decision reasons include IP denials.

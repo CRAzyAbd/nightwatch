@@ -66,6 +66,17 @@ class OperationsTests(unittest.TestCase):
             self.assertEqual(db_check_ip("192.0.2.8")["reason"], "operator")
             db_unblock_ip("192.0.2.8")
 
+    def test_dashboard_policy_scope(self):
+        for path in ("/ui", "/ui/", "/dashboard/index.html"):
+            with self.client.get(path) as page:
+                self.assertEqual(page.status_code, 200)
+                policy = page.headers["Content-Security-Policy"]
+                self.assertIn("script-src 'sha256-", policy)
+                self.assertIn("script-src-attr 'none'", policy)
+                self.assertNotRegex(page.get_data(as_text=True), r' on[a-z]+="')
+        with patch("api.proxy._forward_request", return_value="ok"):
+            self.assertNotIn("Content-Security-Policy", self.client.get("/home").headers)
+
     def test_separate_listener_boundaries(self):
         with patch.dict(os.environ, SPLIT_INGRESS="1"):
             self.assertEqual(self.client.get("/ui", headers={"X-Nightwatch-Surface": "traffic"}).status_code, 404)

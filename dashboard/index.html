@@ -716,7 +716,7 @@
 <div id="login-page">
   <canvas id="mrain"></canvas>
   <div id="boot-term"></div>
-  <button id="boot-skip" onclick="skipBoot()">skip ▸</button>
+  <button id="boot-skip">skip ▸</button>
   <div class="login-wrap glass glass-edge" id="login-card">
     <div class="login-logo">
       <div class="owl-ring"><div class="owl">🦉</div></div>
@@ -735,7 +735,7 @@
       <label for="otp">Authenticator code (if enabled)</label>
       <input type="text" id="otp" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="one-time-code"/>
     </div>
-    <button class="btn-login" id="lbtn" onclick="doLogin()">Authenticate</button>
+    <button class="btn-login" id="lbtn">Authenticate</button>
     <button hidden id="sso-login" class="btn-login" style="margin-top:10px">Sign in with SSO</button>
     <div id="login-err"></div>
   </div>
@@ -756,14 +756,14 @@
   <div class="topbar-brand"><span class="bowl">🦉</span><span id="brand-name">NIGHTWATCH</span></div>
   <div class="topbar-sep"></div>
   <div class="topbar-mid">
-    <button class="tab active" onclick="switchTab('overview',this)">Overview</button>
-    <button class="tab" onclick="switchTab('traffic',this)">Traffic</button>
-    <button class="tab" onclick="switchTab('threats',this)">Threats</button>
-    <button class="tab" onclick="switchTab('rules',this)">Rules</button>
-    <button class="tab" onclick="switchTab('models',this)">ML Models</button>
-    <button class="tab review-only" onclick="switchTab('reviews',this)">Investigate</button>
-    <button class="tab admin-only" onclick="switchTab('policies',this)">Policies</button>
-    <button class="tab" onclick="switchTab('blocklist',this)">Blocklist</button>
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="traffic">Traffic</button>
+    <button class="tab" data-tab="threats">Threats</button>
+    <button class="tab" data-tab="rules">Rules</button>
+    <button class="tab" data-tab="models">ML Models</button>
+    <button class="tab review-only" data-tab="reviews">Investigate</button>
+    <button class="tab admin-only" data-tab="policies">Policies</button>
+    <button class="tab" data-tab="blocklist">Blocklist</button>
   </div>
   <div class="topbar-right">
     <span class="threat-chip"><span class="orb"></span><span id="threat-label">CALM</span></span>
@@ -771,11 +771,11 @@
     <span id="clock">--:--:--</span>
     <span id="ts"></span>
     <span id="lat"></span>
-    <button class="btn-ico" id="btn-refresh" onclick="manualRefresh()" title="Refresh">↻</button>
-    <button class="btn-ico" id="btn-theme" onclick="toggleTheme()" title="Toggle Daywatch / Nightwatch">☀</button>
-    <button class="btn-ico" id="btn-sfx" onclick="toggleSfx()" title="Sound FX">♪</button>
-    <button class="btn-ico" onclick="openCmdk()" title="Command palette (Ctrl+K)">⌘</button>
-    <button id="signout" class="btn-logout" onclick="doLogout()">Sign out</button>
+    <button class="btn-ico" id="btn-refresh" title="Refresh">↻</button>
+    <button class="btn-ico" id="btn-theme" title="Toggle Daywatch / Nightwatch">☀</button>
+    <button class="btn-ico" id="btn-sfx" title="Sound FX">♪</button>
+    <button class="btn-ico" id="command-open" title="Command palette (Ctrl+K)">⌘</button>
+    <button id="signout" class="btn-logout">Sign out</button>
   </div>
 </div>
 
@@ -878,13 +878,13 @@
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3>Request Log</h3></div>
     <div class="filter-row">
-      <button class="filter-btn active" onclick="filterLogs('ALL',this)">All</button>
-      <button class="filter-btn" onclick="filterLogs('BLOCK',this)">Blocked</button>
-      <button class="filter-btn" onclick="filterLogs('MONITOR',this)">Monitored</button>
-      <button class="filter-btn" onclick="filterLogs('ALLOW',this)">Allowed</button>
-      <button class="filter-btn" onclick="filterLogs('SHADOW',this)">Would block</button>
-      <button class="filter-btn" id="ml-review-filter" title="High model score without a rule match. Advisory only." onclick="filterLogs('REVIEW',this)">ML review</button>
-      <input class="search-input" id="log-search" placeholder="Search IP or URL…" oninput="renderFilteredLogs()"/>
+      <button class="filter-btn active" data-filter="ALL">All</button>
+      <button class="filter-btn" data-filter="BLOCK">Blocked</button>
+      <button class="filter-btn" data-filter="MONITOR">Monitored</button>
+      <button class="filter-btn" data-filter="ALLOW">Allowed</button>
+      <button class="filter-btn" data-filter="SHADOW">Would block</button>
+      <button class="filter-btn" id="ml-review-filter" title="High model score without a rule match. Advisory only." data-filter="REVIEW">ML review</button>
+      <input class="search-input" id="log-search" placeholder="Search IP or URL…"/>
     </div>
     <div id="advisory-tools" hidden style="margin-bottom:12px">
       <button class="filter-btn" aria-pressed="false" id="advisory-group">Group repeats</button>
@@ -1115,7 +1115,7 @@
 <div id="page-policies" class="page admin-only">
   <div class="card glass glass-edge mb14">
     <div class="card-head"><h3 id="policy-heading">Application policies</h3>
-      <button class="filter-btn" onclick="loadPolicies()">Reload active</button></div>
+      <button class="filter-btn" id="policy-reload">Reload active</button></div>
     <p id="policy-status" role="status" style="color:var(--cyan);font-size:13px"></p>
   </div>
   <div id="policy-panel" hidden>
@@ -1148,7 +1148,7 @@
       <div class="block-form">
         <input id="bl-ip-input" placeholder="Enter IP to block (e.g. 1.2.3.4)" />
         <input id="bl-reason-input" placeholder="Reason (optional)" style="max-width:160px"/>
-        <button class="btn-block-ip" onclick="manualBlock()">⛔ Block</button>
+        <button class="btn-block-ip" id="block-submit">⛔ Block</button>
       </div>
     </div>
     <div class="card glass glass-edge">
@@ -1158,7 +1158,7 @@
         <div class="card-head"><h3 style="margin:0">IP Reputation Check</h3></div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <input id="check-ip-input" placeholder="Enter IP to check…" class="search-input" style="flex:1"/>
-          <button class="btn-sm" onclick="checkIP()">Scan</button>
+          <button class="btn-sm" id="lookup-ip">Scan</button>
         </div>
         <div id="ip-check-result" style="margin-top:12px;font-size:12px;color:var(--text-dim);font-family:var(--font-m)"></div>
       </div>
@@ -1202,6 +1202,40 @@
   </form>
 </dialog>
 <script>
+document.getElementById('boot-skip').onclick = skipBoot;
+document.getElementById('lbtn').onclick = doLogin;
+document.getElementById('btn-refresh').onclick = manualRefresh;
+document.getElementById('btn-theme').onclick = toggleTheme;
+document.getElementById('btn-sfx').onclick = toggleSfx;
+document.getElementById('command-open').onclick = openCmdk;
+document.getElementById('signout').onclick = doLogout;
+document.getElementById('policy-reload').onclick = loadPolicies;
+document.getElementById('block-submit').onclick = manualBlock;
+document.getElementById('lookup-ip').onclick = checkIP;
+for (const button of document.querySelectorAll('[data-tab]')) {
+  button.onclick = () => switchTab(button.dataset.tab, button);
+}
+for (const button of document.querySelectorAll('[data-filter]')) {
+  button.onclick = () => filterLogs(button.dataset.filter, button);
+}
+document.getElementById('log-search').oninput = renderFilteredLogs;
+document.getElementById('bl-list').onclick = event => {
+  const button = event.target.closest('button[data-ip]');
+  if (button?.classList.contains('btn-copy')) copyIP(button.dataset.ip);
+  if (button?.classList.contains('btn-unblock')) unblockIP(button.dataset.ip);
+};
+const commandList = document.getElementById('cmdk-list');
+commandList.onclick = event => {
+  const item = event.target.closest('[data-command]');
+  if (item) ckRun(Number(item.dataset.command));
+};
+commandList.onmouseover = event => {
+  const item = event.target.closest('[data-command]');
+  if (!item || _ckSel === Number(item.dataset.command)) return;
+  _ckSel = Number(item.dataset.command);
+  for (const row of commandList.children) row.classList.toggle('sel', row === item);
+};
+
 const playground = document.getElementById('playground');
 const testForm = document.getElementById('test-form');
 const testResult = document.getElementById('test-result');
@@ -1884,7 +1918,7 @@ function switchTab(name, el) {
   if (name === 'policies' && !policyState) loadPolicies();
   if (el) el.classList.add('active');
   else {
-    const btn = [...document.querySelectorAll('.tab')].find(t => t.getAttribute('onclick')?.includes(`'${name}'`));
+    const btn = [...document.querySelectorAll('.tab')].find(t => t.dataset.tab === name);
     if (btn) btn.classList.add('active');
   }
 }
@@ -2413,8 +2447,8 @@ function renderBlocklist(dash, rl) {
         </div>
         <div class="right">
           <span class="pill ${e.permanent?'red':'yellow'}" style="font-size:9px">${e.permanent?'PERMANENT':'TTL'}</span>
-          <button class="btn-copy" data-ip="${escapeHTML(e.ip)}" onclick="copyIP(this.dataset.ip)">copy</button>
-          <button class="btn-unblock" data-ip="${escapeHTML(e.ip)}" onclick="unblockIP(this.dataset.ip)">unblock</button>
+          <button class="btn-copy" data-ip="${escapeHTML(e.ip)}">copy</button>
+          <button class="btn-unblock" data-ip="${escapeHTML(e.ip)}">unblock</button>
         </div>
       </div>`).join('')
     : '<div class="empty">Kill list empty — no IPs blocked</div>';
@@ -2530,7 +2564,7 @@ function ckRender() {
   const cmds = ckCommands(q);
   _ckSel = Math.min(_ckSel, Math.max(0, cmds.length-1));
   document.getElementById('cmdk-list').innerHTML = cmds.length
-    ? cmds.map((c,i)=>`<div class="cmdk-item${i===_ckSel?' sel':''}" onmouseenter="_ckSel=${i};ckRender()" onclick="ckRun(${i})"><span>${c.l}</span><span class="k">${c.k}</span></div>`).join('')
+    ? cmds.map((c,i)=>`<div class="cmdk-item${i===_ckSel?' sel':''}" data-command="${i}"><span>${c.l}</span><span class="k">${c.k}</span></div>`).join('')
     : '<div class="empty" style="padding:18px">no matching command</div>';
 }
 function ckRun(i) {

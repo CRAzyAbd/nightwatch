@@ -4,10 +4,13 @@ NIGHTWATCH Flask Application Factory —
 Added: dashboard static file serving
 """
 
+import base64
+import hashlib
+from pathlib import Path
 import os
 import logging
 import sys
-from flask import Flask, send_from_directory
+from flask import Flask, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 
@@ -67,6 +70,24 @@ def create_app() -> Flask:
 
     app.register_blueprint(api_bp)
     app.register_blueprint(auth_bp)
+
+    # Only the checked-in dashboard script and the existing chart dependency may run.
+    html = Path(app.static_folder, "index.html").read_text(encoding="utf8")
+    inline = html.split("<script>", 1)[1].split("</script>", 1)[0]
+    digest = base64.b64encode(hashlib.sha256(inline.encode()).digest()).decode()
+    dashboard_policy = (
+        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; "
+        "connect-src 'self'; img-src 'self' data:; font-src https://fonts.gstatic.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        f"script-src 'sha256-{digest}' https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js; "
+        "script-src-attr 'none'"
+    )
+
+    @app.after_request
+    def dashboard_headers(response):
+        if request.endpoint in ("dashboard", "static"):
+            response.headers["Content-Security-Policy"] = dashboard_policy
+        return response
 
     # Serve dashboard at /ui
     @app.route("/ui")

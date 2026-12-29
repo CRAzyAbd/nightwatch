@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#run-locally"><strong>Quick start</strong></a> &nbsp; · &nbsp;
+  <a href="#try-quick-test">Quick Test</a> ·
   <a href="#follow-a-request"><strong>How it works</strong></a> &nbsp; · &nbsp;
   <a href="#inspect-the-models"><strong>Model results</strong></a> &nbsp; · &nbsp;
   <a href="#detection-validation"><strong>Detection</strong></a> &nbsp; · &nbsp;
@@ -107,6 +108,23 @@ Run `docker compose down` to stop the lab. Named volumes retain the database and
 
 </details>
 
+## Try Quick Test
+
+Sign in as administrator in the [local Python lab](#single-worker-python-lab).
+Open **Quick Test** beside the page heading and choose **Analyze request**.
+The playground runs the loaded detection engine and policy. The samples stay out of
+traffic records, incident totals and model drift statistics. Use synthetic data.
+
+| Example | Fresh rules-only lab | What to inspect |
+| --- | --- | --- |
+| Book search | Allow | Check the path and change the search term. |
+| Scanner identification | Monitor | See how a header affects the risk score. |
+| Script markup in a draft | Block | Read the matched rule, severity and developer guidance. |
+
+**Would block** is the shadow-mode preview of a block. Close the dialog with Escape.
+For a two-screen walkthrough, open the dashboard in one window and the local demo
+site through the proxy in another. [Guided demonstration](docs/operations.md#guided-local-demonstration)
+
 ## Follow a request
 
 | Stage | What NIGHTWATCH does |
@@ -171,6 +189,14 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 **[Sustained HTTPS test](docs/hardening.md#mixed-https-traffic)** · Two replicas handled 9,000 requests over three minutes at 50 requests per second. All responses matched the expected result and every request was recorded in PostgreSQL. The median was **7.11 ms** and p99 was **10.22 ms** on the local ARM64 fixture. The [dependency drill](docs/operations.md#verify-dependency-outages) also verifies that neither replica forwards traffic during a database or Redis outage.
 
 ## Detection validation
+
+| Latest check | Result | Interpretation |
+| --- | --- | --- |
+| [November and synthetic cases](docs/public-apps.md#later-wordpress-window-and-api-checks) | 0 of 4,665 normal WordPress records blocked. All 264 synthetic checks passed. | Every normal November input had appeared in July. The earlier false blocks still matter. |
+| [Five model families](docs/public-apps.md#comparing-five-model-families) | The top development candidate scored 0.88235 test F1. | 63 benign WordPress reviews exceed the budget. The model stays offline. |
+| [Prediction experiments](docs/public-apps.md#selective-scoring-and-prediction-cache-trial) | 3,257 inputs preserved verdicts and review flags. | Skipping strong matches changed 245 risk scores. |
+
+[Collect security events](docs/operations.md#collect-security-events) · [Read detection and model cost panels](docs/operations.md#read-the-detection-panels)
 
 [Two new labelled datasets](docs/public-apps.md) show why each application needs a separate policy. The candidate adds identifier slots and JSON field checks to existing rules. These are offline simulations. All new features are opt-in.
 
@@ -263,6 +289,7 @@ Open **Investigate** as a reviewer or administrator to explore seven or 30 days 
 
 | Task | Endpoints |
 | --- | --- |
+| Admin preview with the active policy and no traffic entry | `POST /api/playground` |
 | Score and log without forwarding | `POST /api/analyze` |
 | Inspect recent activity | `GET /api/dashboard/data` · `GET /api/logs` · `GET /api/logs/attackers` |
 | Review stats and rules | `GET /api/stats` · `GET /api/stats/daily` · `GET /api/rules` |
