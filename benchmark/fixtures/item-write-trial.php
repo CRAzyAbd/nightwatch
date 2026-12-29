@@ -91,11 +91,13 @@ function nw_run_draft($controller, $product_ids) {
     nw_expect(WC()->cart->apply_coupon('fixture-ten'), 'Coupon rejected');
     WC()->cart->calculate_totals();
     $GLOBALS['nw_item_hits'] = 0;
+    $GLOBALS['nw_measure_create'] = true;
     $start_queries = $wpdb->num_queries;
     $start = hrtime(true);
     $order = $controller->create_order_from_cart();
     $create = ['ms'=>(hrtime(true)-$start)/1e6, 'queries'=>$wpdb->num_queries-$start_queries,
                'fast_adds'=>$GLOBALS['nw_item_hits']];
+    $GLOBALS['nw_measure_create'] = false;
     $snapshot = nw_verify_draft($order->get_id(), $product_ids, 2);
     $start = hrtime(true);
     $controller->update_order_from_cart($order);
@@ -132,4 +134,98 @@ foreach ([false,true,true,false,true,false,false,true] as $candidate) {
     }
     $windows[] = ['candidate'=>$enabled, 'samples'=>$samples];
 }
-echo wp_json_encode(['drafts'=>64, 'windows'=>$windows]);
+// Keep hook observers outside the timed windows. Compare their normalized event
+// sequences using the same real controller, draft updates and persisted-value checks.
+function nw_check_observers($controller, $product_ids, $scenario, $enabled) {
+    global $wpdb;
+    $GLOBALS['nw_try_item_writes'] = $enabled;
+    $events = [];
+    $hooks = [];
+    $seeded_ids = [];
+    $checked_ids = [];
+    $counts = ['id_lookups'=>0, 'cache_fills'=>0];
+    $register = function ($hook, $callback, $args) use (&$hooks) {
+        add_filter($hook, $callback, 10, $args);
+        $hooks[] = [$hook, $callback];
+    };
+    $register('query', function ($sql) use (&$counts, $wpdb) {
+        if (!empty($GLOBALS['nw_measure_create'])) {
+            $table = $wpdb->prefix . 'woocommerce_order_itemmeta';
+            if (str_starts_with($sql, "SELECT meta_id FROM $table WHERE meta_key = ")) {
+                $counts['id_lookups']++;
+            } elseif (str_starts_with($sql, "SELECT order_item_id, meta_key, meta_value FROM $table ")) {
+                $counts['cache_fills']++;
+            }
+        }
+        return $sql;
+    }, 1);
+    if ($scenario === 'read_filter' || $scenario === 'cache_filter') {
+        $hook = $scenario === 'read_filter' ? 'get_order_item_metadata' : 'update_order_item_metadata_cache';
+        $register($hook, function ($result) use (&$events, $hook) {
+            $events[] = $hook;
+            return $result;
+        }, 1);
+    }
+    $register('update_order_item_metadata', function ($check, $id, $key, $value) use (
+        &$events, &$seeded_ids, $scenario
+    ) {
+        $events[] = "before-update:$key";
+        if ($key === '_qty' && !isset($seeded_ids[$id]) && in_array($scenario, ['seed','intercept'], true)) {
+            $seeded_ids[$id] = add_metadata('order_item', $id, $key, $scenario === 'seed' ? 999 : $value);
+            nw_expect($seeded_ids[$id] > 0, 'Could not prepopulate metadata');
+            if ($scenario === 'intercept') {
+                return true; // The extension supplied the requested quantity.
+            }
+        }
+        return $check;
+    }, 4);
+    foreach (['add_order_item_meta','added_order_item_meta','update_order_item_meta','updated_order_item_meta'] as $hook) {
+        $register($hook, function (...$args) use ($hook, $scenario, &$events, &$seeded_ids, &$checked_ids) {
+            $after_add = $hook === 'added_order_item_meta';
+            $key = $hook === 'add_order_item_meta' ? $args[1] : $args[2];
+            $events[] = "$hook:$key";
+            if ($hook === 'updated_order_item_meta' && $key === '_qty' && isset($seeded_ids[$args[1]])) {
+                nw_expect((int)$args[0] === (int)$seeded_ids[$args[1]], 'Prepopulated metadata ID replaced');
+                $checked_ids[$args[1]] = true;
+            }
+            if ($after_add && $scenario === 'read_after_add') {
+                $visible = get_metadata('order_item', $args[1], $key, true);
+                nw_expect(maybe_serialize($visible) === maybe_serialize($args[3]) ||
+                          (is_scalar($visible) && is_scalar($args[3]) && (string)$visible === (string)$args[3]),
+                          'Add hook observed stale metadata');
+            }
+        }, 4);
+    }
+    try {
+        $result = nw_run_draft($controller, $product_ids);
+        if ($scenario === 'seed') {
+            nw_expect(count($checked_ids) >= 2 && count($checked_ids) === count($seeded_ids), 'Missing seeded update');
+        } elseif ($scenario === 'intercept') {
+            nw_expect(count($seeded_ids) >= 2 && !$checked_ids, 'Vetoed update executed');
+        } elseif ($scenario === 'cache_filter' || $scenario === 'read_filter') {
+            nw_expect($result['create']['fast_adds'] === 0 && $result['changed_fast_adds'] === 0, 'Hook fallback failed');
+        }
+        return ['events'=>count($events), 'sequence'=>hash('sha256', wp_json_encode($events)),
+                'create_reads'=>$counts, 'fast_adds'=>$result['create']['fast_adds']];
+    } finally {
+        foreach ($hooks as [$hook, $callback]) {
+            remove_filter($hook, $callback, 10);
+        }
+    }
+}
+
+$checks = [];
+foreach (['ordinary','seed','intercept','read_after_add','read_filter','cache_filter'] as $scenario) {
+    $stock = nw_check_observers($controller, $product_ids, $scenario, false);
+    $candidate = nw_check_observers($controller, $product_ids, $scenario, true);
+    nw_expect($stock['events'] > 0 && $stock['sequence'] === $candidate['sequence'], "Hook sequence mismatch: $scenario");
+    if ($scenario === 'ordinary') {
+        nw_expect($stock['create_reads']['id_lookups'] === $candidate['create_reads']['id_lookups'] &&
+                  $candidate['fast_adds'] > 0 &&
+                  $stock['create_reads']['cache_fills'] - $candidate['create_reads']['cache_fills'] === $candidate['fast_adds'],
+                  'Expected one avoided cache refill per shortcut');
+    }
+    $checks[$scenario] = ['stock'=>$stock, 'candidate'=>$candidate];
+}
+
+echo wp_json_encode(['timed_drafts'=>64, 'compatibility_drafts'=>12, 'windows'=>$windows, 'checks'=>$checks]);
