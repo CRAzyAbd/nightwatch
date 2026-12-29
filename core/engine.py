@@ -106,6 +106,14 @@ def _collect_targets(request: Dict[str, Any]) -> List[str]:
     return targets
 
 
+def verdict_for(score):
+    if score >= BLOCK_THRESHOLD:
+        return "BLOCK"
+    if score >= MONITOR_THRESHOLD:
+        return "MONITOR"
+    return "ALLOW"
+
+
 def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) -> Dict[str, Any]:
     """
     Main WAF analysis function.
@@ -206,6 +214,8 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) ->
         # Keep the verdict independent of uncorroborated model predictions.
         risk_score = regex_score
 
+    source = "rule" if matched_rules else ("heuristic" if regex_score else "default")
+    baseline = regex_score
     routes, mode = profile.configured() if route_policy is None else route_policy
     deviation = profile.deviation(routes, request) if routes else None
     if deviation:
@@ -213,22 +223,21 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) ->
         matched_rules.append({"id": "PROFILE_" + deviation, "attack_type": "RouteProfile",
                               "severity": "HIGH" if enforce else "MEDIUM",
                               "name": "Route profile mismatch", "description": deviation})
-        risk_score = max(risk_score, 0.7 if enforce else MONITOR_THRESHOLD)
+        policy_score = 0.7 if enforce else MONITOR_THRESHOLD
+        if policy_score > risk_score:
+            source = "policy"
+        baseline = max(baseline, policy_score)
+        risk_score = max(risk_score, policy_score)
         ml_review = False
 
-    # ── Step 5: Verdict ───────────────────────────────────────────
-    if risk_score >= BLOCK_THRESHOLD:
-        verdict = "BLOCK"
-        blocked = True
-    elif risk_score >= MONITOR_THRESHOLD:
-        verdict = "MONITOR"
-        blocked = False
-    else:
-        verdict = "ALLOW"
-        blocked = False
-
+    verdict = verdict_for(risk_score)
+    changed = verdict != verdict_for(baseline)
+    if changed:
+        source = "hybrid"
     return {
-        "blocked":     blocked,
+        "decision_source": source,
+        "ml_changed_verdict": changed,
+        "blocked": verdict == "BLOCK",
         "ml_review":   ml_review,
         "scoring_mode": "hybrid" if used_ml else "rules_only",
         "verdict":     verdict,

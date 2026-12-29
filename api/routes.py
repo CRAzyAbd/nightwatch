@@ -18,6 +18,7 @@ from ipaddress import ip_address
 
 from api import policies, reviews, workflow
 from core.alerts import advisories
+from api.guidance import GUIDANCE, explanation
 from api.auth import require_operator
 from api.audit import AuditEvent, record
 from storage.db import (
@@ -174,6 +175,9 @@ def analyze_request():
     else:
         log_request(result, req)
 
+    result["explanation"] = explanation(result)
+    for rule in result["matched_rules"]:
+        rule["guidance"] = GUIDANCE[rule["attack_type"]]
     result.pop("features", None)
     return jsonify(result), 200
 
@@ -196,6 +200,7 @@ def list_rules():
                 "attack_type": r.attack_type,
                 "severity":    r.severity,
                 "description": r.description,
+                "guidance": GUIDANCE[r.attack_type],
             }
             for r in RULES
         ],

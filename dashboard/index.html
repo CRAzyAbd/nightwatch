@@ -1258,7 +1258,14 @@ testForm.onsubmit = async event => {
     const verdict = result.shadow && result.blocked ? 'WOULD BLOCK' : result.verdict;
     title.textContent = verdict + ' · Risk ' + result.risk_score + ' · ' + result.elapsed_ms + ' ms';
     testResult.replaceChildren(title);
-    for (const rule of result.matched_rules) testResult.append('\n'+rule.id+' · '+rule.name);
+    const model = result.scoring_mode === 'hybrid' ? 'Model score '+result.ml_score :
+      result.ml_result?.error ? 'Prediction failed · rules used' : 'Rules only';
+    const policy = result.policy_revision ? 'Revision '+result.policy_revision : 'Base configuration';
+    testResult.append('\n'+result.explanation+'\n'+policy+' · '+result.policy_mode+' · '+model);
+    if(result.ml_review) testResult.append('\nModel flagged this request for review.');
+    for (const rule of result.matched_rules) {
+      testResult.append('\n\n'+rule.id+' · '+rule.severity+' · '+rule.name+'\n'+rule.description+'\n'+rule.guidance);
+    }
     testResult.scrollIntoView({block:'nearest'});
   } catch(error) {
     if(run === testRun) testResult.textContent = error.message;
@@ -2306,7 +2313,7 @@ function renderRules(rules, dash) {
     <td>${r.name}</td>
     <td><span style="color:var(--cyan)">${r.attack_type}</span></td>
     <td><span class="sv sv-${r.severity}">${r.severity}</span></td>
-    <td style="color:var(--text-dim)">${r.description}</td>
+    <td style="color:var(--text-dim)">${escapeHTML(r.description)}<br><small>${escapeHTML(r.guidance)}</small></td>
   </tr>`).join('');
 }
 
