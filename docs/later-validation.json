@@ -1,0 +1,47 @@
+{
+  "crapi_replay": {
+    "fn": 203,
+    "fp": 0,
+    "tn": 180,
+    "tp": 186
+  },
+  "november_wordpress": {
+    "july_profile": {
+      "benign_block_sources": {},
+      "distinct_unseen": {
+        "benign": 0,
+        "benign_blocked": 0,
+        "positive": 1,
+        "positive_blocked": 1
+      },
+      "records": {
+        "benign": 4665,
+        "benign_blocked": 0,
+        "positive": 1,
+        "positive_blocked": 1
+      }
+    },
+    "rules": {
+      "benign_block_sources": {},
+      "distinct_unseen": {
+        "benign": 0,
+        "benign_blocked": 0,
+        "positive": 1,
+        "positive_blocked": 0
+      },
+      "records": {
+        "benign": 4665,
+        "benign_blocked": 0,
+        "positive": 1,
+        "positive_blocked": 0
+      }
+    }
+  },
+  "synthetic_cart": {
+    "invalid_BLOCK": 94,
+    "valid_ALLOW": 50
+  },
+  "synthetic_wordpress": {
+    "ALLOW": 120
+  }
+}

@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from api.policies import candidate
+from benchmark.later_validation import cart_checks, wordpress_checks
 from core import engine, profile
 from tests.test_contracts import update
 
@@ -15,6 +16,11 @@ def document(spec):
 
 
 class ValuePolicyTests(unittest.TestCase):
+    def test_later_contract_cases(self):
+        with patch.object(engine, "ML_AVAILABLE", False):
+            self.assertEqual(cart_checks(), {"valid_ALLOW": 50, "invalid_BLOCK": 94})
+            self.assertEqual(wordpress_checks(), {"ALLOW": 120})
+
     def test_range_and_case_sensitive_options(self):
         routes = profile.parse(candidate(document(SCHEMA)))
         for fields in (dict(price=0), dict(price=5000, currency="EUR")):

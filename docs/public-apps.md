@@ -296,3 +296,21 @@ Use application documentation and the owner’s approval to set these values. Ne
 Run the [advisory replay](#advisory-grouping-replay) with `--mixed` to evaluate the July 19 test partition. Labels enter only after grouping. [The replay](alert-mixed.json) reconciled all 35,711 advisory IDs from 55,006 requests across 1,101 pages. Grouping showed 29,096 rows, an 18.5% reduction. Of 15,478 positive advisories, 14,238 were first rows and 1,240 were additional members. There were 420 groups with both labels. A benign first row represented 269 additional positive observations. These are advisory counts for the original bundle, independent of blocking performance.
 
 An operator cannot infer a group's disposition from its first member. Inspect each alert before making a decision. This replay measures a display risk on public data. Real application traffic may have a different mix of inputs, labels and repetition.
+
+## Later WordPress window and API checks
+
+Run `ML_ENABLED=false python -m benchmark.later_validation ../nw-eval` with the verified SR-BH
+CSV and testbed archive described above. The November 2020 rows were excluded from earlier July
+comparisons. Fit the structured policy with required form fields on July 17 normal traffic and
+enforce constraints only on known routes. Compare the full visible input (method, URL, body and
+media type) against every scoreable July input.
+
+Both rules and the July policy forwarded all 4,665 November normal records. All repeated earlier
+inputs. The July policy caught the only positive, which rules alone missed. There is too little
+new traffic to establish generalization. Keep the July false-block finding open.
+
+The existing crAPI split still gives 186 of 389 positives and zero of 180 benign blocks.
+The new synthetic cart contract accepted 50 valid combinations and blocked 94 invalid values.
+All 120 synthetic WordPress searches passed. The synthetic checks measure contract behavior.
+Independent application labels and a later mixed sample are still needed for enforcement.
+[Aggregate counts](later-validation.json)
