@@ -1,0 +1,1080 @@
+{
+  "wordpress": "7.2",
+  "woocommerce": "11.4.1",
+  "runs": [
+    {
+      "reuse_first": false,
+      "orders": 192,
+      "requests": 768,
+      "groups": [
+        {
+          "reuse": false,
+          "metadata_writes": [
+            {
+              "field": "_line_subtotal",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 17.786,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.942,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 19.919,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax_data",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 24.721,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_total",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 21.963,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_product_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.318,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_qty",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 22.52,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_tax_class",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.193,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_variation_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.919,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_billing_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 24.092,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_coupons_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 27.716,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_fees_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 26.311,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_line_items_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 27.107,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 27.025,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 24.706,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_taxes_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 30.732,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "is_vat_exempt",
+              "inserts": 96,
+              "origin": "OrderController::update_order_from_cart",
+              "sql_ms": 22.786,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            }
+          ],
+          "item_metadata_reads": [
+            {
+              "field": "_line_subtotal",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 6.13
+            },
+            {
+              "field": "_line_subtotal",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.745
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.048
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.772
+            },
+            {
+              "field": "_line_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 6.087
+            },
+            {
+              "field": "_line_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.148
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.414
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.249
+            },
+            {
+              "field": "_line_total",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.334
+            },
+            {
+              "field": "_line_total",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.576
+            },
+            {
+              "field": "_product_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.535
+            },
+            {
+              "field": "_qty",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.356
+            },
+            {
+              "field": "_qty",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.926
+            },
+            {
+              "field": "_tax_class",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.501
+            },
+            {
+              "field": "_tax_class",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.366
+            },
+            {
+              "field": "_variation_id",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.512
+            },
+            {
+              "field": "_variation_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.601
+            }
+          ],
+          "create_order_from_cart": {
+            "cpu_ms": {
+              "p50": 4.737,
+              "p95": 6.146
+            },
+            "queries": {
+              "p50": 78,
+              "p95": 78
+            },
+            "samples": 96,
+            "sql_ms": {
+              "p50": 11.598,
+              "p95": 14.375
+            },
+            "sql_wall_percent": 75.1,
+            "wall_ms": {
+              "p50": 15.197,
+              "p95": 19.566
+            }
+          }
+        },
+        {
+          "reuse": true,
+          "metadata_writes": [
+            {
+              "field": "_line_subtotal",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 25.394,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 23.222,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 16.899,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax_data",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.215,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_total",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 21.7,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_product_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 17.434,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_qty",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 17.751,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_tax_class",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 17.4,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_variation_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 26.306,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_billing_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 24.414,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_coupons_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 25.671,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_fees_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 19.333,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_line_items_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 22.428,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 22.412,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 24.523,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_taxes_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 20.638,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "is_vat_exempt",
+              "inserts": 96,
+              "origin": "OrderController::update_order_from_cart",
+              "sql_ms": 25.647,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            }
+          ],
+          "item_metadata_reads": [
+            {
+              "field": "_line_subtotal",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.56
+            },
+            {
+              "field": "_line_subtotal",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.199
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 6.995
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 8.107
+            },
+            {
+              "field": "_line_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.838
+            },
+            {
+              "field": "_line_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.212
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.335
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.135
+            },
+            {
+              "field": "_line_total",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.184
+            },
+            {
+              "field": "_line_total",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.135
+            },
+            {
+              "field": "_product_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.475
+            },
+            {
+              "field": "_qty",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.692
+            },
+            {
+              "field": "_qty",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.134
+            },
+            {
+              "field": "_tax_class",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.498
+            },
+            {
+              "field": "_tax_class",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.179
+            },
+            {
+              "field": "_variation_id",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.341
+            },
+            {
+              "field": "_variation_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.077
+            }
+          ],
+          "create_order_from_cart": {
+            "cpu_ms": {
+              "p50": 4.729,
+              "p95": 6.845
+            },
+            "queries": {
+              "p50": 78,
+              "p95": 78
+            },
+            "samples": 96,
+            "sql_ms": {
+              "p50": 10.463,
+              "p95": 14.737
+            },
+            "sql_wall_percent": 74.03,
+            "wall_ms": {
+              "p50": 14.173,
+              "p95": 20.125
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reuse_first": true,
+      "orders": 192,
+      "requests": 768,
+      "groups": [
+        {
+          "reuse": false,
+          "metadata_writes": [
+            {
+              "field": "_line_subtotal",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 22.234,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 19.97,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 19.783,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax_data",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.61,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_total",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 21.765,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_product_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.0,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_qty",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.891,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_tax_class",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 21.569,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_variation_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 21.07,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_billing_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 30.24,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_coupons_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 25.445,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_fees_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 30.275,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_line_items_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 28.031,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 25.038,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 26.635,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_taxes_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 24.581,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "is_vat_exempt",
+              "inserts": 96,
+              "origin": "OrderController::update_order_from_cart",
+              "sql_ms": 22.641,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            }
+          ],
+          "item_metadata_reads": [
+            {
+              "field": "_line_subtotal",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.406
+            },
+            {
+              "field": "_line_subtotal",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.281
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.331
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.848
+            },
+            {
+              "field": "_line_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.718
+            },
+            {
+              "field": "_line_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.985
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.59
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.494
+            },
+            {
+              "field": "_line_total",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 6.964
+            },
+            {
+              "field": "_line_total",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 6.873
+            },
+            {
+              "field": "_product_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.609
+            },
+            {
+              "field": "_qty",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.212
+            },
+            {
+              "field": "_qty",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.428
+            },
+            {
+              "field": "_tax_class",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.159
+            },
+            {
+              "field": "_tax_class",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.095
+            },
+            {
+              "field": "_variation_id",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.433
+            },
+            {
+              "field": "_variation_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.532
+            }
+          ],
+          "create_order_from_cart": {
+            "cpu_ms": {
+              "p50": 4.772,
+              "p95": 5.518
+            },
+            "queries": {
+              "p50": 78,
+              "p95": 78
+            },
+            "samples": 96,
+            "sql_ms": {
+              "p50": 11.391,
+              "p95": 13.318
+            },
+            "sql_wall_percent": 75.9,
+            "wall_ms": {
+              "p50": 14.895,
+              "p95": 17.217
+            }
+          }
+        },
+        {
+          "reuse": true,
+          "metadata_writes": [
+            {
+              "field": "_line_subtotal",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 19.862,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 16.886,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.539,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_tax_data",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.488,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_line_total",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 16.481,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_product_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 20.54,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_qty",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.407,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_tax_class",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.459,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_variation_id",
+              "inserts": 96,
+              "origin": "WC_Checkout::create_order_line_items",
+              "sql_ms": 18.281,
+              "table": "insert_item_meta",
+              "writer": "WC_Order_Item_Product_Data_Store::save_item_data"
+            },
+            {
+              "field": "_billing_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 27.775,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_coupons_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 25.771,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_fees_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 23.538,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_line_items_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 27.729,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_address_index",
+              "inserts": 96,
+              "origin": "OrdersTableDataStore::update_address_index_meta",
+              "sql_ms": 21.816,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_shipping_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 23.846,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "_taxes_hash",
+              "inserts": 96,
+              "origin": "OrderController::update_line_items_from_cart",
+              "sql_ms": 23.515,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            },
+            {
+              "field": "is_vat_exempt",
+              "inserts": 96,
+              "origin": "OrderController::update_order_from_cart",
+              "sql_ms": 25.882,
+              "table": "insert_order_meta",
+              "writer": "CustomMetaDataStore::add_meta"
+            }
+          ],
+          "item_metadata_reads": [
+            {
+              "field": "_line_subtotal",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.499
+            },
+            {
+              "field": "_line_subtotal",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 4.787
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.342
+            },
+            {
+              "field": "_line_subtotal_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 4.936
+            },
+            {
+              "field": "_line_tax",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 4.886
+            },
+            {
+              "field": "_line_tax",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.605
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.634
+            },
+            {
+              "field": "_line_tax_data",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.35
+            },
+            {
+              "field": "_line_total",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 4.913
+            },
+            {
+              "field": "_line_total",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.004
+            },
+            {
+              "field": "_product_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.2
+            },
+            {
+              "field": "_qty",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 4.907
+            },
+            {
+              "field": "_qty",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 4.832
+            },
+            {
+              "field": "_tax_class",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 5.621
+            },
+            {
+              "field": "_tax_class",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 4.938
+            },
+            {
+              "field": "_variation_id",
+              "operation": "cache_fill",
+              "queries": 96,
+              "sql_ms": 4.944
+            },
+            {
+              "field": "_variation_id",
+              "operation": "existing_ids",
+              "queries": 96,
+              "sql_ms": 5.424
+            }
+          ],
+          "create_order_from_cart": {
+            "cpu_ms": {
+              "p50": 4.71,
+              "p95": 5.27
+            },
+            "queries": {
+              "p50": 78,
+              "p95": 78
+            },
+            "samples": 96,
+            "sql_ms": {
+              "p50": 11.046,
+              "p95": 12.925
+            },
+            "sql_wall_percent": 74.83,
+            "wall_ms": {
+              "p50": 14.658,
+              "p95": 16.549
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

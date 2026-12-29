@@ -31,7 +31,7 @@ The original repository already had a working firewall and dashboard. The later 
 
 ## Proposed path to a supported release
 
-1. **Complete the store investigation.** Attribute the draft writes to fields and callers. Rank candidates by measured cost and verify WooCommerce semantics before changing persistence.
+1. **Complete the store investigation.** Attribute the draft writes to fields and callers. The [field trace](woocommerce-metadata.md) now ranks the first candidate by measured cost. Verify WooCommerce semantics before changing persistence.
 2. **Run one representative shadow pilot.** Establish who reviews incidents, collect authorized and de-identified samples, independently label normal and malicious traffic, and compare the policy on a later time period. Record time spent reviewing alerts and identify false blocks on critical routes.
 3. **Qualify selected rules for that application.** Agree on acceptable false blocks, missed detections, tail latency and review workload with the operator. Exercise canary enforcement, immediate policy rollback and the application's critical user journeys.
 4. **Prove the operating model.** Test upgrades, certificate and account rotation, alert delivery, backup restoration and worker or host failure on the intended infrastructure. Document observed recovery times, supported configurations and incident ownership.
