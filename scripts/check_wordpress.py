@@ -340,11 +340,14 @@ def main():
     parser.add_argument("--trace-metadata", action="store_true", help="Trace draft metadata fields and callers with --profile-order")
     parser.add_argument("--profile-db-server", action="store_true", help="Match MariaDB session statement times to the draft query trace with --profile-order")
     parser.add_argument("--profile-order", action="store_true", help="Measure PHP and wpdb time during HTTPS checkout and draft creation")
+    parser.add_argument("--candidate-first", action="store_true", help="Reverse the new-item comparison order")
     parser.add_argument("--reuse-first", action="store_true", help="Reverse the checkout comparison order")
     parser.add_argument("--pool", action="store_true", help="Reuse up to 24 idle connections on this fixture")
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.candidate_first and not args.item_writes:
+        parser.error("--candidate-first requires --item-writes")
     if args.item_writes and not args.shop:
         parser.error("--item-writes requires --shop")
     if args.trace_metadata and not args.profile_order:
@@ -397,8 +400,10 @@ def main():
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
         if args.item_writes:
+            with (ROOT / "benchmark/fixtures/install-item-candidate.php").open("rb") as installer:
+                run("exec", "-T", "wordpress", "php", source=installer)
             with (ROOT / "benchmark/fixtures/item-write-trial.php").open("rb") as fixture:
-                raw = run("run", "--rm", "--no-deps", "-T", "--entrypoint", "sh", "shop", "-ec",
+                raw = run("run", "--rm", "--no-deps", "-T", "-e", f"NW_CANDIDATE_FIRST={int(args.candidate_first)}", "--entrypoint", "sh", "shop", "-ec",
                           "cat > /tmp/item-write-trial.php; exec php -d memory_limit=384M /usr/local/bin/wp eval-file /tmp/item-write-trial.php",
                           capture=True, source=fixture)
             report["item_writes"] = json.loads(raw.strip().splitlines()[-1])
