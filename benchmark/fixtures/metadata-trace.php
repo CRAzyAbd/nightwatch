@@ -28,6 +28,28 @@ function nw_fixture_stage_meta($object, $keys, $caller) {
 function nw_fixture_meta_query($custom, $sql, $seconds) {
     global $wpdb;
     $family = nw_fixture_query_group($sql, $wpdb->prefix);
+    if ($family === 'select' && str_contains($sql, $wpdb->prefix . 'woocommerce_order_itemmeta')) {
+        $field = null;
+        $writer = false;
+        $cache = false;
+        foreach (debug_backtrace(0, 55) as $frame) {
+            if ($frame['function'] === 'update_metadata' && ($frame['args'][0] ?? '') === 'order_item') {
+                $field = $frame['args'][2];
+            }
+            if (($frame['class'] ?? '') === 'WC_Order_Item_Product_Data_Store' && $frame['function'] === 'save_item_data') {
+                $writer = true;
+            }
+            $cache = $cache || $frame['function'] === 'update_meta_cache';
+        }
+        if ($writer && isset(NW_ITEM_FIELDS[$field])) {
+            $kind = $cache ? 'cache_fill' : 'other';
+            if (str_starts_with($sql, 'SELECT meta_id FROM ' . $wpdb->prefix . 'woocommerce_order_itemmeta WHERE meta_key = ')) {
+                $kind = 'existing_ids';
+            }
+            $GLOBALS['nw_meta_reads'][] = [$field, $kind, $seconds * 1000];
+        }
+        return $custom;
+    }
     if (!in_array($family, ['insert_item_meta', 'insert_order_meta'], true)) {
         return $custom;
     }

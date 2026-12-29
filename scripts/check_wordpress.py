@@ -174,6 +174,7 @@ def summarize_order_profile(raw, windows, server=False, trace_metadata=False):
     query_groups = {False: {}, True: {}}
     server_samples = {False: [], True: []}
     metadata = {False: {}, True: {}}
+    item_reads = {False: {}, True: {}}
     for line in raw.splitlines():
         row = json.loads(line)
         key = row["window"], row["sample"]
@@ -195,7 +196,18 @@ def summarize_order_profile(raw, windows, server=False, trace_metadata=False):
             server_samples[reuse].append((db["statement_ms"], draft["sql_ms"]))
         groups = row["draft_query_groups"]
         if trace_metadata:
-            reconcile_metadata(row.get("metadata_writes", []), groups, metadata[reuse])
+            writes = row.get("metadata_writes", [])
+            reconcile_metadata(writes, groups, metadata[reuse])
+            fields = {w[1] for w in writes if w[0] == "insert_item_meta"}
+            reads = row["item_metadata_reads"]
+            if sorted(f for f, kind, _ in reads if kind == "existing_ids") != sorted(fields):
+                raise RuntimeError("Expected one existence lookup for each new line-item field")
+            for field, kind, elapsed in reads:
+                if field not in fields or kind not in {"existing_ids", "cache_fill"} or elapsed < 0:
+                    raise RuntimeError("Unexpected item metadata read")
+                entry = item_reads[reuse].setdefault((field, kind), [0, 0.0])
+                entry[0] += 1
+                entry[1] += elapsed
         if (sum(v["queries"] for v in groups.values()) != draft["queries"]
                 or abs(sum(v["sql_ms"] for v in groups.values()) - draft["sql_ms"]) > 0.001):
             raise RuntimeError("Draft query groups do not reconcile")
@@ -231,6 +243,8 @@ def summarize_order_profile(raw, windows, server=False, trace_metadata=False):
             summary["mariadb_draft"]["percent_of_wpdb_time"] = round(
                 100 * sum(duration for duration, _ in samples) / sum(sql for _, sql in samples), 2)
         if trace_metadata:
+            summary["item_metadata_reads"] = [dict(field=k[0], operation=k[1], queries=v[0], sql_ms=round(v[1], 3))
+                                              for k, v in sorted(item_reads[reuse].items())]
             summary["metadata_writes"] = [dict(table=k[0], field=k[1], origin=k[2], writer=k[3],
                                                 inserts=v[0], sql_ms=round(v[1], 3))
                                            for k, v in sorted(metadata[reuse].items())]

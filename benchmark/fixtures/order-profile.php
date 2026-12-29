@@ -118,6 +118,7 @@ register_shutdown_function(function () use ($entry) {
                                                           $GLOBALS['nw_fixture_draft_end'])];
     if (isset($GLOBALS['nw_meta_writes'])) {
         $row['metadata_writes'] = $GLOBALS['nw_meta_writes'];
+        $row['item_metadata_reads'] = $GLOBALS['nw_meta_reads'] ?? [];
     }
     if (isset($GLOBALS['nw_fixture_mariadb'])) {
         $row['mariadb'] = $GLOBALS['nw_fixture_mariadb'];
