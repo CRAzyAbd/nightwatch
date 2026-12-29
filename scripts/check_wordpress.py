@@ -327,6 +327,7 @@ def verify_checkout(run, windows, rows, product):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--item-writes", action="store_true", help="Exercise product-line persistence in complex drafts with --shop")
     mode.add_argument("--https-checkout", action="store_true", help="Measure synthetic cart and offline checkout operations with --shop")
     mode.add_argument("--https-catalog", action="store_true", help="Compare upstream TLS reuse on private catalog reads with --shop")
     mode.add_argument("--concurrent", action="store_true", help="Six local visitors and isolated carts")
@@ -344,6 +345,8 @@ def main():
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.item_writes and not args.shop:
+        parser.error("--item-writes requires --shop")
     if args.trace_metadata and not args.profile_order:
         parser.error("--trace-metadata requires --profile-order")
     if args.profile_db_server and not args.profile_order:
@@ -393,6 +396,12 @@ def main():
         report = json.loads(result.strip().splitlines()[-1])
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
+        if args.item_writes:
+            with (ROOT / "benchmark/fixtures/item-write-trial.php").open("rb") as fixture:
+                raw = run("run", "--rm", "--no-deps", "-T", "--entrypoint", "sh", "shop", "-ec",
+                          "cat > /tmp/item-write-trial.php; exec php -d memory_limit=384M /usr/local/bin/wp eval-file /tmp/item-write-trial.php",
+                          capture=True, source=fixture)
+            report["item_writes"] = json.loads(raw.strip().splitlines()[-1])
         if args.https_checkout or args.https_catalog:
             report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first, args.profile_order, args.profile_db_server, args.trace_metadata)
         if args.shop:
