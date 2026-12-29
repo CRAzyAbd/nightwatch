@@ -202,7 +202,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 **Order creation profile** · In the isolated store, creating a draft from a cart took 13.7–14.8 ms at the median and issued 78 database queries. Database calls accounted for 75–78% of draft elapsed time. The full checkout PHP request took 78.6–80.1 ms at the median. [PHP and MariaDB measurements](docs/operations.md#profile-woocommerce-order-creation)
 
-**Draft metadata trace** · Each synthetic draft wrote eight order fields and nine item fields. Pre-insert lookups and cache refills accounted for about 1 ms per order. [Field map, callers and optimization candidates](docs/woocommerce-metadata.md)
+**Draft metadata trace** · Each synthetic draft wrote eight order fields and nine item fields. Pre-insert lookups and cache refills accounted for about 1 ms per order. A two-line taxable, discounted and shipped draft used 147 → 131 median queries with the experimental writer. [Field map and existing-draft results](docs/woocommerce-metadata.md#two-line-draft-comparison)
 
 **[Paired store timings](docs/wordpress-long.json)** · Six paced clients completed 5,751 requests and verified 162 carts in 16 minutes 19 seconds. The shared host saw a p99 of 1,213 ms. The slowest response spent 2,072 of 2,299 ms upstream. [Run the same check](docs/operations.md#sustained-concurrent-store-test) with `--shop --long-run`. Repeat on a dedicated host before setting latency targets.
 
