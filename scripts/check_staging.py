@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse
+import json
 import subprocess
 from threading import Event
 from time import monotonic, sleep
@@ -21,6 +22,11 @@ def call(url, method="GET", **options):
         client.trust_env = False
         client.verify = str(ROOT / ".tls/server.crt")
         return client.request(method, url, allow_redirects=False, timeout=5, **options)
+
+
+def panel_queries(dashboard):
+    return sorted((panel["id"], panel["title"], tuple(target["expr"] for target in panel["targets"]))
+                  for panel in dashboard["panels"])
 
 
 def credentials(role="admin"):
@@ -183,15 +189,16 @@ def main():
     print("Ingress isolation, shared limit, block removal and all 40 log entries verified.")
 
     deadline = monotonic() + 75
+    expected = panel_queries(json.loads((ROOT / "monitoring/dashboards/nightwatch.json").read_text()))
     grafana_auth = ("admin", env["GRAFANA_PASSWORD"])
     while monotonic() < deadline:
         try:
             panels = call(GRAFANA + "/api/dashboards/uid/nightwatch", auth=grafana_auth)
             metric = call(GRAFANA + "/api/datasources/proxy/uid/nw-prom/api/v1/query",
                           auth=grafana_auth, params={"query": "sum(nightwatch_requests_total)"})
-            if (panels.ok and len(panels.json()["dashboard"]["panels"]) == 6 and metric.ok
+            if (panels.ok and panel_queries(panels.json()["dashboard"]) == expected and metric.ok
                     and any(float(row["value"][1]) >= 40 for row in metric.json()["data"]["result"])):
-                print("Grafana loaded six panels. Prometheus collected at least 40 requests.")
+                print(f"Grafana loaded {len(expected)} panels. Prometheus collected at least 40 requests.")
                 if args.failover:
                     break
                 return

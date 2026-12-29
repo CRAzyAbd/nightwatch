@@ -479,7 +479,7 @@ This local log omits routine reads, infrastructure failures and external Grafana
 
 ## Verify a clean deployment
 
-Run once against a **fresh, disposable** stack, before sending other traffic. The smoke test creates 40 requests in one rate window, expects exactly 30 forwards and ten denials, checks persisted totals and query privacy, releases the test source and verifies another forward. It checks the six Grafana panels and reads a Prometheus counter through Grafana. Do not run it against a shared instance. If the source already has traffic, allow the window to expire and check the blocklist first.
+Run once against a **fresh, disposable** stack, before sending other traffic. The smoke test creates 40 requests in one rate window, expects exactly 30 forwards and ten denials, checks persisted totals and query privacy, releases the test source and verifies another forward. It compares the Grafana panel IDs, titles and queries with the checked-in dashboard and reads a Prometheus counter through Grafana. Do not run it against a shared instance. If the source already has traffic, allow the window to expire and check the blocklist first.
 
 ```bash
 python scripts/check_staging.py
