@@ -23,6 +23,23 @@ class OperationsTests(unittest.TestCase):
             cls.app = create_app()
         cls.client = cls.app.test_client()
 
+    def test_events_are_opt_in_and_exclude_request_data(self):
+        with patch("api.operations.os.write") as write, patch("api.proxy.block_ip"):
+            self.client.get("/private?token=hidden", headers={"X-Test": "<script>hidden</script>"})
+            write.assert_not_called()
+            with patch.dict(self.app.config, SECURITY_EVENTS=True):
+                write.side_effect = lambda fd, line: len(line)
+                self.client.get("/private?token=hidden", headers={"X-Test": "<script>hidden</script>"},
+                                environ_base={"REMOTE_ADDR": "192.0.2.112"})
+                line = write.call_args.args[1]
+                self.assertTrue(line.endswith(b"\n"))
+                self.assertNotRegex(line.decode(), "private|hidden|192[.]0|X-Test|script")
+                event = json.loads(line)
+                self.assertEqual(event["verdict"], "BLOCK")
+                self.assertTrue(event["rules"])
+                write.side_effect = BrokenPipeError
+                self.assertEqual(self.client.get("/private", headers={"X-Test": "<script>x</script>"}).status_code, 403)
+
     def test_form_field_names(self):
         for field in ("id", "type", "directory", "pwd", "category"):
             with self.subTest(field=field):

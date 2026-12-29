@@ -102,6 +102,20 @@ Assign a unique `POLICY_APP` such as `editorial-blog` to each backend deployment
 
 Each publication writes an operator event in the same transaction as its immutable version. Deployments that disable automatic schema creation must create the new `policy_versions` table with the application factory before starting workers. The staging restore drill checks this table. CI also exercises a fixture publication and rollback on the disposable stack.
 
+## Collect security events
+
+Set `SECURITY_EVENTS=1` in the Compose environment and recreate the firewall replicas.
+Have your log collector parse individual JSON lines from the firewall containers’ standard output.
+Select records whose `schema` equals `nightwatch.decision.v1` and deduplicate by `event_id`.
+Each record contains a UTC timestamp, application, revision, source, effective verdict, shadow verdict,
+rule IDs, risk and ML review flag. IP decisions can have a null revision. The export excludes paths,
+headers, addresses, bodies and playground submissions.
+
+This optional stream reports proxy decisions before delivery to the site. Monitor
+`nightwatch_event_exports_total{status="failed"}` for local write errors. A successful write
+confirms local output only. Configure buffering, retention and downstream acknowledgements in
+the collector. A slow stdout reader can add latency. The default setting is off.
+
 ## Shadow mode
 
 Optional repeat telemetry is disabled by default. In shadow only, set `SHADOW_REPEAT_LIMIT` to a reviewed count from 1 to 300. The Prometheus counter `nightwatch_shadow_repeats_total` increments for every otherwise forwardable request exceeding that many identical observations within the last 60 seconds. It never changes verdicts, creates a case or identifies a user. Known would-blocks and IP denials are excluded.

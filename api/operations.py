@@ -1,5 +1,6 @@
 """Process-aware instrumentation. Metric labels never include request data."""
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import hmac
 import json
 import secrets
@@ -70,7 +71,38 @@ def stage(name):
             g.trace["stage_us"][name] = round(elapsed * 1e6)
 
 
+EVENTS = Counter("nightwatch_event_exports", "Local security event writes", ("status",), registry=REGISTRY)
+for status in ("written", "failed"):
+    EVENTS.labels(status)
+
+
+def export_decision(result, source):
+    # Explicit allowlist. Request data and matched text must stay out of this stream.
+    event = {
+        "schema": "nightwatch.decision.v1",
+        "event_id": secrets.token_hex(16),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "application": current_app.config["POLICY_APP"] or None,
+        "revision": getattr(g, "policy_revision", None),
+        "source": result.get("decision_source", source),
+        "verdict": result["verdict"],
+        "shadow_verdict": result.get("shadow_verdict"),
+        "rules": [rule["id"] for rule in result["matched_rules"]],
+        "risk": result["risk_score"],
+        "ml_review": result.get("ml_review", False),
+    }
+    line = (json.dumps(event, separators=(",", ":")) + "\n").encode()
+    try:
+        # A single bounded write keeps concurrent container workers on separate lines.
+        written = os.write(1, line)
+    except OSError:
+        written = 0
+    EVENTS.labels("written" if written == len(line) else "failed").inc()
+
+
 def observe_decision(result, source):
+    if current_app.config["SECURITY_EVENTS"]:
+        export_decision(result, source)
     if result.get("shadow_verdict"):
         SHADOW.labels(result["shadow_verdict"]).inc()
     DECISIONS.labels(result["verdict"], source).inc()
@@ -83,6 +115,7 @@ def observe_decision(result, source):
 
 
 def configure_operations(app):
+    app.config["SECURITY_EVENTS"] = os.getenv("SECURITY_EVENTS") == "1"
     threshold = int(os.getenv("SHADOW_REPEAT_LIMIT", "0"))
     if not 0 <= threshold <= 300:
         raise ValueError("SHADOW_REPEAT_LIMIT must be between 0 and 300")
