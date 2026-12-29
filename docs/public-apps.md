@@ -345,3 +345,20 @@ for review out of 1,500 benign inputs, exceeding the 1% review budget. Keep this
 offline. These results describe individual classifiers. The deployed engine uses its own
 rule and policy logic. Batch timings exclude feature extraction and can vary by host.
 [Per-application confusion matrices, timing and settings](model-search.json)
+
+## Selective scoring and prediction cache trial
+
+Run `ML_ENABLED=false python -m benchmark.scoring_trial ../nw-eval ../ml-evaluate/ensemble.json`
+with the portable export used for evaluation. The offline trial compares full scoring,
+skipping predictions on strong blocking rules, caching 256 numeric input vectors and using
+both optimizations. Each application gets a cold cache per window. The second window reverses
+the four strategies. The inputs are distinct and ordered by label and digest. Timing covers
+one process running the engine with application profiles and drift recording disabled.
+
+Across 3,257 inputs per window, combining the changes skipped 830 model calls and reused 753
+predictions. All verdicts, matched rule IDs and review flags agreed. The combined strategy
+changed 245 numeric risk scores because a skipped model contributes no evidence. Caching alone
+preserved scores. Median WordPress engine time fell from 109 to 101 microseconds with both
+changes. Keep both experiments offline until representative ordering, concurrent workers,
+drift accounting and the meaning of missing predictions have been evaluated.
+[Per-application windows and counts](scoring-trial.json)

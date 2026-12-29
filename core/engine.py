@@ -115,7 +115,7 @@ def verdict_for(score):
     return "ALLOW"
 
 
-def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) -> Dict[str, Any]:
+def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True, skip_strong_predictions=False) -> Dict[str, Any]:
     """
     Main WAF analysis function.
 
@@ -172,7 +172,11 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True) ->
     ml_score    = 0.0
 
     predict_seconds = None
-    if ML_AVAILABLE and _ensemble is not None:
+    # Offline comparison only. Strong rule matches already meet the block floor.
+    skip = skip_strong_predictions and any(
+        SEVERITY_SCORE[r["severity"]] >= BLOCK_THRESHOLD for r in matched_rules
+    )
+    if ML_AVAILABLE and _ensemble is not None and not skip:
         started = time.perf_counter()
         try:
             prediction = _ensemble.predict(features)
