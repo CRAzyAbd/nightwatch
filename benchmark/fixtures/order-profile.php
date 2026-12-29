@@ -67,12 +67,21 @@ function nw_fixture_start_draft() {
         $wpdb->query('SET SESSION profiling_history_size=100');
         $wpdb->query('SET SESSION profiling=1');
     }
+    if (getenv('NW_FIXTURE_METADATA') === '1') {
+        require_once '/tmp/metadata-trace.php';
+        $GLOBALS['nw_meta_active'] = true;
+        add_filter('log_query_custom_data', 'nw_fixture_meta_query', 10, 3);
+    }
     $GLOBALS['nw_fixture_draft_start'] = nw_fixture_mark();
 }
 
 function nw_fixture_end_draft() {
     $end = nw_fixture_mark();
     $GLOBALS['nw_fixture_draft_end'] = $end;
+    if (!empty($GLOBALS['nw_meta_active'])) {
+        $GLOBALS['nw_meta_active'] = false;
+        remove_filter('log_query_custom_data', 'nw_fixture_meta_query', 10);
+    }
     if (getenv('NW_FIXTURE_DB_PROFILE') !== '1') {
         return;
     }
@@ -107,6 +116,9 @@ register_shutdown_function(function () use ($entry) {
             'php_request' => nw_fixture_interval($entry, $end),
             'create_order_from_cart' => nw_fixture_interval($GLOBALS['nw_fixture_draft_start'],
                                                           $GLOBALS['nw_fixture_draft_end'])];
+    if (isset($GLOBALS['nw_meta_writes'])) {
+        $row['metadata_writes'] = $GLOBALS['nw_meta_writes'];
+    }
     if (isset($GLOBALS['nw_fixture_mariadb'])) {
         $row['mariadb'] = $GLOBALS['nw_fixture_mariadb'];
     }

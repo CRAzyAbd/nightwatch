@@ -69,7 +69,7 @@ def store_cli(run, php):
                "-d", "memory_limit=384M", "/usr/local/bin/wp", "eval", php, capture=True).strip()
 
 
-def https_catalog(run, checkout=False, reuse_first=False, profile_order=False, profile_db_server=False):
+def https_catalog(run, checkout=False, reuse_first=False, profile_order=False, profile_db_server=False, trace_metadata=False):
     # Install a one-day certificate inside this project's disposable Apache container.
     setup = """set -eu
 umask 077
@@ -100,6 +100,12 @@ cat /tmp/store.crt
         with (fixture / "instrument-checkout.php").open("rb") as source:
             run("exec", "-T", "wordpress", "php", source=source)
         setup = setup.replace("    SSLEngine on", "    php_admin_value auto_prepend_file /tmp/order-profile.php\n    SSLEngine on")
+    if trace_metadata:
+        with (fixture / "metadata-trace.php").open("rb") as source:
+            run("exec", "-T", "wordpress", "sh", "-ec", "cat > /tmp/metadata-trace.php", source=source)
+        with (fixture / "instrument-fields.php").open("rb") as source:
+            run("exec", "-T", "wordpress", "php", source=source)
+        setup = setup.replace("    SSLEngine on", "    SetEnv NW_FIXTURE_METADATA 1\n    SSLEngine on")
     if profile_db_server:
         setup = setup.replace("    SSLEngine on", "    SetEnv NW_FIXTURE_DB_PROFILE 1\n    SSLEngine on")
     cert = run("exec", "-T", "wordpress", "sh", "-ec", setup, capture=True)
@@ -131,7 +137,7 @@ cat /tmp/store.crt
         report = verify_checkout(run, windows, rows, product)
         if profile_order:
             profile = run("exec", "-T", "wordpress", "cat", "/tmp/nw-order-profile.jsonl", capture=True)
-            report["order_profile"] = summarize_order_profile(profile, windows, profile_db_server)
+            report["order_profile"] = summarize_order_profile(profile, windows, profile_db_server, trace_metadata)
         return report
     for window in windows:
         query = f"?rest_route=/wc/store/v1/products&window={window['window']}"
@@ -144,11 +150,30 @@ cat /tmp/store.crt
     return windows
 
 
-def summarize_order_profile(raw, windows, server=False):
+def reconcile_metadata(writes, groups, totals):
+    seen = set()
+    for family, count in (("insert_order_meta", 8), ("insert_item_meta", 9)):
+        events = [event for event in writes if event[0] == family]
+        if (len(events) != count or groups[family]["queries"] != count
+                or abs(sum(e[4] for e in events) - groups[family]["sql_ms"]) > 0.001):
+            raise RuntimeError("Metadata inserts do not reconcile")
+        for table, field, origin, writer, elapsed in events:
+            if "unmapped" in (field, origin, writer) or (table, field) in seen:
+                raise RuntimeError(f"Unmapped or repeated fixture field: {table} {field} {origin} {writer}")
+            seen.add((table, field))
+            entry = totals.setdefault((table, field, origin, writer), [0, 0.0])
+            entry[0] += 1
+            entry[1] += elapsed
+    if len(seen) != len(writes):
+        raise RuntimeError("Unexpected metadata event")
+
+
+def summarize_order_profile(raw, windows, server=False, trace_metadata=False):
     expected = {(w["window"], i): w["reuse"] for w in windows for i in range(w["orders"])}
     intervals = {False: {}, True: {}}
     query_groups = {False: {}, True: {}}
     server_samples = {False: [], True: []}
+    metadata = {False: {}, True: {}}
     for line in raw.splitlines():
         row = json.loads(line)
         key = row["window"], row["sample"]
@@ -169,6 +194,8 @@ def summarize_order_profile(raw, windows, server=False):
                 raise RuntimeError("MariaDB statement history did not match the draft query trace")
             server_samples[reuse].append((db["statement_ms"], draft["sql_ms"]))
         groups = row["draft_query_groups"]
+        if trace_metadata:
+            reconcile_metadata(row.get("metadata_writes", []), groups, metadata[reuse])
         if (sum(v["queries"] for v in groups.values()) != draft["queries"]
                 or abs(sum(v["sql_ms"] for v in groups.values()) - draft["sql_ms"]) > 0.001):
             raise RuntimeError("Draft query groups do not reconcile")
@@ -203,6 +230,10 @@ def summarize_order_profile(raw, windows, server=False):
             summary["mariadb_draft"] = percentiles([duration for duration, _ in samples])
             summary["mariadb_draft"]["percent_of_wpdb_time"] = round(
                 100 * sum(duration for duration, _ in samples) / sum(sql for _, sql in samples), 2)
+        if trace_metadata:
+            summary["metadata_writes"] = [dict(table=k[0], field=k[1], origin=k[2], writer=k[3],
+                                                inserts=v[0], sql_ms=round(v[1], 3))
+                                           for k, v in sorted(metadata[reuse].items())]
         summary["draft_query_groups"] = groups
         result.append(summary)
     return result
@@ -291,6 +322,7 @@ def main():
     mode.add_argument("--scale", action="store_true", help="Compare 6, 12 and 24 local clients with --shop")
     mode.add_argument("--compare", action="store_true", help="Compare two shadow profiles on the same scripted actions")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
+    parser.add_argument("--trace-metadata", action="store_true", help="Trace draft metadata fields and callers with --profile-order")
     parser.add_argument("--profile-db-server", action="store_true", help="Match MariaDB session statement times to the draft query trace with --profile-order")
     parser.add_argument("--profile-order", action="store_true", help="Measure PHP and wpdb time during HTTPS checkout and draft creation")
     parser.add_argument("--reuse-first", action="store_true", help="Reverse the checkout comparison order")
@@ -298,6 +330,8 @@ def main():
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.trace_metadata and not args.profile_order:
+        parser.error("--trace-metadata requires --profile-order")
     if args.profile_db_server and not args.profile_order:
         parser.error("--profile-db-server requires --profile-order")
     if args.profile_order and not args.https_checkout:
@@ -346,7 +380,7 @@ def main():
         report["wordpress_version"] = version
         report["upstream_pool_size"] = int(env["WP_POOL_SIZE"])
         if args.https_checkout or args.https_catalog:
-            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first, args.profile_order, args.profile_db_server)
+            report["https_checkout" if args.https_checkout else "https_catalog"] = https_catalog(run, args.https_checkout, args.reuse_first, args.profile_order, args.profile_db_server, args.trace_metadata)
         if args.shop:
             report["woocommerce_version"] = WOO
     finally:
