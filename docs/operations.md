@@ -708,3 +708,17 @@ does not export addresses. Verify proxy trust first. Shared IPs can combine
 unrelated users and counters share the burst capacity. Deduplicate overlapping
 signals by event ID. The public crAPI replay lacks client identity, so coverage
 for this option is based on synthetic tests only.
+
+### Sustained shared counter test
+
+Run `python -m scripts.check_shared_bursts --seconds 60` with Docker. Options
+are 5, 60 and 300 seconds. After the isolation and expiry checks, eight clients
+issue 25 observations each per second, alternating between two shared inputs.
+A fresh revision per second isolates each expected count. The check requires
+exactly three unflagged and 97 flagged per input per second, without skips.
+It fails if an input batch spans a second or the run finishes too early.
+
+[Local result](shared-burst-load.json) across 12,000 observations gave 11,640
+expected reviews and 360 expected unflagged decisions. The p95 and p99 times
+were 3.066 and 3.568 ms per counter call. This measures Redis on loopback,
+excluding HTTP, storage and upstream processing.

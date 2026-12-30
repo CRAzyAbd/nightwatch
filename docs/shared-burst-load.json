@@ -1,0 +1,10 @@
+{
+    "clients": 8,
+    "elapsed_seconds": 59.965,
+    "epochs": 60,
+    "events": 12000,
+    "max_ms": 12.771,
+    "p95_ms": 3.066,
+    "p99_ms": 3.568,
+    "reviews": 11640
+}
