@@ -1,0 +1,105 @@
+{
+  "bundle": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "workers": {
+    "1": {
+      "crapi": {
+        "hits": 431,
+        "misses": 138,
+        "evictions": 0,
+        "checked": 569,
+        "timings": {
+          "full": {
+            "p50_us": 97.167,
+            "p95_us": 137.541
+          },
+          "cached": {
+            "p50_us": 47.0,
+            "p95_us": 136.375
+          }
+        }
+      },
+      "vampi": {
+        "hits": 3664,
+        "misses": 2694,
+        "evictions": 2438,
+        "checked": 6358,
+        "timings": {
+          "full": {
+            "p50_us": 97.209,
+            "p95_us": 203.542
+          },
+          "cached": {
+            "p50_us": 49.0,
+            "p95_us": 119.833
+          }
+        }
+      },
+      "wordpress": {
+        "hits": 1543,
+        "misses": 2457,
+        "evictions": 2201,
+        "checked": 4000,
+        "timings": {
+          "full": {
+            "p50_us": 141.292,
+            "p95_us": 223.291
+          },
+          "cached": {
+            "p50_us": 115.834,
+            "p95_us": 179.042
+          }
+        }
+      }
+    },
+    "4": {
+      "crapi": {
+        "hits": 349,
+        "misses": 220,
+        "evictions": 0,
+        "checked": 569,
+        "timings": {
+          "full": {
+            "p50_us": 113.042,
+            "p95_us": 157.292
+          },
+          "cached": {
+            "p50_us": 54.042,
+            "p95_us": 158.959
+          }
+        }
+      },
+      "vampi": {
+        "hits": 2872,
+        "misses": 3486,
+        "evictions": 2462,
+        "checked": 6358,
+        "timings": {
+          "full": {
+            "p50_us": 105.875,
+            "p95_us": 135.75
+          },
+          "cached": {
+            "p50_us": 92.916,
+            "p95_us": 133.0
+          }
+        }
+      },
+      "wordpress": {
+        "hits": 608,
+        "misses": 3392,
+        "evictions": 2368,
+        "checked": 4000,
+        "timings": {
+          "full": {
+            "p50_us": 147.416,
+            "p95_us": 194.958
+          },
+          "cached": {
+            "p50_us": 141.583,
+            "p95_us": 199.0
+          }
+        }
+      }
+    }
+  }
+}

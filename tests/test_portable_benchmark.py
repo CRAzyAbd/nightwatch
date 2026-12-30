@@ -15,6 +15,22 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(selected, list(select(reversed(records), 2)))
         self.assertEqual(selected, [("app", 1, [("benign", {"url": "/a"}), ("malicious", {"url": "/c"})])])
 
+    def test_cache_eviction_and_model_isolation(self):
+        from benchmark.scoring_trial import TrialModel
+        from core.feature_extractor import extract
+        first, second = Mock(), Mock()
+        for model, score in ((first, .1), (second, .9)):
+            model.probabilities.return_value = dict(RandomForest=score, LightGBM=score, XGBoost=score)
+        cache = TrialModel(first, True)
+        for size in range(257):
+            cache.predict(extract({"url": "/" + "a" * size}))
+        self.assertEqual(cache.predict_row.cache_info().currsize, 256)
+        self.assertEqual(cache.predict(extract({"url": "/"}))["attack_probability"], .1)
+        self.assertEqual(first.probabilities.call_count, 258)
+        other = TrialModel(second, True)
+        self.assertEqual(other.predict(extract({"url": "/"}))["attack_probability"], .9)
+        self.assertEqual(other.predict_row.cache_info().hits, 0)
+
     def test_cache_and_skip_keep_rule_decisions(self):
         model = Mock()
         model.probabilities.return_value = {"RandomForest": .95, "LightGBM": .92, "XGBoost": .93}

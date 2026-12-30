@@ -407,3 +407,18 @@ but also deferred 50 of 123 positive reviews. The neighborhood check preserved a
 and all 63 benign reviews. Both candidates stay offline. A candidate must reduce benign
 work, meet the per-application budget, retain every positive review and have positive
 support. [Per-application results and hold reasons](extra-priority.json)
+
+## Cache qualification under concurrent workers
+
+Run `ML_ENABLED=false python -m benchmark.cache_workers ../nw-eval ../ml-evaluate/ensemble.json`.
+The replay orders each public API test partition and the first 4,000 July 19 WordPress records
+by timestamp. It distributes them round-robin across one or four processes. Each application
+and worker starts with a separate 256-entry numeric cache. Compare full and cached inference
+with alternating order across workers. Every verdict, rule list, risk score, prediction,
+review flag, drift sample count and final drift window must agree.
+
+Each configuration checked 10,927 inputs. Cache hits fell from 5,638 to 3,829 across four
+workers. Four-worker p95 engine time rose from 194.96 to 199.00 microseconds on WordPress
+and 157.29 to 158.96 on crAPI. VAmPI fell from 135.75 to 133.00. These single-host timings
+include rule evaluation. Keep caching experimental pending repeated deployment measurements.
+[Counts, evictions and timing](cache-workers.json)
