@@ -9,11 +9,16 @@ POST_ROUTE = re.compile(r"(?:/wp-json|/\?rest_route=)/wp/v2/posts(?:/[1-9][0-9]*
 START = "<!-- wp:paragraph -->"
 END = "<!-- /wp:paragraph -->"
 PARAGRAPH = re.compile(re.escape(START) + r"\s*<p>[^<>]*</p>\s*" + re.escape(END))
+HEADING_START = "<!-- wp:heading -->"
+HEADING_END = "<!-- /wp:heading -->"
+HEADING = re.compile(re.escape(HEADING_START) + r'\s*<h2 class="wp-block-heading">[^<>]*</h2>\s*'
+                     + re.escape(HEADING_END))
+MARKERS = (START, END, HEADING_START, HEADING_END)
 
 
 def comment_body(req):
     body = req.get("body") or ""
-    if (START not in body or req.get("method") != "POST"
+    if ((START not in body and HEADING_START not in body) or req.get("method") != "POST"
             or not POST_ROUTE.fullmatch(req.get("url", ""))):
         return None
     headers = req.get("headers") or {}
@@ -30,15 +35,17 @@ def comment_body(req):
     # The editor separates plain blocks with a blank line. Bound work and require
     # an exact match for each block before excluding any structural marker.
     blocks = data["content"].split("\n\n", 32)
-    if (len(blocks) > 32 or body.count(START) != len(blocks) or body.count(END) != len(blocks)
-            or not all(PARAGRAPH.fullmatch(block) for block in blocks)):
+    if (len(blocks) > 32 or sum(body.count(marker) for marker in MARKERS) != 2 * len(blocks)
+            or not all(PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block) for block in blocks)):
         return None
     # Require all literal pairs to be in this field, even with escaped JSON elsewhere.
     field = re.search(r'"content"\s*:\s*', body)
     if not field or not any(body.startswith(json.dumps(data["content"], ensure_ascii=ascii_only), field.end())
                             for ascii_only in (True, False)):
         return None
-    return body.replace(START, " ").replace(END, " ")
+    for marker in MARKERS:
+        body = body.replace(marker, " ")
+    return body
 
 
 CART_ROUTE = re.compile(r"(?:/wp-json|/\?rest_route=)/wc/store/v1/cart(/(?:add|update|remove)-item)?")

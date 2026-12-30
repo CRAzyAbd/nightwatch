@@ -123,6 +123,25 @@ class EditorTests(unittest.TestCase):
                         self.text + "\n\n" + self.text.replace("<p>", "<b>")):
             self.assertIsNone(wordpress.comment_body(post(invalid)))
 
+    @patch.object(engine, "ML_AVAILABLE", False)
+    def test_plain_headings_with_paragraphs(self):
+        heading = '<!-- wp:heading -->\n<h2 class="wp-block-heading">News</h2>\n<!-- /wp:heading -->'
+        for blocks in ([heading], [heading, self.text], [self.text, heading] * 16):
+            req = post("\n\n".join(blocks))
+            original = req["body"]
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="0"):
+                self.assertTrue(engine.analyze(req)["blocked"])
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="1"):
+                self.assertEqual(engine.analyze(req)["verdict"], "ALLOW")
+                self.assertEqual(req["body"], original)
+        with patch.dict(os.environ, WORDPRESS_BLOCKS="1"):
+            for req in (post(heading.replace("News", "Issue #3")), post(heading, title=heading),
+                        post(heading.replace("News", "<em>News</em>")),
+                        post(heading.replace("/wp:heading", "/wp:paragraph")),
+                        post(heading.replace("h2", "h3")), post("\n\n".join([heading] * 33)),
+                        post(heading + self.text), dict(post(heading), url="/news")):
+                self.assertIn("NW-SQL-003", [r["id"] for r in engine.analyze(req)["matched_rules"]])
+
     def test_other_content_still_checked(self):
         with patch.dict(os.environ, WORDPRESS_BLOCKS="1"), patch.object(engine, "ML_AVAILABLE", False):
             for req in (post(self.text, title="Item #5"),

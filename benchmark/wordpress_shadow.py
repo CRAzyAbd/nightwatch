@@ -99,6 +99,12 @@ def shop_and_editor(send, cases, actions):
     require(update["status"] == "draft", "Unexpected publication")
     saved = visit("read_draft", endpoint + "&context=edit", headers=headers).json()
     require(saved["content"]["raw"] == content, "Draft content changed")
+    heading = '<!-- wp:heading -->\n<h2 class="wp-block-heading">Books</h2>\n<!-- /wp:heading -->'
+    mixed = heading + "\n\n" + content
+    draft = visit("heading_edit", endpoint, json={"content": mixed}, headers=headers).json()
+    require(draft["status"] == "draft", "Unexpected publication")
+    read = visit("heading_read", endpoint + "&context=edit", headers=headers).json()
+    require(read["content"]["raw"] == mixed, "Heading or paragraph changed")
     for count in (2, 4, 12, 32):
         paragraphs = "\n\n".join(content.replace("Reading recommendations", f"Reading list {i}")
                                   for i in range(count))
