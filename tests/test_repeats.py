@@ -28,6 +28,27 @@ class RepeatTests(unittest.TestCase):
         self.assertFalse(counter.observe(1, "POST", "/ab", "c", ""))
         self.assertFalse(counter.observe(1, "POST", "/a", "bc", "text/plain"))
 
+    def test_exact_route_burst_signals_only_in_shadow(self):
+        from core import profile
+        import json
+        spec = dict(limits={}, numeric=[], shadow_burst_limit=3)
+        routes = profile.parse(json.dumps({"GET /catalog": spec}))
+        for invalid in (True, 2, 301):
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps({"GET /catalog": dict(spec, shadow_burst_limit=invalid)}))
+        with patch.dict(os.environ, WAF_MODE="shadow"):
+            app = create_app()
+        client = app.test_client()
+        with (patch("core.profile.configured", return_value=(routes, "known_routes")),
+              patch("api.proxy._forward_request", return_value="ok"),
+              patch("api.proxy.observe_decision") as observe,
+              patch("core.repeats.monotonic", side_effect=[0, .1, .2, .3, 1.2])):
+            for expected in (False, False, False, True, False):
+                self.assertEqual(client.get("/catalog").status_code, 200)
+                self.assertEqual(observe.call_args.args[0].get("route_burst", False), expected)
+            self.assertEqual(client.get("/other").status_code, 200)
+            self.assertFalse(observe.call_args.args[0].get("route_burst"))
+
     def test_only_shadow_forwardable_requests_are_counted(self):
         self.assertNotIn("repeat_window", create_app().extensions)
         with patch.dict(os.environ, SHADOW_REPEAT_LIMIT="1"):

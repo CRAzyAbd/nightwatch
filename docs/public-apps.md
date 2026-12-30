@@ -378,3 +378,18 @@ No positive blocks were lost. Both days informed this test. The default configur
 keeps the option off. These rates still exceed the pilot budget.
 Run `ML_ENABLED=false python -m benchmark.flag_replay ../nw-eval --empty-comment --split test`
 and repeat with `development`. [Paired decisions](empty-comment.json)
+
+## Short bursts on reviewed crAPI routes
+
+A route owner can set `shadow_burst_limit` from 3 to 300 on an exact route. In shadow mode
+the worker flags forwardable requests exceeding that many identical inputs in the last second,
+excluding the left boundary. Inspect `nightwatch_shadow_route_bursts_total` or the optional
+security event field `route_burst`. Each worker has a separate bounded window. Busy shared
+inputs can combine unrelated visitors. Other controls can stop requests earlier.
+
+The retrospective [crAPI replay](route-bursts.json) sets each threshold to the larger of three
+and its benign training peak. The scoped policy blocked 186 of 389 positives. The extra signal
+marked 197 of the 203 misses for review with zero of 180 benign requests flagged. These are
+repeated observations. Six positives still passed without either signal. Several durations were
+examined on this sample. This offline comparison assumes one worker and bypasses IP controls.
+Run `ML_ENABLED=false python -m benchmark.api_coverage ../nw-eval --bursts`.

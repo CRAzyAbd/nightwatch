@@ -12,12 +12,12 @@ from core import engine
 WINDOW = timedelta(minutes=1)
 
 
-def frequencies(events):
+def frequencies(events, window=WINDOW):
     """Count identical visible inputs in (now - 60 seconds, now], including this row."""
     seen = defaultdict(deque)
     for stamp, key, label in sorted(events, key=lambda item: item[0]):
         q = seen[key]
-        while q and q[0] <= stamp - WINDOW:
+        while q and q[0] <= stamp - window:
             q.popleft()
         q.append(stamp)
         yield key, label, len(q)
@@ -46,7 +46,31 @@ def assess(events, peak, blocked):
                    for label in ("benign", "malicious")})
 
 
-def evaluate(folder, split):
+def route_bursts(training, events, routes):
+    """Fit exact-route peaks on benign history only. Score in timestamp order."""
+    window = timedelta(seconds=1)
+    limits = Counter()
+    for key, label, count in frequencies(training, window):
+        if label != "benign":
+            raise ValueError("Unexpected label in reference history")
+        route = key[0] + " " + key[1].partition("?")[0]
+        if route in routes:
+            limits[route] = max(3, count, limits[route])
+    eligible, counts = [], Counter(benign_reviews=0, malicious_reviews=0, benign_blocked=0)
+    for stamp, key, label in events:
+        route = key[0] + " " + key[1].partition("?")[0]
+        if engine.analyze(public_apps.request(key), route_policy=(routes, "known_routes"))["blocked"]:
+            counts[label + "_blocked"] += 1
+        elif route in limits and limits[route] <= 300:
+            eligible.append((stamp, key, label))
+    for key, label, count in frequencies(eligible, window):
+        route = key[0] + " " + key[1].partition("?")[0]
+        if count > limits[route]:
+            counts[label + "_reviews"] += 1
+    return dict(events=len(events), routes=sum(n <= 300 for n in limits.values()), counts=counts)
+
+
+def evaluate(folder, split, *, bursts=False):
     training, events = [], []
     for app, stage, label, (stamp, key) in public_apps.lab_rows(
             folder / "testbed_corpus.tar.gz", "test" if split == "combined" else split, timed=True):
@@ -71,12 +95,15 @@ def evaluate(folder, split):
         return engine.analyze(public_apps.request(key), route_policy=(routes, "known_routes"))["blocked"]
 
     with patch.multiple(engine, ML_AVAILABLE=False, DRIFT_AVAILABLE=False):
+        if bursts:
+            return route_bursts(training, events, routes)
         return assess(events, peak, blocked)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--bursts", action="store_true")
     args = parser.parse_args()
-    print(json.dumps({s: evaluate(args.folder, s) for s in ("development", "test", "combined")},
+    print(json.dumps({s: evaluate(args.folder, s, bursts=args.bursts) for s in ("development", "test", "combined")},
                      indent=2, sort_keys=True))

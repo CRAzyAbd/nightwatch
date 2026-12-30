@@ -26,6 +26,8 @@ for label in ("benign", "malicious", "uncertain"):
     FEEDBACK.labels(label)
 REPEATS = Counter("nightwatch_shadow_repeats", "Forwardable requests over the local repeat threshold",
                   registry=REGISTRY)
+BURSTS = Counter("nightwatch_shadow_route_bursts", "Forwarded requests above reviewed one-second route limit",
+                 registry=REGISTRY)
 SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
 DECISIONS = Counter("nightwatch_decisions", "Proxy decisions", ("verdict", "source"), registry=REGISTRY)
 REQUESTS = Counter("nightwatch_requests", "Completed proxy requests", ("status_class",), registry=REGISTRY)
@@ -100,6 +102,7 @@ def export_decision(result, source):
         "shadow_verdict": result.get("shadow_verdict"),
         "rules": [rule["id"] for rule in result["matched_rules"]],
         "risk": result["risk_score"],
+        "route_burst": result.get("route_burst", False),
         "ml_review": result.get("ml_review", False),
     }
     line = (json.dumps(event, separators=(",", ":")) + "\n").encode()
@@ -141,9 +144,11 @@ def configure_operations(app):
     threshold = int(os.getenv("SHADOW_REPEAT_LIMIT", "0"))
     if not 0 <= threshold <= 300:
         raise ValueError("SHADOW_REPEAT_LIMIT must be between 0 and 300")
-    if threshold and app.config["WAF_MODE"] == "shadow":
+    if app.config["WAF_MODE"] == "shadow":
         from core.repeats import RepeatWindow
-        app.extensions["repeat_window"] = RepeatWindow(threshold)
+        app.extensions["burst_window"] = RepeatWindow(300, seconds=1)
+        if threshold:
+            app.extensions["repeat_window"] = RepeatWindow(threshold)
     app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_BODY_BYTES", 1048576))
     sample = int(os.getenv("TRACE_PERCENT", "0"))
     if not 0 <= sample <= 100:

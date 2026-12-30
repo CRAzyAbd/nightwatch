@@ -1,0 +1,32 @@
+{
+  "combined": {
+    "counts": {
+      "benign_blocked": 0,
+      "benign_reviews": 0,
+      "malicious_blocked": 400,
+      "malicious_reviews": 197
+    },
+    "events": 1505,
+    "routes": 10
+  },
+  "development": {
+    "counts": {
+      "benign_blocked": 0,
+      "benign_reviews": 0,
+      "malicious_blocked": 214,
+      "malicious_reviews": 0
+    },
+    "events": 397,
+    "routes": 10
+  },
+  "test": {
+    "counts": {
+      "benign_blocked": 0,
+      "benign_reviews": 0,
+      "malicious_blocked": 186,
+      "malicious_reviews": 197
+    },
+    "events": 569,
+    "routes": 10
+  }
+}
