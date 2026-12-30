@@ -490,3 +490,21 @@ default separator block from free text. Two previously blocked synthetic draft
 shapes passed. The [isolated store](wordpress-separators.json) saved the mixed
 draft unchanged, with 81 benign actions, zero would-blocks and one separate
 malformed control correctly flagged. Reproduce with `python scripts/check_wordpress.py --shop`.
+
+## Template and sensitive path context
+
+Run `ML_ENABLED=false python -m benchmark.wordpress_causes ../nw-eval --context`.
+The [context report](wordpress-context.json) uses the first normalized match per
+rule, separates overlapping blocking rules and counts identical inputs with both
+labels. NW-SSTI-001 distinguishes a single identifier placeholder from other
+expressions. NW-PATH-002 distinguishes complete slash-delimited components from
+names embedded within other text. A match can also originate in the query,
+body, header or combined input. These labels appear in matched rules and the
+optional security event's match_context field without captured text.
+
+July 19 had 574 benign and 402 positive path expressions as sole blockers.
+Complete sensitive components alone accounted for 264 benign and 169 positive
+records. Embedded names alone accounted for two positives and zero benign
+records on that day and 2,309 positives on July 18. Neither class justifies
+a blanket exception. Both splits retained the prior block totals. A context
+label is a clue for review, never a claim of intent or an enforcement exemption.

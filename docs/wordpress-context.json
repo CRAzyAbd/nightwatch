@@ -1,0 +1,334 @@
+{
+  "development": {
+    "NW-CMD-001/body": {
+      "benign": 4,
+      "benign_distinct": 4,
+      "malicious": 20,
+      "malicious_distinct": 17
+    },
+    "NW-CMD-001/path": {
+      "benign": 2236,
+      "benign_distinct": 1783,
+      "malicious": 64,
+      "malicious_distinct": 53
+    },
+    "NW-CMD-001/query": {
+      "benign": 77,
+      "benign_distinct": 77,
+      "malicious": 23,
+      "malicious_distinct": 3
+    },
+    "NW-CMD-003/body": {
+      "malicious": 66,
+      "malicious_distinct": 66
+    },
+    "NW-CMD-003/path": {
+      "benign": 16,
+      "benign_distinct": 16,
+      "malicious": 1502,
+      "malicious_distinct": 1227
+    },
+    "NW-CMD-003/query": {
+      "malicious": 80,
+      "malicious_distinct": 80
+    },
+    "NW-PATH-001/body": {
+      "malicious": 24,
+      "malicious_distinct": 21
+    },
+    "NW-PATH-001/query": {
+      "malicious": 18,
+      "malicious_distinct": 16
+    },
+    "NW-PATH-002/body.sensitive_reference": {
+      "malicious": 65,
+      "malicious_distinct": 65
+    },
+    "NW-PATH-002/path.embedded_name": {
+      "malicious": 2309,
+      "malicious_distinct": 1843
+    },
+    "NW-PATH-002/query.sensitive_reference": {
+      "malicious": 80,
+      "malicious_distinct": 80
+    },
+    "NW-SHELL-001/body": {
+      "malicious": 134,
+      "malicious_distinct": 134
+    },
+    "NW-SHELL-001/media_type": {
+      "malicious": 16,
+      "malicious_distinct": 16
+    },
+    "NW-SHELL-001/path": {
+      "benign": 2265,
+      "benign_distinct": 1494,
+      "malicious": 1845,
+      "malicious_distinct": 1252
+    },
+    "NW-SHELL-001/query": {
+      "malicious": 162,
+      "malicious_distinct": 162
+    },
+    "NW-SQL-001/path": {
+      "malicious": 1289,
+      "malicious_distinct": 1289
+    },
+    "NW-SQL-002/body": {
+      "benign": 7,
+      "benign_distinct": 5,
+      "malicious": 251,
+      "malicious_distinct": 231
+    },
+    "NW-SQL-002/media_type": {
+      "malicious": 51,
+      "malicious_distinct": 47
+    },
+    "NW-SQL-002/path": {
+      "malicious": 17268,
+      "malicious_distinct": 15106
+    },
+    "NW-SQL-002/query": {
+      "malicious": 429,
+      "malicious_distinct": 303
+    },
+    "NW-SQL-003/body": {
+      "benign": 37,
+      "benign_distinct": 34,
+      "malicious": 326,
+      "malicious_distinct": 322
+    },
+    "NW-SQL-003/body+media_type": {
+      "malicious": 5,
+      "malicious_distinct": 5
+    },
+    "NW-SQL-003/media_type": {
+      "malicious": 32,
+      "malicious_distinct": 30
+    },
+    "NW-SQL-003/path": {
+      "benign": 236,
+      "benign_distinct": 176,
+      "malicious": 13167,
+      "malicious_distinct": 7931
+    },
+    "NW-SQL-003/path+body": {
+      "malicious": 10,
+      "malicious_distinct": 10
+    },
+    "NW-SQL-003/query": {
+      "malicious": 347,
+      "malicious_distinct": 267
+    },
+    "NW-SQL-004/body": {
+      "malicious": 193,
+      "malicious_distinct": 193
+    },
+    "NW-SQL-004/media_type": {
+      "malicious": 24,
+      "malicious_distinct": 24
+    },
+    "NW-SQL-004/path": {
+      "benign": 6707,
+      "benign_distinct": 5348,
+      "malicious": 4792,
+      "malicious_distinct": 4666
+    },
+    "NW-SQL-004/query": {
+      "malicious": 239,
+      "malicious_distinct": 239
+    },
+    "NW-SQL-005/path": {
+      "malicious": 2057,
+      "malicious_distinct": 2057
+    },
+    "NW-SSTI-001/body.expression": {
+      "malicious": 11,
+      "malicious_distinct": 11
+    },
+    "NW-SSTI-001/path.expression": {
+      "benign": 365,
+      "benign_conflicting": 290,
+      "benign_distinct": 86,
+      "malicious": 2327,
+      "malicious_conflicting": 72,
+      "malicious_distinct": 2260
+    },
+    "NW-SSTI-001/query.expression": {
+      "benign": 130,
+      "benign_distinct": 124,
+      "malicious": 695,
+      "malicious_distinct": 642
+    },
+    "PROFILE_FIELD": {
+      "benign": 130,
+      "benign_distinct": 108,
+      "malicious": 1730,
+      "malicious_distinct": 1705
+    },
+    "PROFILE_FIELD/directory_flag": {
+      "benign": 124,
+      "benign_distinct": 105,
+      "malicious": 1,
+      "malicious_distinct": 1
+    },
+    "PROFILE_FIELD/root_flag": {
+      "benign": 1,
+      "benign_distinct": 1
+    },
+    "PROFILE_FORM_REQUIRED": {
+      "malicious": 274,
+      "malicious_distinct": 266
+    },
+    "PROFILE_MULTIPLICITY": {
+      "malicious": 2,
+      "malicious_distinct": 2
+    },
+    "PROFILE_READ_ONLY": {
+      "malicious": 115,
+      "malicious_distinct": 115
+    },
+    "multiple": {
+      "benign": 22846,
+      "benign_distinct": 18256,
+      "malicious": 124711,
+      "malicious_distinct": 89979
+    }
+  },
+  "test": {
+    "NW-CMD-001/body": {
+      "malicious": 1,
+      "malicious_distinct": 1
+    },
+    "NW-CMD-001/path": {
+      "benign": 2,
+      "benign_distinct": 2
+    },
+    "NW-CMD-001/query": {
+      "malicious": 2,
+      "malicious_distinct": 1
+    },
+    "NW-CMD-003/path": {
+      "malicious": 2,
+      "malicious_distinct": 2
+    },
+    "NW-PATH-001/path": {
+      "malicious": 528,
+      "malicious_distinct": 360
+    },
+    "NW-PATH-002/path.embedded_name": {
+      "malicious": 2,
+      "malicious_distinct": 2
+    },
+    "NW-PATH-002/path.path_component": {
+      "benign": 264,
+      "benign_distinct": 180,
+      "malicious": 169,
+      "malicious_distinct": 169
+    },
+    "NW-SHELL-001/path": {
+      "benign": 17,
+      "benign_distinct": 14,
+      "malicious": 16,
+      "malicious_distinct": 13
+    },
+    "NW-SQL-001/path": {
+      "malicious": 247,
+      "malicious_distinct": 247
+    },
+    "NW-SQL-002/path": {
+      "malicious": 727,
+      "malicious_distinct": 722
+    },
+    "NW-SQL-003/body": {
+      "malicious": 54,
+      "malicious_distinct": 54
+    },
+    "NW-SQL-003/body+media_type": {
+      "malicious": 1,
+      "malicious_distinct": 1
+    },
+    "NW-SQL-003/media_type": {
+      "malicious": 4,
+      "malicious_distinct": 4
+    },
+    "NW-SQL-003/path": {
+      "benign": 109,
+      "benign_distinct": 99,
+      "malicious": 1912,
+      "malicious_distinct": 1448
+    },
+    "NW-SQL-003/path+body": {
+      "malicious": 2,
+      "malicious_distinct": 2
+    },
+    "NW-SQL-003/query": {
+      "malicious": 78,
+      "malicious_distinct": 78
+    },
+    "NW-SQL-004/path": {
+      "benign": 9,
+      "benign_distinct": 9,
+      "malicious": 893,
+      "malicious_distinct": 893
+    },
+    "NW-SQL-005/path": {
+      "malicious": 397,
+      "malicious_distinct": 397
+    },
+    "NW-SSTI-001/body.expression": {
+      "malicious": 1,
+      "malicious_distinct": 1
+    },
+    "NW-SSTI-001/path.expression": {
+      "benign": 574,
+      "benign_conflicting": 134,
+      "benign_distinct": 429,
+      "malicious": 402,
+      "malicious_conflicting": 17,
+      "malicious_distinct": 402
+    },
+    "NW-SSTI-001/query.expression": {
+      "benign": 10,
+      "benign_distinct": 2,
+      "malicious": 51,
+      "malicious_distinct": 50
+    },
+    "NW-XSS-001/path": {
+      "benign": 25,
+      "benign_distinct": 20
+    },
+    "PROFILE_FIELD": {
+      "benign": 5,
+      "benign_distinct": 4,
+      "malicious": 82,
+      "malicious_distinct": 81
+    },
+    "PROFILE_FIELD/directory_flag": {
+      "benign": 2,
+      "benign_distinct": 2
+    },
+    "PROFILE_FIELD/root_flag": {
+      "benign": 1,
+      "benign_conflicting": 1,
+      "benign_distinct": 1,
+      "malicious": 1,
+      "malicious_conflicting": 1,
+      "malicious_distinct": 1
+    },
+    "PROFILE_FORM_REQUIRED": {
+      "malicious": 17,
+      "malicious_distinct": 17
+    },
+    "PROFILE_READ_ONLY": {
+      "malicious": 104,
+      "malicious_distinct": 104
+    },
+    "multiple": {
+      "benign": 66,
+      "benign_distinct": 66,
+      "malicious": 12730,
+      "malicious_distinct": 10128
+    }
+  }
+}

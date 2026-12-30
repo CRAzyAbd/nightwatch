@@ -109,6 +109,7 @@ def export_decision(result, source):
         "verdict": result["verdict"],
         "shadow_verdict": result.get("shadow_verdict"),
         "rules": [rule["id"] for rule in result["matched_rules"]],
+        "match_context": {rule["id"]: rule["context"] for rule in result["matched_rules"] if "context" in rule},
         "risk": result["risk_score"],
         "string_length_review": result.get("string_length_review", False),
         "source_burst": result.get("source_burst", False),

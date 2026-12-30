@@ -32,7 +32,7 @@ def classify(result, key):
     return rule + "/" + ("+".join(hits) or "combined")
 
 
-def evaluate(folder, split):
+def evaluate(folder, split, *, context=False):
     routes, rows = wordpress(folder, split)
     _, candidate = policies(routes, assets=True)
     groups = defaultdict(Counter)
@@ -41,7 +41,12 @@ def evaluate(folder, split):
             result = engine.analyze(request(key), route_policy=(candidate, "known_routes"))
             if not result["blocked"]:
                 continue
-            counts = groups[classify(result, key)]
+            cause = classify(result, key)
+            if context and cause != "multiple":
+                for rule in result["matched_rules"]:
+                    if "context" in rule:
+                        cause = rule["id"] + "/" + rule["context"]
+            counts = groups[cause]
             counts[label] += n
             counts[label + "_distinct"] += 1
             other = "benign" if label == "malicious" else "malicious"
@@ -53,5 +58,6 @@ def evaluate(folder, split):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--context", action="store_true")
     args = parser.parse_args()
-    print(json.dumps({s: evaluate(args.folder, s) for s in ("development", "test")}, indent=2, sort_keys=True))
+    print(json.dumps({s: evaluate(args.folder, s, context=args.context) for s in ("development", "test")}, indent=2, sort_keys=True))

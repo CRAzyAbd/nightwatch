@@ -91,3 +91,27 @@ def empty_comment(req):
         r"comment=&comment_parent=[0-9]{1,10}&comment_post_ID=[1-9][0-9]{0,9}"
         r"&submit=[a-zA-Z]+(?:(?:\+|%20)[a-zA-Z]+){0,3}", query
     ))
+
+
+PLACEHOLDER = re.compile(r"\{\{\s*[A-Za-z_][A-Za-z0-9_]{0,63}\s*\}\}")
+
+
+def match_context(rule, index, target, match):
+    """Describe the first normalized match without storing submitted text."""
+    if index == 0:
+        separator = target.find("?")
+        location = "path" if separator < 0 or match.end() <= separator else (
+            "query" if match.start() > separator else "combined")
+    elif index == 1:
+        location = "body"
+    else:
+        location = "combined" if index == 2 else "header"
+    if rule == "NW-SSTI-001":
+        shape = "placeholder" if PLACEHOLDER.fullmatch(match[0]) else "expression"
+    elif location == "path":
+        left = match.start() == 0 or target[match.start()-1] == "/"
+        right = match.end() == len(target) or target[match.end()] in "/?"
+        shape = "path_component" if left and right else "embedded_name"
+    else:
+        shape = "sensitive_reference"
+    return location + "." + shape

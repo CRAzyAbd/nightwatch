@@ -152,8 +152,9 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True, sk
                 headers = wordpress.cart_comment_headers(request)
                 if headers is not None:
                     inspected = _collect_targets(dict(request, headers=headers))
-        for target in inspected:
-            if rule.pattern.search(target):
+        for index, target in enumerate(inspected):
+            match = rule.pattern.search(target)
+            if match:
                 matched_rules.append({
                     "id":          rule.id,
                     "name":        rule.name,
@@ -161,6 +162,8 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True, sk
                     "severity":    rule.severity,
                     "description": rule.description,
                 })
+                if rule.id in ("NW-SSTI-001", "NW-PATH-002"):
+                    matched_rules[-1]["context"] = wordpress.match_context(rule.id, index, target, match)
                 seen_ids.add(rule.id)
                 break
 
