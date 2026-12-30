@@ -4,6 +4,14 @@ from benchmark.priority import choose, stats
 
 
 class PriorityTests(unittest.TestCase):
+    def test_extra_trees_review_gate(self):
+        from benchmark.extra_priority import screen
+        rows = [("benign", .89)] * 500 + [("malicious", .97)]
+        self.assertEqual(screen(stats(rows, .90)), [])
+        self.assertIn("positive_reviews_deferred", screen(stats(rows, .99)))
+        self.assertIn("benign_review_budget", screen(stats(rows, .85)))
+        self.assertIn("no_benign_reduction", screen(stats(rows, .85)))
+
     def test_ties_and_existing_queue(self):
         rows = [("benign", .89)] * 500 + [("malicious", .9), ("malicious", .86)]
         self.assertEqual(choose(rows), (.8901, None))

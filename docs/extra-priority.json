@@ -1,0 +1,245 @@
+{
+  "applications": {
+    "crapi": {
+      "cutoff": {
+        "benign": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.05273725818905172
+          ],
+          "remaining": 0,
+          "reviews": 0,
+          "rule_misses": 69
+        },
+        "holds": [
+          "benign_review_budget",
+          "positive_reviews_deferred",
+          "no_benign_reduction"
+        ],
+        "malicious": {
+          "priority": 168,
+          "priority_wilson95": [
+            0.8413986236498567,
+            0.9300717400025025
+          ],
+          "remaining": 19,
+          "reviews": 187,
+          "rule_misses": 188
+        }
+      },
+      "neighbors": {
+        "benign": {
+          "priority": 0,
+          "priority_wilson95": [
+            0.0,
+            0.05273725818905172
+          ],
+          "remaining": 0,
+          "reviews": 0,
+          "rule_misses": 69
+        },
+        "holds": [
+          "benign_review_budget",
+          "no_benign_reduction"
+        ],
+        "malicious": {
+          "priority": 187,
+          "priority_wilson95": [
+            0.9704901704657026,
+            0.9990604216919924
+          ],
+          "remaining": 0,
+          "reviews": 187,
+          "rule_misses": 188
+        }
+      }
+    },
+    "vampi": {
+      "cutoff": {
+        "benign": {
+          "priority": 2,
+          "priority_wilson95": [
+            0.00042461673364873703,
+            0.005626631871894721
+          ],
+          "remaining": 2,
+          "reviews": 4,
+          "rule_misses": 1292
+        },
+        "holds": [
+          "positive_reviews_deferred"
+        ],
+        "malicious": {
+          "priority": 726,
+          "priority_wilson95": [
+            0.8163809989535651,
+            0.865037052803393
+          ],
+          "remaining": 109,
+          "reviews": 835,
+          "rule_misses": 862
+        }
+      },
+      "neighbors": {
+        "benign": {
+          "priority": 4,
+          "priority_wilson95": [
+            0.0012046028492181105,
+            0.007933443120904406
+          ],
+          "remaining": 0,
+          "reviews": 4,
+          "rule_misses": 1292
+        },
+        "holds": [
+          "no_benign_reduction"
+        ],
+        "malicious": {
+          "priority": 835,
+          "priority_wilson95": [
+            0.9548108931989183,
+            0.9783853539529839
+          ],
+          "remaining": 0,
+          "reviews": 835,
+          "rule_misses": 862
+        }
+      }
+    },
+    "waf-v2": {
+      "cutoff": {
+        "benign": {
+          "priority": 12,
+          "priority_wilson95": [
+            0.004780048322161262,
+            0.014529605073064392
+          ],
+          "remaining": 15,
+          "reviews": 27,
+          "rule_misses": 1438
+        },
+        "holds": [
+          "benign_review_budget",
+          "positive_reviews_deferred"
+        ],
+        "malicious": {
+          "priority": 267,
+          "priority_wilson95": [
+            0.4029366401326095,
+            0.48190175154963816
+          ],
+          "remaining": 135,
+          "reviews": 402,
+          "rule_misses": 604
+        }
+      },
+      "neighbors": {
+        "benign": {
+          "priority": 27,
+          "priority_wilson95": [
+            0.012935750699957354,
+            0.02718062857797214
+          ],
+          "remaining": 0,
+          "reviews": 27,
+          "rule_misses": 1438
+        },
+        "holds": [
+          "benign_review_budget",
+          "no_benign_reduction"
+        ],
+        "malicious": {
+          "priority": 402,
+          "priority_wilson95": [
+            0.6269956496130087,
+            0.702037517009141
+          ],
+          "remaining": 0,
+          "reviews": 402,
+          "rule_misses": 604
+        }
+      }
+    },
+    "wordpress": {
+      "cutoff": {
+        "benign": {
+          "priority": 23,
+          "priority_wilson95": [
+            0.01097188482007873,
+            0.024531738831671625
+          ],
+          "remaining": 40,
+          "reviews": 63,
+          "rule_misses": 1400
+        },
+        "holds": [
+          "benign_review_budget",
+          "positive_reviews_deferred"
+        ],
+        "malicious": {
+          "priority": 73,
+          "priority_wilson95": [
+            0.08245447735294986,
+            0.12716047568558017
+          ],
+          "remaining": 50,
+          "reviews": 123,
+          "rule_misses": 711
+        }
+      },
+      "neighbors": {
+        "benign": {
+          "priority": 63,
+          "priority_wilson95": [
+            0.03532963007093445,
+            0.05716048553639934
+          ],
+          "remaining": 0,
+          "reviews": 63,
+          "rule_misses": 1400
+        },
+        "holds": [
+          "benign_review_budget",
+          "no_benign_reduction"
+        ],
+        "malicious": {
+          "priority": 123,
+          "priority_wilson95": [
+            0.1469696635330257,
+            0.2025364482597468
+          ],
+          "remaining": 0,
+          "reviews": 123,
+          "rule_misses": 711
+        }
+      }
+    }
+  },
+  "development": {
+    "benign": {
+      "priority": 14,
+      "priority_wilson95": [
+        0.0034621246949895685,
+        0.009723610005889775
+      ],
+      "remaining": 25,
+      "reviews": 39,
+      "rule_misses": 2411
+    },
+    "malicious": {
+      "priority": 3642,
+      "priority_wilson95": [
+        0.6877896233995177,
+        0.7126837608285024
+      ],
+      "remaining": 593,
+      "reviews": 4235,
+      "rule_misses": 5200
+    }
+  },
+  "hold": null,
+  "test": 9049,
+  "threshold": 0.9376,
+  "training": 7611
+}

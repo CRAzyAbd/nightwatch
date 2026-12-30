@@ -393,3 +393,17 @@ marked 197 of the 203 misses for review with zero of 180 benign requests flagged
 repeated observations. Six positives still passed without either signal. Several durations were
 examined on this sample. This offline comparison assumes one worker and bypasses IP controls.
 Run `ML_ENABLED=false python -m benchmark.api_coverage ../nw-eval --bursts`.
+
+## Refining Extra Trees review priority
+
+Run `ML_ENABLED=false python -m benchmark.extra_priority ../nw-eval`. The 38-input Extra
+Trees model uses the same 7,611 development and 9,049 public test examples as the search.
+Fit a priority cutoff on out-of-fold development scores using the existing 1% upper-bound
+screen. Compare with a second approach that defers a review only when all 15 nearest
+standardized development vectors are benign. Both keep every advisory available.
+
+The 0.9376 cutoff reduced WordPress priority reviews of normal requests from 63 to 23,
+but also deferred 50 of 123 positive reviews. The neighborhood check preserved all 123
+and all 63 benign reviews. Both candidates stay offline. A candidate must reduce benign
+work, meet the per-application budget, retain every positive review and have positive
+support. [Per-application results and hold reasons](extra-priority.json)
