@@ -779,3 +779,27 @@ risk, rule or heuristic score, stored model score and current guidance for known
 rule IDs. Historical zero model scores cannot distinguish missing predictions
 from a genuine zero. These details use the stored case without reconstructing
 the original request or assuming current policies applied at that time.
+
+### Five-minute replica endurance check
+
+On a fresh disposable Compose staging stack with no other traffic, use the
+[sustained HTTPS procedure](#sustained-https-check) with
+`python -m benchmark.sustained --endurance`. Run it from the repository root
+with the same Compose project selected. Keep the built-in echo backend, both
+replicas, the 4,000 per minute test quota and certificate verification. Do not
+run it against a customer deployment.
+
+This schedules 15,000 mixed requests at 50 per second over five minutes with
+up to 12 in flight. Each call checks the HTTPS status, verdict and response
+payload. The test takes process-summed request counters directly from both
+replicas before and after the run and checks the shared daily SQL counter.
+It fails on any missed slot or unexpected response, a replica with no traffic
+or a count mismatch. Late slots are skipped rather than queued. Latency is
+client-observed time for completed calls and includes the local HTTPS handshake.
+This measures one local traffic mix and does not set production capacity.
+
+[Five-minute local result](replica-endurance.json) on the rules-only fixture
+completed all 15,000 scheduled calls, with 7,500 per replica and 15,000 matching
+SQL decisions. No requests failed or missed their slots. Median latency was
+6.81 ms, p95 was 8.16 ms and p99 was 9.05 ms. These include upstream time.
+They do not measure added latency relative to a direct connection.
