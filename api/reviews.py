@@ -119,23 +119,33 @@ def recommendations():
         return jsonify(application="", revision=0, considered=0, suggestions=[])
     current = policies.revisions().first()
     revision = current.version if current else 0
-    rows, _ = recent()
-    groups = defaultdict(list)
-    for row in rows:
-        if row["shadow"] and row["revision"] == revision:
-            groups[row["method"], row["path"]].append(row)
-    suggestions = []
-    for (method, path), samples in groups.items():
-        # One unresolved or contrary label on this route suppresses all advice.
-        if any(s["label"] != "benign" for s in samples):
+    # Evaluate the latest label across the retained revision before pagination.
+    # A single statement keeps the contrary-label check and examples consistent.
+    latest = (db.select(Feedback.label).where(Feedback.case_id == ReviewCase.id)
+              .order_by(Feedback.version.desc()).limit(1).correlate(ReviewCase).scalar_subquery())
+    clear = db.func.min(db.case((latest == "benign", 1), else_=0)).over(
+        partition_by=(RequestLog.method, RequestLog.url))
+    rows = (cases().join(RequestLog, ReviewCase.id == RequestLog.id)
+            .filter(ReviewCase.revision == revision, RequestLog.verdict == "MONITOR",
+                    RequestLog.rules_fired.contains('"@shadow:BLOCK"'))
+            .with_entities(RequestLog, clear.label("clear"))
+            .order_by(ReviewCase.id.desc()).limit(WINDOW).all())
+    groups = defaultdict(Counter)
+    held = set()
+    for log, eligible in rows:
+        route = log.method, log.url
+        if not eligible:
+            held.add(route)
             continue
-        supported = Counter(rule for s in samples for rule in set(s["rules"]))
+        groups[route].update(set(log.to_dict()["rules_fired"]))
+    suggestions = []
+    for (method, path), supported in groups.items():
         for rule, count in supported.items():
             if count >= 3:
                 suggestions.append(dict(method=method, path=path, rule=rule, cases=count,
                     advice=GUIDANCE.get(rule, "Reproduce the match with reviewed benign fixtures and verify recall before changing this rule.")))
     suggestions.sort(key=lambda x: (-x["cases"], x["rule"], x["method"], x["path"]))
-    return jsonify(application=application, revision=revision, considered=sum(map(len, groups.values())),
+    return jsonify(application=application, revision=revision, considered=len(rows), held_routes=len(held),
                    suggestions=suggestions[:20])
 
 

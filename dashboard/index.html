@@ -1630,9 +1630,14 @@ async function loadReviews(before=null, change=null){
       const heading=document.createElement('strong');
       heading.textContent='Policy review · v'+advice.revision+' · '+advice.considered+' shadow cases';
       panel.append(heading);
+      if(advice.held_routes){
+        const held=document.createElement('p');
+        held.textContent=advice.held_routes+' route(s) held for pending, uncertain or malicious labels across this revision.';
+        panel.append(held);
+      }
       if(!advice.suggestions.length){
         const info=document.createElement('p');
-        info.textContent='Suggestions need three benign reviews for the same route and rule, with no conflicting or pending labels on this page.';
+        info.textContent='Suggestions need three benign reviews for the same route and rule, with all retained shadow cases for that route labeled benign in this revision.';
         info.style.fontSize='13px';panel.append(info);
       }
       for(const s of advice.suggestions){
@@ -1640,7 +1645,11 @@ async function loadReviews(before=null, change=null){
         const info=document.createElement('div');info.className='review-text';
         const name=document.createElement('strong');
         name.textContent=s.method+' '+s.path+' · '+s.rule+' · '+s.cases+' reviewed';
-        info.append(name,s.advice);box.append(info);panel.append(box);
+        const inspect=document.createElement('button');
+        inspect.type='button';inspect.className='filter-btn';
+        inspect.textContent='Review rule cases';
+        inspect.onclick=()=>findCases(s.rule,String(advice.revision));
+        info.append(name,s.advice);box.append(info,inspect);panel.append(box);
       }
     }
   } catch(error){if(epoch===reviewEpoch) status.textContent=error.message}

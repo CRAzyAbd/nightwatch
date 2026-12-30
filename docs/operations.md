@@ -61,7 +61,7 @@ Use `GET /api/reviews?state=mine` to see your assignments. Other state filters a
 
 ### Recommendations from shadow decisions
 
-The latest investigation page calls `GET /api/reviews/recommendations` for up to 20 suggestions. Only the most recent 200 cases in the configured application are eligible. The service uses shadow blocks from the current policy revision. It needs at least three benign labels for the same method, path and rule. Any pending, uncertain or malicious case on that route within the selected shadow window suppresses all advice for that route.
+The latest investigation page calls `GET /api/reviews/recommendations` for up to 20 suggestions. The latest 200 shadow blocks for the current application and policy revision provide examples. It needs at least three benign labels for the same method, path and rule. Any pending, uncertain or malicious case on that route anywhere in the retained shadow history for that revision suppresses advice for that route, including cases outside the page. The dashboard reports how many displayed routes are held. Choose **Review rule cases** to filter by rule and revision across routes, then inspect older pages before proposing a policy change.
 
 Repeated requests may come from the same visitor. These counts prioritize investigation and do not estimate precision. Verify against the actual backend schema, test with independent labels and preview changes in **Policies**. The system never learns or publishes exceptions from votes. A correction or new revision changes the advice on the next reload.
 
