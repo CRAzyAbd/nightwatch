@@ -16,13 +16,13 @@ def sign(inventory, key):
         stream.write(signature)
 
 
-def load_inventory(inventory, trusted_key=None):
+def load_inventory(inventory, trusted_key=None, **json_options):
     data = inventory.read_bytes()
     if trusted_key is not None:
         sp.run(["openssl", "dgst", "-sha256", "-verify", str(trusted_key.resolve()),
-                "-signature", str(signature_path(inventory).resolve())], input=data, check=True)
+                "-signature", str(signature_path(inventory).resolve())], input=data, check=True, stdout=sp.DEVNULL)
     # Parse precisely the bytes passed to OpenSSL, even if the path changes.
-    return json.loads(data)
+    return json.loads(data, **json_options)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Roll a local image through the two disposable staging replicas with automatic rollback."""
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -24,23 +25,33 @@ class RehearsalFailure(Exception):
     pass
 
 
-def roll(previous, candidate, replace, check):
+def roll(previous, candidate, replace, check, verify_restored=None):
     changed = []
     try:
         for name in REPLICAS:
             changed.append(name)
             replace(name, candidate)
             check(name)
-    except (Exception, KeyboardInterrupt) as failure:
+    except (Exception, KeyboardInterrupt, SystemExit) as failure:
         errors = []
         for name in reversed(changed):
             try:
                 replace(name, previous[name])
-            except Exception:
+            except (Exception, KeyboardInterrupt, SystemExit):
                 errors.append(name)
         if errors:
             raise RuntimeError("Incomplete rollback. Check replicas " + ", ".join(errors)) from failure
+        if verify_restored:
+            verify_restored()
         raise
+
+
+def verify_recovery(previous):
+    restored = {name: current(name) for name in REPLICAS}
+    if restored != previous:
+        raise RuntimeError("Restored replicas differ from the original images")
+    ready()
+    return restored
 
 
 def inspect(*args):
@@ -92,10 +103,14 @@ def main():
                         help="Require a detached signature from this trusted public key before touching Docker")
     parser.add_argument("--cache", type=Path, help="Fresh local Trivy cache")
     parser.add_argument("--report", type=Path, help="New private report outside the checkout")
+    parser.add_argument("--receipt", type=Path, help="Write a new private rollback record after successful rehearsal")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--rehearse", action="store_true", help="Fail the last acceptance check and verify recovery")
     mode.add_argument("--activate", action="store_true", help="Leave a passing candidate running on the fixture")
     args = parser.parse_args()
+    if args.receipt and (not args.rehearse or not args.trusted_key or args.receipt.exists()
+                         or args.receipt.resolve().is_relative_to(ROOT)):
+        parser.error("Use a new external receipt path with --rehearse and --trusted-key")
     data = preflight(args.inventory, args.trusted_key, args.cache, args.report, args.activate)
     tag = data["tag"]
     if inspect("image", "inspect", "-f", '{{index .Config.Labels "io.nightwatch.profile"}}', tag) != "rules":
@@ -125,12 +140,21 @@ def main():
         if args.rehearse and name == REPLICAS[-1]:
             raise RehearsalFailure("Synthetic rejection after both replacements")
 
+    restored = {}
+
+    def verify():
+        restored.update(verify_recovery(previous))
+
     try:
-        roll(previous, candidate, replace, accept)
+        roll(previous, candidate, replace, accept, verify)
     except RehearsalFailure:
-        if any(current(name) != previous[name] for name in REPLICAS):
-            raise RuntimeError("Restored replicas differ from the original images")
-        ready()
+        if args.receipt:
+            record = dict(schema="nightwatch.rollback.v1", image=candidate[1], revision=revision,
+                          verified_at=datetime.now(timezone.utc).isoformat(), https_ready=True,
+                          previous={k: v[1] for k, v in previous.items()},
+                          restored={k: v[1] for k, v in restored.items()})
+            with args.receipt.open("x", encoding="utf-8") as stream:
+                json.dump(record, stream, sort_keys=True)
         print("Synthetic rejection verified. Both original replicas restored and HTTPS ready.")
     else:
         print("Both staging replicas passed the rollout.")

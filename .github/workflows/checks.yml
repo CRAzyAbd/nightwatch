@@ -130,7 +130,7 @@ jobs:
           python scripts/release_signature.py sign "$RUNNER_TEMP"/inventory/*.json "$RUNNER_TEMP/test.key"
           rm "$RUNNER_TEMP/test.key"
       - name: Force a synthetic rejection and verify both original images
-        run: python scripts/rollout.py "$RUNNER_TEMP"/inventory/*.json --rehearse --trusted-key "$RUNNER_TEMP/test.pub"
+        run: python scripts/rollout.py "$RUNNER_TEMP"/inventory/*.json --rehearse --trusted-key "$RUNNER_TEMP/test.pub" --receipt "$RUNNER_TEMP/rollback.json"
       - name: Stop isolated CI services
         if: always() && hashFiles('.env.staging') != ''
         run: python scripts/pilot.py down

@@ -87,3 +87,37 @@ deployment permissions. Independently check the source records before making a r
 5. **Package the first supported release.** Publish an installation and upgrade path, supported versions, release and security-update procedures, data retention controls and the measured limits for the pilot application. Expansion to more application types should follow their own validation.
 
 Record those pilot results and the operator’s acceptance alongside the release decision.
+
+## Candidate release check
+
+Run this offline check before requesting approval for a rules-only release.
+It combines the [private assessment](#evaluate-a-private-pilot) with a signed inventory
+and a signed staging rollback record. It has no deployment authority. Keep the
+inputs outside the checkout and protect the signing key separately.
+
+1. Build and sign the inventory as described in the release procedure. Rehearse the
+   same candidate on the disposable staging fixture. Add
+   `--receipt ../rollback.json` to the signed `scripts/rollout.py --rehearse` invocation.
+   A failed HTTPS readiness check triggers rollback even when the probe exits.
+   The rehearsal records success only after both original images and HTTPS readiness
+   are verified. A failed rollback needs operator intervention.
+2. Add `image` (full sha256 image ID), `revision` (full Git hash), `application`,
+   `policy_revision` (integer) and `verified_at` (ISO timestamp with UTC offset)
+   to the private evidence. Verify the underlying evidence and the rollback record.
+   Sign both files with `python scripts/release_signature.py sign FILE PRIVATE_KEY`.
+   The three adjacent .sig files must verify against the trusted public key.
+3. Run the following command with your own scope and agreed evidence lifetime.
+   The example uses a 24-hour window.
+
+```sh
+ML_ENABLED=false python -m benchmark.release_check \
+  --inventory ../inventory.json --receipt ../rollback.json --evidence ../private-evidence.json \
+  --trusted-key ../release.pub --application store --policy-revision 4 --max-age-hours 24
+```
+
+Any error or hold must stop promotion. A successful check returns operator_review.
+Signatures establish who approved these files only to the extent the signing key
+is controlled. The check cannot independently verify operator attestations, the
+source of traffic labels or multi-host availability. The staging rollback receipt
+supplements the application-specific rollback drill. Public replays and synthetic
+runs cannot qualify a customer deployment.

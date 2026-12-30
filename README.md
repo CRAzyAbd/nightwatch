@@ -199,6 +199,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 [Shared burst counters](docs/operations.md#shared-burst-detection) flagged 197 of 200 repeated synthetic requests across eight Redis clients. [Mixed WordPress drafts](docs/wordpress-headings.json) saved unchanged in a separate isolated store rehearsal with zero would-blocks across 79 benign actions.
 
+[WordPress rule analysis](docs/public-apps.md#wordpress-rule-locations) · [Conditional API checks](docs/operations.md#conditional-api-fields-and-source-bursts) · [Sustained Redis test](docs/operations.md#sustained-shared-counter-test)
+
+[Feedback safeguards](docs/operations.md#recommendations-from-shadow-decisions) · [Recovery and failback](docs/operations.md#recovery-across-clean-ci-runners) · [Signed release check](docs/product-status.md#candidate-release-check)
+
 [Release criteria and measurements](docs/product-status.md#release-assessment) ·
 [Elasticsearch rehearsal](docs/operations.md#rehearse-elasticsearch-collection)
 
