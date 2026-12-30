@@ -1,6 +1,7 @@
+import json
 import unittest
 
-from benchmark.readiness import CHECKS, MEASURES, assess, public_report
+from benchmark.readiness import CHECKS, DOCS, MEASURES, assess, public_report
 
 
 class ReadinessTests(unittest.TestCase):
@@ -27,6 +28,24 @@ class ReadinessTests(unittest.TestCase):
         self.evidence["confusion"]["tp"] = True
         with self.assertRaises(ValueError):
             assess(self.evidence)
+
+    def test_published_counts_exclude_advisories(self):
+        report = public_report()
+        self.assertEqual(json.loads((DOCS / "readiness.json").read_text()), report)
+        api = json.loads((DOCS / "api-shadow.json").read_text())["test"]
+        for row in [*api["workers"].values(), api["wider_margin"]]:
+            for label, hits, misses in (("benign", "fp", "tn"), ("malicious", "tp", "fn")):
+                counts = report["crapi"]["confusion"]
+                self.assertEqual(row[label]["block"], counts[hits])
+                self.assertEqual(sum(row[label].values()), counts[hits] + counts[misses])
+        assets = json.loads((DOCS / "wordpress-assets.json").read_text())
+        previous = json.loads((DOCS / "empty-comment.json").read_text())
+        for split in ("development", "test"):
+            self.assertEqual(assets[split]["baseline"]["confusion"], previous[split]["candidate"]["confusion"])
+            changes = assets[split]["changed_blocks"]
+            self.assertEqual(changes["added_benign"], 0)
+            self.assertEqual(changes["removed_malicious"], 0)
+            self.assertGreater(changes["added_malicious"], 0)
 
     def test_public_evidence_cannot_qualify_a_private_service(self):
         for row in public_report().values():

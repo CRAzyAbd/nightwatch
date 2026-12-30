@@ -41,13 +41,14 @@ def fixtures():
     print(f"Verified {len(reference)} engine cases and {count} WordPress requests.")
 
 
-def check_public(folder):
+def check_public(folder, *, assets=False):
     from benchmark.attribution import wordpress
     from benchmark.flag_replay import evaluate
 
-    reference = json.loads((ROOT / "docs/flag-replay.json").read_text())
+    report = "wordpress-assets.json" if assets else "flag-replay.json"
+    reference = json.loads((ROOT / "docs" / report).read_text())
     for split in ("development", "test"):
-        row = evaluate(*wordpress(folder, split))
+        row = evaluate(*wordpress(folder, split), assets=assets)
         for key in ("baseline", "candidate"):
             current, old = row[key]["confusion"], reference[split][key]["confusion"]
             if (current["tp"] < old["tp"] or current["fp"] > old["fp"] or
@@ -56,15 +57,33 @@ def check_public(folder):
                 raise ValueError(f"Public counts regressed for {split} {key}")
         if row["changed_blocks"]["removed_malicious"] or row["changed_blocks"]["added_benign"]:
             raise ValueError(f"Paired regression in {split}")
-        print(f"Verified {split} public counts and paired changes.")
+        if assets and row["changed_blocks"]["added_malicious"] < reference[split]["changed_blocks"]["added_malicious"]:
+            raise ValueError(f"Lost read-only detections in {split}")
+        print(f"Verified {split} public counts and paired changes for {report}.")
+
+
+def check_api(folder):
+    from benchmark.api_shadow import evaluate
+
+    reference = json.loads((ROOT / "docs/api-shadow.json").read_text())
+    for split in ("development", "test", "combined"):
+        if evaluate(folder, split) != reference[split]:
+            raise ValueError(f"Review crAPI block or shadow coverage changes in {split}")
+        print(f"Verified crAPI block and shadow counts for {split}.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wordpress", type=Path, help="Also verify the pinned public WordPress capture")
+    parser.add_argument("--assets", type=Path, help="Verify reviewed WordPress asset policy against the public capture")
+    parser.add_argument("--crapi", type=Path, help="Verify crAPI block and advisory coverage on the pinned testbed")
     args = parser.parse_args()
     fixtures()
+    if (args.wordpress or args.assets or args.crapi) and engine.ML_AVAILABLE:
+        parser.error("The public reference requires ML_ENABLED=false")
     if args.wordpress:
-        if engine.ML_AVAILABLE:
-            parser.error("The public reference requires ML_ENABLED=false")
         check_public(args.wordpress)
+    if args.assets:
+        check_public(args.assets, assets=True)
+    if args.crapi:
+        check_api(args.crapi)

@@ -36,16 +36,25 @@ Both candidates are on **hold** for automatic blocking.
 
 | Policy | Observed false blocks | 95% upper bound | Observed recall | 95% lower bound |
 | --- | ---: | ---: | ---: | ---: |
-| WordPress with both reviewed options | 1,084 / 21,309 | 5.39% | 18,319 / 33,697 | 53.83% |
+| WordPress with [read-only assets](public-apps.md#wordpress-read-only-resources) | 1,084 / 21,309 | 5.39% | 18,423 / 33,697 | 54.14% |
 | crAPI scoped inventory | 0 / 180 | 2.09% | 186 / 389 | 42.90% |
 
 The project screens for a false-block upper bound of at most 1% and a recall lower bound
 of at least 50%. Wilson intervals assume independent observations. Replays with repeated
-inputs provide limited evidence. The [197 crAPI burst signals](public-apps.md#short-bursts-on-reviewed-crapi-routes)
-are review opportunities. They do not count toward block recall. Keep [Extra Trees ranking](public-apps.md#refining-extra-trees-review-priority)
+inputs provide limited evidence. The [197 burst and three length signals](public-apps.md#crapi-shadow-coverage-across-workers)
+in the single-worker crAPI test are review opportunities. They do not count toward block recall. Keep [Extra Trees ranking](public-apps.md#refining-extra-trees-review-priority)
 and [prediction caching](public-apps.md#cache-qualification-under-concurrent-workers) experimental.
 The [Elasticsearch rehearsal](operations.md#rehearse-elasticsearch-collection) covers local
 collection. Production event delivery needs a separate drill.
+
+### Recheck public detection evidence
+
+With the pinned public files in a private folder, run
+`ML_ENABLED=false WORDPRESS_BLOCKS=1 python -m benchmark.regression --assets ../nw-eval --crapi ../nw-eval`.
+This verifies both WordPress days against the prior and candidate counts, including
+paired losses and new false blocks. For crAPI it reproduces the full aggregate comparison,
+including overlaps and worker counts. Investigate any drift before refreshing references.
+The ordinary test suite also reconciles the checked-in totals without the datasets.
 
 ### Evaluate a private pilot
 

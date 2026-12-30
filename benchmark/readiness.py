@@ -49,7 +49,7 @@ def assess(evidence):
 
 
 def public_report():
-    wordpress = json.loads((DOCS / "empty-comment.json").read_text())["test"]["candidate"]
+    wordpress = json.loads((DOCS / "wordpress-assets.json").read_text())["test"]["candidate"]
     api = json.loads((DOCS / "api-inventory.json").read_text())["test"]["all"]["rules_to_closed"]["candidate"]
     return {name: assess({"confusion": data["confusion"]})
             for name, data in (("wordpress", wordpress), ("crapi", api))}

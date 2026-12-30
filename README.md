@@ -190,9 +190,15 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Detection validation
 
-**Release assessment · Private shadow pilot.** The latest WordPress candidate still blocked
-1,084 of 21,309 benign requests. The crAPI policy blocked 186 of 389 positives and its
-optional short-burst signal marked another 197 for review. Both public screens hold enforcement.
+**Release assessment · Private shadow pilot.** Both public evaluations still put automatic blocking on hold.
+
+| Application | Would block | What changed |
+| --- | --- | --- |
+| [WordPress](docs/public-apps.md#wordpress-read-only-resources) | 18,423 / 33,697 positives and 1,084 / 21,309 benign | Read-only assets caught 104 more positives on July 19 with no additional false blocks. |
+| [crAPI](docs/public-apps.md#crapi-shadow-coverage-across-workers) | 186 / 389 positives and 0 / 180 benign | One worker flagged another 197 bursts and three unusual lengths for review. These were forwarded. |
+
+[Shared burst counters](docs/operations.md#shared-burst-detection) flagged 197 of 200 repeated synthetic requests across eight Redis clients. [Mixed WordPress drafts](docs/wordpress-headings.json) saved unchanged in a separate isolated store rehearsal with zero would-blocks across 79 benign actions.
+
 [Release criteria and measurements](docs/product-status.md#release-assessment) ·
 [Elasticsearch rehearsal](docs/operations.md#rehearse-elasticsearch-collection)
 
