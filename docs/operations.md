@@ -641,3 +641,18 @@ This preserves the database volume. Reverting a Git commit changes tracked files
 The snapshot job creates a fresh PostgreSQL instance with no network, creates the application schema from SQLAlchemy metadata and inserts 128 generated records. It transfers only this temporary custom-format dump and two checksums through job outputs. It cannot select an existing database or volume. After source teardown, a new runner checks the archive checksum before restore, reads all eight tables, compares every synthetic request and requires a successful write with ID 129. No backup is published.
 
 Use `ML_ENABLED=false python -m scripts.check_handoff local` to rehearse both stages on one Docker host. The runner test exercises transfer and recovery after source loss. It does not test a production backup repository, regional failover, production data volumes or the recovery time of a customer deployment. A checksum is an integrity check inside the trusted CI run. The restore input must come from the synthetic producer.
+
+## JSON length reviews in shadow mode
+
+Owners can add `"shadow_string_lengths":{"title":[1,120]}` to an exact route alongside
+`"json":{"fields":{"title":["string"]},"required":[]}`, `limits` and `numeric`.
+Use public fields with documented expectations. Avoid secrets, authentication material
+and personal data. The inclusive bounds count Unicode code points after JSON decoding.
+A policy accepts 1–32 declared string fields with bounds between 0 and 65,536.
+
+In shadow mode, a forwardable request outside any configured range increments
+`nightwatch_shadow_string_lengths_total` once and sets the optional decision event's
+`string_length_review` flag. No field names, lengths or values are included in the
+event. Missing and non-string values remain subject to the normal JSON schema checks.
+There is no effect on scoring, forwarding or enforcement. A review may coincide with a
+burst, so use event IDs to count unique requests. No bounds are learned automatically.

@@ -109,6 +109,28 @@ def has_write_route(routes, path):
     return False
 
 
+def valid_shadow_lengths(key, spec):
+    bounds = spec["shadow_string_lengths"]
+    if (key.startswith("@") or not isinstance(bounds, dict) or not 1 <= len(bounds) <= 32
+            or not contracts.valid(spec.get("json"))):
+        return False
+    fields = spec["json"]["fields"]
+    return all(fields.get(name) == ["string"] and isinstance(pair, list) and len(pair) == 2
+               and all(type(n) is int for n in pair) and 0 <= pair[0] <= pair[1] <= 65536
+               for name, pair in bounds.items())
+
+
+def shadow_length_review(spec, req):
+    """Count decoded characters. Return only an advisory bit, never a field or value."""
+    bounds = spec.get("shadow_string_lengths")
+    if not bounds:
+        return False
+    data = contracts.payload(req)
+    return data is not None and any(
+        isinstance(data.get(name), str) and not lo <= len(data[name]) <= hi
+        for name, (lo, hi) in bounds.items())
+
+
 def parse(raw):
     routes = json.loads(raw, object_pairs_hook=contracts.unique_object, parse_constant=contracts.invalid_constant)
     if not isinstance(routes, dict) or not routes:
@@ -123,7 +145,8 @@ def parse(raw):
                     or not any(r.removeprefix("@").startswith(key[1:] + "/") for r in routes)):
                 raise ValueError("Closed inventory needs a literal prefix and a listed child route")
             continue
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit", "read_only"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit", "read_only", "shadow_string_lengths"}
+                or ("shadow_string_lengths" in spec and not valid_shadow_lengths(key, spec))
                 or ("read_only" in spec and (spec["read_only"] is not True
                     or not re.fullmatch(r"GET /[^\s?#{}]*", key)
                     or has_write_route(routes, key[4:])))

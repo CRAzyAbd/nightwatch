@@ -27,9 +27,10 @@ import requests as req_lib
 from flask import Blueprint, current_app, g, request, Response, jsonify
 
 from core.engine import analyze
+from core.profile import shadow_length_review
 from core.threat_intel import check_ip, block_ip
 from api.policies import active
-from api.operations import BURSTS, REPEATS, observe_decision, stage
+from api.operations import BURSTS, LENGTH_REVIEWS, REPEATS, observe_decision, stage
 from storage.db import log_request
 
 
@@ -217,7 +218,11 @@ def proxy(path):
     if current_app.config["WAF_MODE"] == "shadow":
         routes, _ = policy
         route = request.method + " " + request.path
-        limit = (routes or {}).get(route, {}).get("shadow_burst_limit")
+        spec = (routes or {}).get(route, {})
+        if result["verdict"] != "BLOCK" and shadow_length_review(spec, waf_request):
+            LENGTH_REVIEWS.inc()
+            result["string_length_review"] = True
+        limit = spec.get("shadow_burst_limit")
         if limit and result["verdict"] != "BLOCK" and current_app.extensions["burst_window"].observe(
                 g.policy_revision, request.method, waf_request["url"], body, request.content_type or "", limit=limit):
             BURSTS.inc()

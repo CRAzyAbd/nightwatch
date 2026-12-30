@@ -26,6 +26,8 @@ for label in ("benign", "malicious", "uncertain"):
     FEEDBACK.labels(label)
 REPEATS = Counter("nightwatch_shadow_repeats", "Forwardable requests over the local repeat threshold",
                   registry=REGISTRY)
+LENGTH_REVIEWS = Counter("nightwatch_shadow_string_lengths", "Forwardable requests outside reviewed JSON lengths",
+                         registry=REGISTRY)
 BURSTS = Counter("nightwatch_shadow_route_bursts", "Forwarded requests above reviewed one-second route limit",
                  registry=REGISTRY)
 SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
@@ -102,6 +104,7 @@ def export_decision(result, source):
         "shadow_verdict": result.get("shadow_verdict"),
         "rules": [rule["id"] for rule in result["matched_rules"]],
         "risk": result["risk_score"],
+        "string_length_review": result.get("string_length_review", False),
         "route_burst": result.get("route_burst", False),
         "ml_review": result.get("ml_review", False),
     }
