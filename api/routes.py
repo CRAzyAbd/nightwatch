@@ -18,7 +18,7 @@ from ipaddress import ip_address
 
 from api import policies, reviews, workflow
 from core.alerts import advisories
-from api.guidance import GUIDANCE, explanation
+from api.guidance import GUIDANCE, decision_details, explanation
 from api.auth import require_operator
 from api.audit import AuditEvent, record
 from storage.db import (
@@ -176,6 +176,7 @@ def analyze_request():
         log_request(result, req)
 
     result["explanation"] = explanation(result)
+    result["decision_details"] = decision_details(result)
     for rule in result["matched_rules"]:
         rule["guidance"] = GUIDANCE[rule["attack_type"]]
     result.pop("features", None)

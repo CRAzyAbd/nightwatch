@@ -25,3 +25,17 @@ def explanation(result):
     if result["ml_changed_verdict"]:
         return "The model and matched rules together changed the verdict."
     return "A rule matched. Its severity contributes to the final score."
+
+
+def decision_details(result):
+    """Describe the actual decision, without echoing any inspected request text."""
+    from core.engine import BLOCK_THRESHOLD, MONITOR_THRESHOLD, SEVERITY_SCORE
+    blocking = []
+    advisory = []
+    for rule in result["matched_rules"]:
+        group = blocking if SEVERITY_SCORE[rule["severity"]] >= BLOCK_THRESHOLD else advisory
+        group.append(rule["id"])
+    return dict(block_threshold=BLOCK_THRESHOLD, monitor_threshold=MONITOR_THRESHOLD,
+                independent_blockers=blocking, other_matches=advisory,
+                without_model=result["without_model_verdict"], final=result["verdict"],
+                model_changed=result["ml_changed_verdict"])

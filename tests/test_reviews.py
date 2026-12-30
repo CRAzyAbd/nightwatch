@@ -45,6 +45,8 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(data["rules"]["PROFILE_TYPE"]["pending"], 1)
         row = data["items"][0]
         self.assertTrue(row["shadow"])
+        self.assertEqual(row["risk"], .7)
+        self.assertEqual(row["guidance"][0]["rule"], "PROFILE_TYPE")
         self.assertEqual(row["revision"], 1)
         path = "/api/reviews/" + str(row["id"])
         other = client("store")

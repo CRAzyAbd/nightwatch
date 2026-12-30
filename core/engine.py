@@ -249,6 +249,7 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True, sk
     return {
         "prediction_seconds": predict_seconds,
         "decision_source": source,
+        "without_model_verdict": verdict_for(baseline),
         "ml_changed_verdict": changed,
         "blocked": verdict == "BLOCK",
         "ml_review":   ml_review,

@@ -765,3 +765,17 @@ Omitted hours use the fallback. Remove obsolete overrides explicitly. A limit
 change starts a separate one-second history and can undercount near the boundary.
 Keep UTC clocks aligned. This affects shadow alerts only. A source-address
 threshold is independent. No incoming traffic automatically changes a baseline.
+
+## Reading decision details
+
+Quick Test shows the active block and monitor thresholds, verdict with and
+without model scoring, independently blocking rules and other matches. A rule
+can be sufficient for blocking even when another rule also matched. A WordPress
+template or sensitive-path finding includes its first normalized match category.
+The inspection result excludes matched text. Use synthetic input only.
+
+Expand **Decision details** under a retained investigation to see the recorded
+risk, rule or heuristic score, stored model score and current guidance for known
+rule IDs. Historical zero model scores cannot distinguish missing predictions
+from a genuine zero. These details use the stored case without reconstructing
+the original request or assuming current policies applied at that time.

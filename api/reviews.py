@@ -8,10 +8,12 @@ from sqlalchemy.exc import IntegrityError
 
 from api import policies, workflow
 from core.alerts import group_page
+from core.regex_rules import RULES
 from api.audit import record
 from api.operations import FEEDBACK
 from storage.db import db, RequestLog, ReviewCase, Feedback
 
+RULE_DESCRIPTIONS = {r.id: r.description for r in RULES}
 LABELS = ("benign", "malicious", "uncertain")
 WINDOW = 200
 
@@ -49,6 +51,9 @@ def recent(before=None, day=None, rule=None, revision=None, state=None):
         items.append(dict(id=case.id, workflow=workflow.describe(ownership.get(case.id)),
                           timestamp=data["timestamp"], method=log.method, path=log.url,
                           revision=case.revision, rules=data["rules_fired"],
+                          risk=log.risk_score, regex_score=log.regex_score, model_score=log.ml_score,
+                          guidance=[dict(rule=rule, note=GUIDANCE.get(rule) or RULE_DESCRIPTIONS[rule])
+                                    for rule in data["rules_fired"] if rule in GUIDANCE or rule in RULE_DESCRIPTIONS],
                           shadow=data["shadow_verdict"] == "BLOCK",
                           label=note.label if note else "pending", version=note.version if note else 0,
                           reviewer=note.actor if note else None))

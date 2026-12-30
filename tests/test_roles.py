@@ -37,6 +37,11 @@ class RoleTests(unittest.TestCase):
             matched = self.client.post("/api/playground", headers=headers, json={"body": "<script>example</script>"})
             self.assertTrue(matched.json["matched_rules"][0]["guidance"])
             self.assertEqual(matched.json["decision_source"], "rule")
+            detail = matched.json["decision_details"]
+            self.assertEqual(detail["final"], "BLOCK")
+            self.assertEqual(detail["without_model"], "BLOCK")
+            self.assertTrue(detail["independent_blockers"])
+            self.assertNotIn("example", str(detail))
             log.assert_not_called()
             drift.record.assert_not_called()
             self.client.post("/api/analyze", headers=headers, json={"url": "/catalog"})

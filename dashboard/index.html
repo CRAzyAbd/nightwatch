@@ -639,6 +639,8 @@
       body.viewer:not(.reviewer) .review-only, body.viewer .block-form, body.viewer .btn-unblock, body.viewer .admin-only { display:none !important; }
     .review-row { padding:15px 0; border-top:1px solid var(--purple-bd); display:flex; flex-wrap:wrap; gap:10px; align-items:center }
     .review-text { flex:1 1 300px; min-width:0; font:13px/1.6 var(--font-m); overflow-wrap:anywhere }
+    .review-text summary { cursor:pointer; color:var(--cyan); margin-top:6px }
+    .review-text details p { margin:6px 0 }
     .review-text strong { display:block; color:var(--cyan) }
     .review-text small { display:block; color:var(--text-muted); font-size:12px }
     .review-tools {display:flex; flex-wrap:wrap; gap:6px; align-items:center}
@@ -1296,9 +1298,18 @@ testForm.onsubmit = async event => {
       result.ml_result?.error ? 'Prediction failed · rules used' : 'Rules only';
     const policy = result.policy_revision ? 'Revision '+result.policy_revision : 'Base configuration';
     testResult.append('\n'+result.explanation+'\n'+policy+' · '+result.policy_mode+' · '+model);
+    const detail=result.decision_details;
+    if(detail){
+      testResult.append('\n\nDecision thresholds · Monitor '+detail.monitor_threshold+' · Block '+detail.block_threshold);
+      testResult.append('\nWithout model '+detail.without_model+' · Final '+detail.final);
+      if(detail.independent_blockers.length) testResult.append('\nIndependently blocking · '+detail.independent_blockers.join(', '));
+      if(detail.other_matches.length) testResult.append('\nOther matches · '+detail.other_matches.join(', '));
+    }
     if(result.ml_review) testResult.append('\nModel flagged this request for review.');
     for (const rule of result.matched_rules) {
-      testResult.append('\n\n'+rule.id+' · '+rule.severity+' · '+rule.name+'\n'+rule.description+'\n'+rule.guidance);
+      testResult.append('\n\n'+rule.id+' · '+rule.severity+' · '+rule.name);
+      if(rule.context) testResult.append('\nFirst match · '+rule.context.replaceAll('_',' ').replace('.',' · '));
+      testResult.append('\n'+rule.description+'\n'+rule.guidance);
     }
     testResult.scrollIntoView({block:'nearest'});
   } catch(error) {
@@ -1585,6 +1596,21 @@ async function loadReviews(before=null, change=null){
       const meta=document.createElement('small');
       meta.textContent='#'+item.id+' · v'+item.revision+' · '+fmtDateTime(item.timestamp)+' · '+item.label+(item.reviewer?' by '+item.reviewer:'');
       info.append(title,item.rules.join(' · ')||'Engine score',meta);
+      if(item.risk!=null){
+        const panel=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent='Decision details · Risk '+item.risk;
+        panel.append(summary);
+        const scores=document.createElement('p');
+        scores.textContent='Recorded rule or heuristic score '+(item.regex_score??'unavailable')+' · Model '+(item.model_score||'zero or unavailable');
+        panel.append(scores);
+        for(const finding of item.guidance||[]){
+          const note=document.createElement('p');
+          note.textContent=finding.rule+' · '+finding.note;
+          panel.append(note);
+        }
+        panel.append('Current guidance for recorded rule IDs. No request replay.');
+        info.append(panel);
+      }
       const tools=document.createElement('div'); tools.className='review-tools';
       for(const label of ['benign','malicious','uncertain']){
         const b=document.createElement('button'); b.className='filter-btn'+(label===item.label?' active':'');
