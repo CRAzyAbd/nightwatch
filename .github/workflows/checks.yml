@@ -155,13 +155,33 @@ jobs:
     needs: snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      archive: ${{ steps.recover.outputs.archive }}
+      checksum: ${{ steps.recover.outputs.checksum }}
+      expected: ${{ steps.recover.outputs.expected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify recovery on a clean runner after the source job ends
+      - id: recover
+        name: Verify recovery on a clean runner after the source job ends
         env:
           FIXTURE_ARCHIVE: ${{ needs.snapshot.outputs.archive }}
           FIXTURE_CHECKSUM: ${{ needs.snapshot.outputs.checksum }}
           FIXTURE_EXPECTED: ${{ needs.snapshot.outputs.expected }}
         run: python3 -m scripts.check_handoff restore
+
+  failback:
+    needs: recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify failback and the recovered write on a third clean runner
+        env:
+          FIXTURE_ARCHIVE: ${{ needs.recovery.outputs.archive }}
+          FIXTURE_CHECKSUM: ${{ needs.recovery.outputs.checksum }}
+          FIXTURE_EXPECTED: ${{ needs.recovery.outputs.expected }}
+        run: python3 -m scripts.check_handoff failback

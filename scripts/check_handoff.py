@@ -11,11 +11,20 @@ from time import monotonic, sleep
 from scripts.check_recovery import PSQL, TABLES, fingerprint
 
 IMAGE = "postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93"
-COPY = "COPY (SELECT * FROM request_logs ORDER BY id) TO STDOUT"
 INSERT = """
 INSERT INTO request_logs (timestamp, ip, method, url, verdict, risk_score)
 SELECT '2026-01-01'::timestamp + n * interval '1 second', '192.0.2.1',
        'GET', '/sample/' || n, 'ALLOW', 0 FROM generate_series(1,128) n;
+UPDATE request_logs SET verdict='MONITOR', rules_fired='["PROFILE_FIELD","@shadow:BLOCK"]' WHERE id=1;
+INSERT INTO stats_daily (date,total,blocked,monitored,allowed) VALUES ('2026-01-01',128,0,1,127);
+INSERT INTO blocked_ips (ip,reason,blocked_at) VALUES ('192.0.2.2','fixture',now());
+INSERT INTO otp_counters (id,step) VALUES ('fixture',100);
+INSERT INTO operator_events (occurred,action,actor,role,status) VALUES (now(),'review','demo','admin',201);
+INSERT INTO policy_versions (application,version,author,created,mode,document)
+VALUES ('demo',1,'demo',now(),'monitor','{"GET /sample/1":{"limits":{},"numeric":[]}}');
+INSERT INTO review_cases (id,application,revision) VALUES (1,'demo',1);
+INSERT INTO review_feedback (case_id,version,label,actor,created) VALUES (1,1,'benign','demo',now());
+INSERT INTO case_events (case_id,version,action,actor,created) VALUES (1,1,'claim','demo',now());
 """
 
 
@@ -53,15 +62,30 @@ def produce():
     db.metadata.create_all(dialect, checkfirst=False)
     with temporary_database() as source:
         sp.run([*source, *PSQL, ";\n".join([*statements, INSERT])], check=True)
-        rows, expected = fingerprint(source, COPY)
-        if rows != 128:
-            raise RuntimeError("Incomplete synthetic fixture")
-        archive = sp.check_output([*source, "pg_dump", "-U", "nightwatch", "-Fc", "nightwatch"])
+        return snapshot(source, 128)
+
+
+def state(server, requests):
+    digest = hashlib.sha256()
+    for table in TABLES:
+        count, data = fingerprint(server, f"COPY (SELECT * FROM {table} ORDER BY id) TO STDOUT")
+        if count != (requests if table == "request_logs" else 1):
+            raise RuntimeError(f"Unexpected record count for {table}")
+        digest.update(data)
+        if table not in ("otp_counters", "review_cases"):
+            _, sequence = fingerprint(server, f"COPY (SELECT last_value,is_called FROM {table}_id_seq) TO STDOUT")
+            digest.update(sequence)
+    return digest.hexdigest()
+
+
+def snapshot(server, requests):
+    expected = state(server, requests)
+    archive = sp.check_output([*server, "pg_dump", "-U", "nightwatch", "-Fc", "nightwatch"])
     return dict(archive=base64.b64encode(archive).decode(), checksum=hashlib.sha256(archive).hexdigest(),
-                expected=expected.hex())
+                expected=expected)
 
 
-def consume(archive, checksum, expected):
+def consume(archive, checksum, expected, *, failback=False):
     data = base64.b64decode(archive, validate=True)
     if hashlib.sha256(data).hexdigest() != checksum:
         raise ValueError("Damaged recovery archive")
@@ -69,30 +93,31 @@ def consume(archive, checksum, expected):
     with temporary_database() as target:
         sp.run([*target, "pg_restore", "-U", "nightwatch", "-d", "nightwatch", "--single-transaction",
                 "--no-owner", "--exit-on-error"], input=data, check=True)
-        for table in TABLES:
-            sp.run([*target, *PSQL, f"SELECT * FROM {table} LIMIT 0"], check=True, stdout=sp.DEVNULL)
-        rows, actual = fingerprint(target, COPY)
-        if rows != 128 or actual.hex() != expected:
-            raise RuntimeError("Restored records differ")
+        requests = 129 if failback else 128
+        if state(target, requests) != expected:
+            raise RuntimeError("Restored records or sequences differ")
         next_id = sp.check_output([*target, PSQL[0], "-At", *PSQL[1:], """
             INSERT INTO request_logs (timestamp, ip, method, url, verdict, risk_score)
             VALUES (now(), '192.0.2.1', 'GET', '/next', 'ALLOW', 0) RETURNING id
         """], text=True).strip()
-        if next_id != "129":
+        if next_id != str(requests + 1):
             raise RuntimeError("Sequence or write check failed")
-        print(f"Verified {len(TABLES)} tables, 128 synthetic records and write 129 in {monotonic()-started:.1f}s")
+        print(f"Verified {len(TABLES)} tables, {requests} requests and write {next_id} in {monotonic()-started:.1f}s")
+        if not failback:
+            return snapshot(target, requests + 1)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["export", "restore", "local"])
+    parser.add_argument("mode", choices=["export", "restore", "failback", "local"])
     args = parser.parse_args()
     if args.mode == "local":
-        consume(**produce())
-    elif args.mode == "export":
-        data = produce()
-        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            for key, value in data.items():
-                print(f"{key}={value}", file=out)
+        consume(**consume(**produce()), failback=True)
     else:
-        consume(os.environ["FIXTURE_ARCHIVE"], os.environ["FIXTURE_CHECKSUM"], os.environ["FIXTURE_EXPECTED"])
+        data = produce() if args.mode == "export" else consume(
+            os.environ["FIXTURE_ARCHIVE"], os.environ["FIXTURE_CHECKSUM"], os.environ["FIXTURE_EXPECTED"],
+            failback=args.mode == "failback")
+        if data:
+            with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                for key, value in data.items():
+                    print(f"{key}={value}", file=out)

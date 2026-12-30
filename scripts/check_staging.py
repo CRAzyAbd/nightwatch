@@ -36,7 +36,7 @@ def credentials(role="admin"):
     return {"username": role, "password": password, "otp": pyotp.TOTP(secret).now()}
 
 
-def failover(auth):
+def failover(auth, policies=False):
     """Stop one disposable replica at a time. Restore it even if a check fails."""
     compose = ["docker", "compose", "--env-file", ".env.staging", "-f", "compose.staging.yml"]
 
@@ -75,7 +75,16 @@ def failover(auth):
                 if response.status_code != 200 or response.json().get("query") != "books":
                     raise AssertionError(f"{replica} offline, request {index + 1} returned "
                                          f"HTTP {response.status_code} after {times[-1]} ms")
-            assert count() == before + 4
+                if response.headers.get("X-Nightwatch-Verdict") != "ALLOW":
+                    raise RuntimeError("Surviving replica changed the restored decision")
+            if count() != before + 4:
+                raise RuntimeError("Traffic accounting changed during failover")
+            if policies:
+                policy = call(OPERATOR + "/api/policies", headers=auth).json()
+                resolved = call(OPERATOR + "/api/reviews?state=resolved", headers=auth).json()["items"]
+                if (policy["version"] != 2 or len(resolved) != 1 or resolved[0]["label"] != "benign"
+                        or resolved[0]["revision"] != 1):
+                    raise RuntimeError("Policy rollback or investigation history lost on survivor")
             print(f"Verified traffic, existing session and counters while {replica} was offline. "
                   f"Slowest request took {max(times)} ms.", flush=True)
         finally:
@@ -207,7 +216,7 @@ def main():
         sleep(2)
     else:
         raise SystemExit("Dashboard or metrics data unavailable")
-    failover(auth)
+    failover(auth, args.policies)
 
 
 if __name__ == "__main__":
