@@ -1,6 +1,6 @@
 # NIGHTWATCH product status
 
-**Assessment at `3dc1f8b` on main.** NIGHTWATCH is a self-hosted web application firewall with enough operating tooling for a controlled shadow pilot. Its clearest first audience is a team responsible for a web application or API that knows its routes and can review samples of its traffic.
+**Current assessment · Private shadow pilot.** NIGHTWATCH is a self-hosted web application firewall with enough operating tooling for a controlled shadow pilot. Its clearest first audience is a team responsible for a web application or API that knows its routes and can review samples of its traffic.
 
 A visitor's request reaches the proxy first. The proxy checks traffic limits, detection rules and the application's active policy. In shadow mode the operator can see a would-block decision while the visitor continues to the application. A reviewer can label the event, an administrator can preview and publish a revised policy, and the team can roll that revision back. This gives the team a way to find rules that disrupt real users before enabling enforcement. [Request walkthrough](../README.md#follow-a-request) · [Operator guide](operations.md)
 
@@ -28,6 +28,46 @@ The original repository already had a working firewall and dashboard. The later 
 * **Performance.** In two private store installations, four-client p95 catalog forwarding improved from 26.91 to 23.21 ms and from 27.46 to 24.12 ms with eligible HTTPS connection reuse. Checkout p95 moved in both directions in separate order tests. The timings depend on the route, host and visitor mix. [Catalog measurements](woocommerce-https.json) · [Checkout measurements](woocommerce-checkout.json)
 * **Reliability.** CI exercises staging, WordPress, inference, application isolation, alert delivery, snapshot and recovery alongside the main test suite. The checks demonstrate the tested scenarios. Availability commitments need a representative deployment, an on-call owner and measured recovery objectives. [Release checks](https://github.com/CRAzyAbd/nightwatch/actions/runs/52373925788)
 * **Product readiness.** The evidence is strongest for observation, investigation, repeatable local deployment and recovery drills. Independent labels from the intended application, operator workload over time, deployment-specific false-block and latency budgets, privacy and retention settings, and multi-host operating evidence remain release work. [Evaluation record](evaluation.md) · [Private pilot](private-pilot.md)
+
+## Release assessment
+
+Run `ML_ENABLED=false python -m benchmark.readiness` to reproduce the [public assessment](readiness.json).
+Both candidates are on **hold** for automatic blocking.
+
+| Policy | Observed false blocks | 95% upper bound | Observed recall | 95% lower bound |
+| --- | ---: | ---: | ---: | ---: |
+| WordPress with both reviewed options | 1,084 / 21,309 | 5.39% | 18,319 / 33,697 | 53.83% |
+| crAPI scoped inventory | 0 / 180 | 2.09% | 186 / 389 | 42.90% |
+
+The project screens for a false-block upper bound of at most 1% and a recall lower bound
+of at least 50%. Wilson intervals assume independent observations. Replays with repeated
+inputs provide limited evidence. The [197 crAPI burst signals](public-apps.md#short-bursts-on-reviewed-crapi-routes)
+are review opportunities. They do not count toward block recall. Keep [Extra Trees ranking](public-apps.md#refining-extra-trees-review-priority)
+and [prediction caching](public-apps.md#cache-qualification-under-concurrent-workers) experimental.
+The [Elasticsearch rehearsal](operations.md#rehearse-elasticsearch-collection) covers local
+collection. Production event delivery needs a separate drill.
+
+### Evaluate a private pilot
+
+Use `ML_ENABLED=false python -m benchmark.readiness --evidence ../private-evidence.json`.
+Provide one JSON object for a single application, release and policy revision. Keep the
+file and supporting records private. Record the following fields.
+
+* `confusion` contains integer `tp`, `fp`, `tn` and `fn` counts from the same independent
+  later labelled sample. Count only engine blocks or shadow would-blocks as positive.
+  `critical_false_blocks` must be zero, with login, checkout and other critical paths exercised.
+* Supply an object with numeric `observed` and owner-approved `limit` for each of
+  `p95_added_ms`, `daily_review_minutes`, `restore_seconds` and `data_loss_seconds`. Measure
+  the 95th percentile of paired proxy overhead, operator time per day and both recovery
+  measures on the intended deployment. Agree on budgets before measurement.
+* Set each field to true only after verifying the corresponding evidence.
+  `independent_later_labels`, `critical_journeys_verified`, `rollback_verified`,
+  `multi_host_failover_verified`, `external_alerts_verified`, `retention_reviewed`,
+  `release_scan_passed` and `operator_assigned` are operator attestations.
+
+Missing evidence or exceeded limits return a hold and exit status 1 for a private assessment.
+Passing results advance to operator review. The command reads local aggregates and has no
+deployment permissions. Independently check the source records before making a release decision.
 
 ## Proposed path to a supported release
 

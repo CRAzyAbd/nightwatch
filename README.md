@@ -190,6 +190,12 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Detection validation
 
+**Release assessment · Private shadow pilot.** The latest WordPress candidate still blocked
+1,084 of 21,309 benign requests. The crAPI policy blocked 186 of 389 positives and its
+optional short-burst signal marked another 197 for review. Both public screens hold enforcement.
+[Release criteria and measurements](docs/product-status.md#release-assessment) ·
+[Elasticsearch rehearsal](docs/operations.md#rehearse-elasticsearch-collection)
+
 | Latest check | Result | Interpretation |
 | --- | --- | --- |
 | [November and synthetic cases](docs/public-apps.md#later-wordpress-window-and-api-checks) | 0 of 4,665 normal WordPress records blocked. All 264 synthetic checks passed. | Every normal November input had appeared in July. The earlier false blocks still matter. |

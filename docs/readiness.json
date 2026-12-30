@@ -1,0 +1,69 @@
+{
+  "crapi": {
+    "confusion": {
+      "fn": 203,
+      "fp": 0,
+      "tn": 180,
+      "tp": 186
+    },
+    "false_block_wilson95": [
+      0.0,
+      0.02089549792161305
+    ],
+    "holds": [
+      "false_block_upper_bound",
+      "recall_lower_bound",
+      "independent_later_labels",
+      "critical_journeys_verified",
+      "rollback_verified",
+      "multi_host_failover_verified",
+      "external_alerts_verified",
+      "retention_reviewed",
+      "release_scan_passed",
+      "operator_assigned",
+      "critical_false_blocks",
+      "p95_added_ms",
+      "daily_review_minutes",
+      "restore_seconds",
+      "data_loss_seconds"
+    ],
+    "recall_wilson95": [
+      0.4289660213666661,
+      0.5277595237144621
+    ],
+    "status": "hold"
+  },
+  "wordpress": {
+    "confusion": {
+      "fn": 15378,
+      "fp": 1084,
+      "tn": 20225,
+      "tp": 18319
+    },
+    "false_block_wilson95": [
+      0.048000357083492096,
+      0.053902594853582404
+    ],
+    "holds": [
+      "false_block_upper_bound",
+      "independent_later_labels",
+      "critical_journeys_verified",
+      "rollback_verified",
+      "multi_host_failover_verified",
+      "external_alerts_verified",
+      "retention_reviewed",
+      "release_scan_passed",
+      "operator_assigned",
+      "critical_false_blocks",
+      "p95_added_ms",
+      "daily_review_minutes",
+      "restore_seconds",
+      "data_loss_seconds"
+    ],
+    "recall_wilson95": [
+      0.5383160582271734,
+      0.5489517924463365
+    ],
+    "status": "hold"
+  }
+}
