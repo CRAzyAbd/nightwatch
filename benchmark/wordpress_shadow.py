@@ -105,6 +105,12 @@ def shop_and_editor(send, cases, actions):
     require(draft["status"] == "draft", "Unexpected publication")
     read = visit("heading_read", endpoint + "&context=edit", headers=headers).json()
     require(read["content"]["raw"] == mixed, "Heading or paragraph changed")
+    separator = '<!-- wp:separator -->\n<hr class="wp-block-separator has-alpha-channel-opacity"/>\n<!-- /wp:separator -->'
+    divided = "\n\n".join((mixed, separator, content))
+    draft = visit("separator_edit", endpoint, json={"content": divided}, headers=headers).json()
+    require(draft["status"] == "draft", "Unexpected publication")
+    read = visit("separator_read", endpoint + "&context=edit", headers=headers).json()
+    require(read["content"]["raw"] == divided, "Separator draft changed")
     for count in (2, 4, 12, 32):
         paragraphs = "\n\n".join(content.replace("Reading recommendations", f"Reading list {i}")
                                   for i in range(count))

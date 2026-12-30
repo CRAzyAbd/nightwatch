@@ -470,3 +470,23 @@ The simulator dispatches timestamp-ordered requests round-robin to independent b
 windows, including blocked requests in worker assignment. It bypasses IP controls and
 network scheduling. One conflicting input dominates burst counts. The report counts
 overlap once and keeps review-only signals separate from **47.81% block recall**.
+
+## WordPress rule locations
+
+Run `ML_ENABLED=false python -m benchmark.wordpress_causes ../nw-eval`.
+The [aggregate report](wordpress-causes.json) counts each blocked row once under
+the asset candidate, separating overlapping blockers from a single rule and its
+matching normalized input locations. Distinct counts are per label. Conflicts
+count occurrences also seen under the opposite label in that split.
+
+On July 19 the template rule alone matched paths on 574 benign and 402 positive
+rows. Of the benign rows, 134 shared their visible input with a positive. Sensitive
+paths alone contributed 264 benign and 171 positive rows. A proposed bare directory
+flag exception would lose one positive on July 18. None of these exceptions shipped.
+The public false-block count remains 1,084 of 21,309.
+
+With WORDPRESS_BLOCKS enabled, the SQL comment rule now distinguishes the exact
+default separator block from free text. Two previously blocked synthetic draft
+shapes passed. The [isolated store](wordpress-separators.json) saved the mixed
+draft unchanged, with 81 benign actions, zero would-blocks and one separate
+malformed control correctly flagged. Reproduce with `python scripts/check_wordpress.py --shop`.

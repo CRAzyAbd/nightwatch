@@ -142,6 +142,24 @@ class EditorTests(unittest.TestCase):
                         post(heading + self.text), dict(post(heading), url="/news")):
                 self.assertIn("NW-SQL-003", [r["id"] for r in engine.analyze(req)["matched_rules"]])
 
+    @patch.object(engine, "ML_AVAILABLE", False)
+    def test_separator_is_literal_and_scoped(self):
+        from benchmark.wordpress_causes import classify
+        separator = wordpress.SEPARATOR
+        for text in (separator, "\n\n".join([self.text, separator, self.text])):
+            req = post(text)
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="0"):
+                result = engine.analyze(req)
+                self.assertTrue(result["blocked"])
+                self.assertEqual(classify(result, ("POST", req["url"], req["body"], "application/json")),
+                                 "NW-SQL-003/body")
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="1"):
+                self.assertFalse(engine.analyze(req)["blocked"])
+                for bad in (post(text, title=separator), post(text, title="Issue #3"),
+                            post(text.replace("<hr", "<hr id=1")), post(text.replace("/wp:separator", "/wp:heading")),
+                            dict(req, url="/other")):
+                    self.assertTrue(engine.analyze(bad)["blocked"])
+
     def test_other_content_still_checked(self):
         with patch.dict(os.environ, WORDPRESS_BLOCKS="1"), patch.object(engine, "ML_AVAILABLE", False):
             for req in (post(self.text, title="Item #5"),

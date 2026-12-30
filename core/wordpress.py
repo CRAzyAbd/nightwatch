@@ -13,12 +13,15 @@ HEADING_START = "<!-- wp:heading -->"
 HEADING_END = "<!-- /wp:heading -->"
 HEADING = re.compile(re.escape(HEADING_START) + r'\s*<h2 class="wp-block-heading">[^<>]*</h2>\s*'
                      + re.escape(HEADING_END))
-MARKERS = (START, END, HEADING_START, HEADING_END)
+SEPARATOR_START = "<!-- wp:separator -->"
+SEPARATOR_END = "<!-- /wp:separator -->"
+SEPARATOR = SEPARATOR_START + '\n<hr class="wp-block-separator has-alpha-channel-opacity"/>\n' + SEPARATOR_END
+MARKERS = (START, END, HEADING_START, HEADING_END, SEPARATOR_START, SEPARATOR_END)
 
 
 def comment_body(req):
     body = req.get("body") or ""
-    if ((START not in body and HEADING_START not in body) or req.get("method") != "POST"
+    if ((START not in body and HEADING_START not in body and SEPARATOR_START not in body) or req.get("method") != "POST"
             or not POST_ROUTE.fullmatch(req.get("url", ""))):
         return None
     headers = req.get("headers") or {}
@@ -36,7 +39,7 @@ def comment_body(req):
     # an exact match for each block before excluding any structural marker.
     blocks = data["content"].split("\n\n", 32)
     if (len(blocks) > 32 or sum(body.count(marker) for marker in MARKERS) != 2 * len(blocks)
-            or not all(PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block) for block in blocks)):
+            or not all(block == SEPARATOR or PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block) for block in blocks)):
         return None
     # Require all literal pairs to be in this field, even with escaped JSON elsewhere.
     field = re.search(r'"content"\s*:\s*', body)

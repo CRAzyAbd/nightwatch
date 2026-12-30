@@ -9,7 +9,7 @@ from benchmark.public_apps import request
 from core import engine, profile
 
 
-def evaluate(routes, scored, *, empty_comment=False, assets=False):
+def policies(routes, *, empty_comment=False, assets=False):
     empty_comment = empty_comment or assets
     # This is a benchmark hypothesis only. Deployments must review each resource.
     candidate = {}
@@ -36,6 +36,11 @@ def evaluate(routes, scored, *, empty_comment=False, assets=False):
                 updated = dict(spec, read_only=True)
                 profile.parse(json.dumps({key: updated}))
                 candidate[key] = updated
+    return routes, candidate
+
+
+def evaluate(routes, scored, *, empty_comment=False, assets=False):
+    routes, candidate = policies(routes, empty_comment=empty_comment, assets=assets)
     paired = Paired()
     different = set()
     for (label, key), n in scored.items():
