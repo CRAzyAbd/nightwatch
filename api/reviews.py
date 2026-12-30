@@ -95,6 +95,7 @@ def list_cases():
 
 
 GUIDANCE = {
+    "PROFILE_READ_ONLY": "Confirm this exact resource accepts writes before changing its read-only policy.",
     "PROFILE_UNLISTED": "Verify the route against the closed API inventory and supported client versions.",
     "PROFILE_FIELD": "Compare the approved query and form fields with the application schema. Test any new field in shadow.",
     "PROFILE_ROUTE": "Check the route inventory and method with the application owner before drafting a new contract.",

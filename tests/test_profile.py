@@ -33,6 +33,31 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile.configured()
 
+    def test_read_only_is_explicit_and_exact(self):
+        spec = dict(limits={}, numeric=[], read_only=True)
+        routes = profile.parse(json.dumps({"GET /site.css": spec}))
+        for method in profile.WRITE_METHODS:
+            req = dict(method=method, url="/site.css?ver=1")
+            self.assertEqual(profile.deviation(routes, req), "READ_ONLY")
+            for mode in profile.MODES:
+                result = engine.analyze(req, route_policy=(routes, mode))
+                self.assertEqual(result["blocked"], mode != "monitor")
+                self.assertEqual(result["matched_rules"][-1]["id"], "PROFILE_READ_ONLY")
+        self.assertIsNone(profile.deviation(routes, dict(url="/site.css")))
+        self.assertEqual(profile.deviation(routes, dict(url="/site.css?other=1")), "FIELD")
+        for method, path in (("OPTIONS", "/site.css"), ("HEAD", "/site.css"),
+                             ("POST", "/site.css/other"), ("PUT", "/other.css")):
+            self.assertEqual(profile.deviation(routes, dict(method=method, url=path)), "ROUTE")
+        for value in (False, 1, "true", None):
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps({"GET /": dict(spec, read_only=value)}))
+        plain = dict(limits={}, numeric=[])
+        for invalid in ({"POST /a": spec}, {"@GET /{id}": spec},
+                        {"GET /a": spec, "DELETE /a": plain},
+                        {"GET /a/2": spec, "@PATCH /a/{id}": plain}):
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps(invalid))
+
     def test_reviewed_resource_flags(self):
         spec = {"limits": {"query.page": 1}, "numeric": ["query.page"], "review_bare_flag": True}
         routes = profile.parse(json.dumps({"GET /catalog": spec}))

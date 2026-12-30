@@ -422,3 +422,23 @@ workers. Four-worker p95 engine time rose from 194.96 to 199.00 microseconds on 
 and 157.29 to 158.96 on crAPI. VAmPI fell from 135.75 to 133.00. These single-host timings
 include rule evaluation. Keep caching experimental pending repeated deployment measurements.
 [Counts, evictions and timing](cache-workers.json)
+
+## WordPress read-only resources
+
+After confirming an exact resource never accepts writes, an owner can use
+`{"GET /theme/site.css":{"limits":{},"numeric":[],"read_only":true}}`.
+POST, PUT, PATCH and DELETE at that path produce PROFILE_READ_ONLY, even with
+a query string. Monitor mode reports the mismatch. Known-routes and block modes
+would block it. GET field checks and HEAD and OPTIONS handling stay unchanged.
+Conflicting write profiles, including matching templates, are rejected. Start in
+shadow mode and verify actual editor, upload, cache and plugin workflows.
+
+[Paired replay](wordpress-assets.json) compared the prior empty-comment candidate
+against 7,743 exact asset paths from fitting with no listed write route. The extension
+filter is an offline hypothesis only. The large draft exceeds the dashboard upload
+limit. Do not infer read-only semantics from a suffix in deployment. July 18 added
+115 positive blocks and July 19 added 104, with zero lost detections and zero new
+benign blocks on either day. July 19 recall rose from 54.36% to 54.67%. The 1,084
+existing false blocks remain. Both days informed this exploratory comparison.
+Run `ML_ENABLED=false python -m benchmark.flag_replay ../nw-eval --assets --split test`
+and repeat with `development`.

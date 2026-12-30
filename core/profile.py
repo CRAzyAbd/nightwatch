@@ -98,6 +98,17 @@ def closed(routes, key):
     return any("!" + "/".join(parts[:i+1]) in routes for i in range(1, min(9, len(parts))))
 
 
+WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
+
+
+def has_write_route(routes, path):
+    for method in WRITE_METHODS:
+        key = method + " " + path
+        if key in routes or any(t in routes for t in contracts.templates(key)):
+            return True
+    return False
+
+
 def parse(raw):
     routes = json.loads(raw, object_pairs_hook=contracts.unique_object, parse_constant=contracts.invalid_constant)
     if not isinstance(routes, dict) or not routes:
@@ -112,7 +123,10 @@ def parse(raw):
                     or not any(r.removeprefix("@").startswith(key[1:] + "/") for r in routes)):
                 raise ValueError("Closed inventory needs a literal prefix and a listed child route")
             continue
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit", "read_only"}
+                or ("read_only" in spec and (spec["read_only"] is not True
+                    or not re.fullmatch(r"GET /[^\s?#{}]*", key)
+                    or has_write_route(routes, key[4:])))
                 or ("shadow_burst_limit" in spec and (key.startswith("@")
                     or type(spec["shadow_burst_limit"]) is not int
                     or not 3 <= spec["shadow_burst_limit"] <= 300))
@@ -161,6 +175,9 @@ def deviation(routes, req):
         return "FIELD_COUNT"
     if key.startswith(("@", "!")):
         return "ROUTE"
+    method, _, path = key.partition(" ")
+    if method in WRITE_METHODS and routes.get("GET " + path, {}).get("read_only"):
+        return "READ_ONLY"
     spec = routes.get(contracts.resolve(routes, key))
     if spec is None:
         return "UNLISTED" if closed(routes, key) else "ROUTE"
