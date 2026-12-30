@@ -722,3 +722,21 @@ It fails if an input batch spans a second or the run finishes too early.
 expected reviews and 360 expected unflagged decisions. The p95 and p99 times
 were 3.066 and 3.568 ms per counter call. This measures Redis on loopback,
 excluding HTTP, storage and upstream processing.
+
+## Upstream authorization context
+
+Set `UPSTREAM_AUTH_CONTEXT=1` only for a trusted origin that independently
+authenticates each request and sets both response headers. It must overwrite
+any client-derived values. Use an authenticated, protected upstream connection.
+
+* X-Nightwatch-Identity accepts anonymous, authenticated or service.
+* X-Nightwatch-Authorization accepts allow or deny.
+
+NIGHTWATCH strips both reserved headers in both directions even when the feature
+is off. Only origin response headers feed the optional
+`nightwatch_upstream_authorization_total` counter. Missing, duplicate, incomplete
+or unrecognized context is counted separately. Review deny decisions paired with
+HTTP 2xx under the denied_success outcome. An application can legitimately use a
+success envelope for a denial, so confirm the actual application result. This is
+post-response telemetry. It neither grants access nor prevents actions. No
+user IDs, tokens or request data become metric labels.

@@ -30,7 +30,7 @@ from core.engine import analyze
 from core.profile import shadow_length_review
 from core.threat_intel import check_ip, block_ip
 from api.policies import active
-from api.operations import LENGTH_REVIEWS, REPEATS, observe_burst, observe_decision, stage
+from api.operations import LENGTH_REVIEWS, REPEATS, observe_authorization, observe_burst, observe_decision, stage
 from storage.db import log_request
 
 
@@ -54,6 +54,7 @@ SECURITY_HEADERS = {
 
 # ── Headers to strip when forwarding (hop-by-hop headers) ────────────
 HOP_BY_HOP = {
+    "x-nightwatch-identity", "x-nightwatch-authorization",
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailers", "transfer-encoding", "upgrade",
     "host", "x-nightwatch-surface", "forwarded", "x-real-ip", "x-forwarded-host",
@@ -113,7 +114,7 @@ def _forward_request(ip: str, verdict: str) -> Response:
         excluded = excluded | TRACE_HEADERS
     forward_headers = {
         k: v for k, v in request.headers.items()
-        if k.lower() not in excluded
+        if k.lower().replace("_", "-") not in excluded
     }
     if "trace" in g:
         forward_headers["traceparent"] = f"00-{g.trace['trace_id']}-{g.trace['span_id']}-01"
@@ -135,9 +136,12 @@ def _forward_request(ip: str, verdict: str) -> Response:
         # Build Flask response from backend response
         excluded = excluded | {"content-encoding", "content-length"}
         # Preserve repeated fields such as multiple Set-Cookie lines.
+        raw_headers = list(backend_resp.raw.headers.items())
+        if current_app.config.get("UPSTREAM_AUTH_CONTEXT"):
+            observe_authorization(raw_headers, backend_resp.status_code)
         response_headers = [
-            (k, v) for k, v in backend_resp.raw.headers.items()
-            if k.lower() not in excluded
+            (k, v) for k, v in raw_headers
+            if k.lower().replace("_", "-") not in excluded
         ]
 
         flask_resp = Response(

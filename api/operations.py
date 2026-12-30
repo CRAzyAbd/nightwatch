@@ -21,6 +21,25 @@ from core.regex_rules import list_attack_types
 from storage.db import db, BlockedIP
 
 REGISTRY = CollectorRegistry()
+AUTH_CONTEXT = Counter("nightwatch_upstream_authorization", "Backend authorization context on forwarded responses",
+                       ("identity", "decision", "outcome"), registry=REGISTRY)
+
+
+def observe_authorization(headers, status):
+    """Only accept one bounded category from each upstream response header."""
+    identity = [v for k, v in headers if k.lower() == "x-nightwatch-identity"]
+    decision = [v for k, v in headers if k.lower() == "x-nightwatch-authorization"]
+    if not identity and not decision:
+        AUTH_CONTEXT.labels("unknown", "unknown", "missing").inc()
+    elif (len(identity) != 1 or identity[0] not in ("anonymous", "authenticated", "service")
+          or len(decision) != 1 or decision[0] not in ("allow", "deny")):
+        AUTH_CONTEXT.labels("unknown", "unknown", "invalid").inc()
+    else:
+        outcome = "denied_success" if decision[0] == "deny" and 200 <= status < 300 else "reported"
+        AUTH_CONTEXT.labels(identity[0], decision[0], outcome).inc()
+
+
+
 FEEDBACK = Counter("nightwatch_feedback", "Review submissions including corrections", ("label",), registry=REGISTRY)
 for label in ("benign", "malicious", "uncertain"):
     FEEDBACK.labels(label)
@@ -169,6 +188,7 @@ def observe_burst(revision, req, content_type, limit, *, source_path=None):
 
 
 def configure_operations(app):
+    app.config["UPSTREAM_AUTH_CONTEXT"] = os.getenv("UPSTREAM_AUTH_CONTEXT") == "1"
     app.config["SECURITY_EVENTS"] = os.getenv("SECURITY_EVENTS") == "1"
     threshold = int(os.getenv("SHADOW_REPEAT_LIMIT", "0"))
     if not 0 <= threshold <= 300:
