@@ -145,6 +145,21 @@ This optional stream reports proxy decisions before delivery to the site. Monito
 confirms local output only. Configure buffering, retention and downstream acknowledgements in
 the collector. A slow stdout reader can add latency. The default setting is off.
 
+### Rehearse Elasticsearch collection
+
+Run `python -m scripts.check_elastic` from the repository root with the Python dependencies
+and Docker available. The first run downloads the pinned Elasticsearch 8.17.10 image.
+The check creates a temporary node with networking disabled, sends bulk operations through
+its loopback interface using Docker exec and removes the container and temporary volume.
+
+A fresh in-memory NIGHTWATCH app produces seven synthetic proxy decisions. A mock site
+answers forwarded calls and the repeat clock is fixed. The drill rejects leaked fixture
+values, indexes all seven JSON records by event ID, retries the same batch and expects
+seven duplicate conflicts. It retrieves every document and compares all fields, then
+checks two burst flags, one shadow block and five effective allows. Burst flags overlap
+the allows. A deployment still needs an authenticated transport, delivery monitoring,
+retention and a replay procedure for the chosen collector.
+
 ## Shadow mode
 
 Optional repeat telemetry is disabled by default. In shadow only, set `SHADOW_REPEAT_LIMIT` to a reviewed count from 1 to 300. The Prometheus counter `nightwatch_shadow_repeats_total` increments for every otherwise forwardable request exceeding that many identical observations within the last 60 seconds. It never changes verdicts, creates a case or identifies a user. Known would-blocks and IP denials are excluded.
