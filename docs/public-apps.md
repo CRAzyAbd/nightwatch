@@ -442,3 +442,31 @@ benign blocks on either day. July 19 recall rose from 54.36% to 54.67%. The 1,08
 existing false blocks remain. Both days informed this exploratory comparison.
 Run `ML_ENABLED=false python -m benchmark.flag_replay ../nw-eval --assets --split test`
 and repeat with `development`.
+
+## crAPI shadow coverage across workers
+
+Run `ML_ENABLED=false python -m benchmark.api_shadow ../nw-eval` for the
+[aggregate replay](api-shadow.json). It uses the existing closed GET inventories and
+one-second burst thresholds. It also tests an exploratory length signal on two
+synthetic account routes with at least 50 benign fit samples. The range spans the
+observed minimum and maximum email lengths plus a margin on each side equal to 25%
+of the maximum rounded down. No values or profiles are exported. This is a test of
+the synthetic generator's regularity. **Do not constrain real email addresses this way.**
+
+| Simulated workers | Positive blocks | Burst only | Length only | Neither of these signals nor a block |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 186 | 197 | 3 | 3 |
+| 2 | 186 | 194 | 3 | 6 |
+| 4 | 186 | 188 | 3 | 12 |
+| 8 | 186 | 176 | 3 | 24 |
+
+Each test row accounts for 389 positives. Zero of the 180 benign records were blocked
+or flagged by either signal. The development partition added three length reviews too.
+Widening the margin to 50% erased all six length signals across the two partitions.
+The combined replay includes fitting records. Both partitions informed exploration.
+Real operators need independently labelled data and a review budget.
+
+The simulator dispatches timestamp-ordered requests round-robin to independent bounded
+windows, including blocked requests in worker assignment. It bypasses IP controls and
+network scheduling. One conflicting input dominates burst counts. The report counts
+overlap once and keeps review-only signals separate from **47.81% block recall**.
