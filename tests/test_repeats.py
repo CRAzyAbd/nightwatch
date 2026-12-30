@@ -49,6 +49,42 @@ class RepeatTests(unittest.TestCase):
             self.assertEqual(client.get("/other").status_code, 200)
             self.assertFalse(observe.call_args.args[0].get("route_burst"))
 
+    def test_shared_shadow_configuration_and_unavailable_telemetry(self):
+        from redis.exceptions import ConnectionError
+        from core.repeats import SharedBurstWindow
+        with patch.dict(os.environ, SHADOW_BURST_SHARED="1", REDIS_URL="", POLICY_APP=""):
+            self.assertNotIn("burst_window", create_app().extensions)
+            with patch.dict(os.environ, WAF_MODE="shadow"):
+                with self.assertRaises(ValueError):
+                    create_app()
+                with patch("api.operations.backend") as backend:
+                    with self.assertRaises(ValueError):
+                        create_app()
+                    with patch.dict(os.environ, POLICY_APP="demo"):
+                        app = create_app()
+                    self.assertIsInstance(app.extensions["burst_window"], SharedBurstWindow)
+                    record = backend.return_value.register_script.return_value
+                    record.side_effect = [ConnectionError(), -1, 1]
+        routes = {"GET /catalog": dict(limits={}, numeric=[], shadow_burst_limit=3)}
+        def skipped(reason):
+            return REGISTRY.get_sample_value("nightwatch_shadow_burst_skips_total", {"reason": reason})
+        initial = [skipped(reason) for reason in ("redis", "capacity")]
+        def active():
+            from flask import g
+            g.policy_revision = 1
+            return routes, "known_routes"
+        with (patch("api.proxy.active", side_effect=active),
+              patch("api.proxy._forward_request", return_value="ok") as forward,
+              patch("api.proxy.observe_decision") as observe):
+            client = app.test_client()
+            for flag in (False, False, True):
+                self.assertEqual(client.get("/catalog").status_code, 200)
+                forward.assert_called_with("127.0.0.1", "ALLOW")
+                self.assertEqual(observe.call_args.args[0].get("route_burst", False), flag)
+            self.assertEqual([skipped(k) for k in ("redis", "capacity")], [n+1 for n in initial])
+            self.assertEqual(client.get("/catalog?unexpected=1").status_code, 200)
+            self.assertEqual(record.call_count, 3)
+
     def test_only_shadow_forwardable_requests_are_counted(self):
         self.assertNotIn("repeat_window", create_app().extensions)
         with patch.dict(os.environ, SHADOW_REPEAT_LIMIT="1"):

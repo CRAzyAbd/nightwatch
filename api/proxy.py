@@ -30,7 +30,7 @@ from core.engine import analyze
 from core.profile import shadow_length_review
 from core.threat_intel import check_ip, block_ip
 from api.policies import active
-from api.operations import BURSTS, LENGTH_REVIEWS, REPEATS, observe_decision, stage
+from api.operations import LENGTH_REVIEWS, REPEATS, observe_burst, observe_decision, stage
 from storage.db import log_request
 
 
@@ -223,9 +223,8 @@ def proxy(path):
             LENGTH_REVIEWS.inc()
             result["string_length_review"] = True
         limit = spec.get("shadow_burst_limit")
-        if limit and result["verdict"] != "BLOCK" and current_app.extensions["burst_window"].observe(
-                g.policy_revision, request.method, waf_request["url"], body, request.content_type or "", limit=limit):
-            BURSTS.inc()
+        if limit and result["verdict"] != "BLOCK" and observe_burst(
+                g.policy_revision, waf_request, request.content_type or "", limit):
             result["route_burst"] = True
         window = current_app.extensions.get("repeat_window")
         if window and result["verdict"] != "BLOCK" and window.observe(

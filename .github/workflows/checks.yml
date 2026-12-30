@@ -19,6 +19,8 @@ jobs:
       - run: ruff check --select E9,F63,F7,F82 .
       - run: python scripts/setup_env.py
       - run: docker compose config --quiet
+      - name: Verify bounded shared shadow bursts with disposable Redis
+        run: python -m scripts.check_shared_bursts
       - name: Check rules-only mode
         run: EXPECT_ML=0 ML_ENABLED=false python scripts/check.py
       - name: Require preserved rule coverage and visitor decisions

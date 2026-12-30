@@ -656,3 +656,28 @@ In shadow mode, a forwardable request outside any configured range increments
 event. Missing and non-string values remain subject to the normal JSON schema checks.
 There is no effect on scoring, forwarding or enforcement. A review may coincide with a
 burst, so use event IDs to count unique requests. No bounds are learned automatically.
+
+## Shared burst detection
+
+The one-second `shadow_burst_limit` window is local by default. For replicas with
+the same named `POLICY_APP`, policy database, `API_SECRET_KEY` and private `REDIS_URL`,
+set `WAF_MODE=shadow` and `SHADOW_BURST_SHARED=1` on every worker. Use a separate
+application name for each tenant. Restart all workers with the flag set to 0 to
+return to local windows. The 60-second repeat counter is always local.
+
+Redis uses its own clock and an atomic script. The application derives a scoped key
+and sends keyed request digests and numeric limits. The counter stores at most 1,024
+active inputs per application, with at most 300 timestamps per input. A revision
+change starts separate histories. Inactive entries expire after one second. Popular
+identical requests from different visitors can still combine. Restrict Redis access,
+verify script permissions and measure the additional round trip on the target network.
+
+Monitor `nightwatch_shadow_burst_skips_total` by reason. At capacity, existing windows
+continue updating while new inputs are skipped. A Redis error in this optional counter
+skips the observation. Neither case changes verdicts. Independent mandatory checks,
+including shared rate limits, still follow their usual outage policy.
+
+Run `python -m scripts.check_shared_bursts` with Docker. Eight clients submitted 200
+identical synthetic observations within one second at a limit of three and received
+197 flags. The disposable fixture checks scope, privacy, admission and expiry. This
+exercises a real Redis instance on one host. It does not measure a production cluster.

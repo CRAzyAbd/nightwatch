@@ -1,9 +1,19 @@
-"""Worker-local rolling counters for optional shadow telemetry."""
+"""Bounded rolling counters for optional shadow telemetry."""
 from collections import OrderedDict, deque
 from hashlib import blake2b
+import hmac
 import secrets
 from threading import Lock
 from time import monotonic
+
+
+def fingerprint(secret, revision, method, url, body, content_type):
+    digest = blake2b(key=secret, digest_size=16)
+    for field in (str(revision), method, url, body, content_type):
+        raw = field.encode("utf-8", "surrogatepass")
+        digest.update(len(raw).to_bytes(8, "big"))
+        digest.update(raw)
+    return digest.digest()
 
 
 class RepeatWindow:
@@ -21,12 +31,7 @@ class RepeatWindow:
         threshold = self.threshold if limit is None else limit
         if not 1 <= threshold <= self.threshold:
             raise ValueError("Invalid route threshold")
-        digest = blake2b(key=self._key, digest_size=16)
-        for field in (str(revision), method, url, body, content_type):
-            raw = field.encode("utf-8", "surrogatepass")
-            digest.update(len(raw).to_bytes(8, "big"))
-            digest.update(raw)
-        key = digest.digest()
+        key = fingerprint(self._key, revision, method, url, body, content_type)
         with self._lock:
             now = monotonic()
             q = self._buckets.pop(key, None)
@@ -40,3 +45,47 @@ class RepeatWindow:
             above = len(q) >= threshold
             q.append(now)
             return above
+
+
+# Keep only the last N timestamps. The Nth newest prior observation determines
+# whether this request exceeds N in (now - 1s, now]. Use Redis time across hosts.
+SHARED_WINDOW = """
+local t = redis.call('TIME')
+local now = t[1] * 1000000 + t[2]
+local cutoff = now - 1000000
+local limit = tonumber(ARGV[1])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', cutoff)
+if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2])
+    and not redis.call('ZSCORE', KEYS[1], KEYS[2]) then
+    return -1
+end
+redis.call('ZADD', KEYS[1], now, KEYS[2])
+redis.call('PEXPIRE', KEYS[1], 1000)
+local prior = redis.call('LINDEX', KEYS[2], limit - 1)
+redis.call('LPUSH', KEYS[2], string.format('%.0f', now))
+redis.call('LTRIM', KEYS[2], 0, limit - 1)
+redis.call('PEXPIRE', KEYS[2], 1000)
+if prior and tonumber(prior) > cutoff then return 1 end
+return 0
+"""
+
+
+class SharedBurstWindow:
+    """Atomic one-second shadow signal. None means capacity was exhausted."""
+
+    def __init__(self, client, secret, application, capacity=1024):
+        if not application or not 1 <= capacity <= 1024:
+            raise ValueError("Expected a named application and bounded capacity")
+        self.capacity = capacity
+        self._key = hmac.digest(secret.encode(), b"nightwatch/burst/v1/" + application.encode(), "sha256")
+        scope = blake2b(b"scope", key=self._key, digest_size=16).hexdigest()
+        self._prefix = "nightwatch:burst:{" + scope + "}:"
+        self._record = client.register_script(SHARED_WINDOW)
+
+    def observe(self, revision, method, url, body, content_type, *, limit):
+        if type(limit) is not int or not 3 <= limit <= 300:
+            raise ValueError("Invalid route threshold")
+        key = fingerprint(self._key, revision, method, url, body, content_type)
+        result = self._record(keys=[self._prefix + "active", self._prefix + key.hex()],
+                              args=[limit, self.capacity])
+        return None if result == -1 else result == 1

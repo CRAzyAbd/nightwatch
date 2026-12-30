@@ -28,6 +28,10 @@ REPEATS = Counter("nightwatch_shadow_repeats", "Forwardable requests over the lo
                   registry=REGISTRY)
 LENGTH_REVIEWS = Counter("nightwatch_shadow_string_lengths", "Forwardable requests outside reviewed JSON lengths",
                          registry=REGISTRY)
+BURST_SKIPS = Counter("nightwatch_shadow_burst_skips", "Missing shared burst observations",
+                      ("reason",), registry=REGISTRY)
+for reason in ("capacity", "redis"):
+    BURST_SKIPS.labels(reason)
 BURSTS = Counter("nightwatch_shadow_route_bursts", "Forwarded requests above reviewed one-second route limit",
                  registry=REGISTRY)
 SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
@@ -142,14 +146,39 @@ def observe_decision(result, source):
         ERRORS.labels("prediction").inc()
 
 
+def observe_burst(revision, req, content_type, limit):
+    try:
+        above = current_app.extensions["burst_window"].observe(
+            revision, req["method"], req["url"], req["body"], content_type, limit=limit)
+    except RedisError:
+        BURST_SKIPS.labels("redis").inc()
+        return False
+    if above is None:
+        BURST_SKIPS.labels("capacity").inc()
+        return False
+    if above:
+        BURSTS.inc()
+    return above
+
+
 def configure_operations(app):
     app.config["SECURITY_EVENTS"] = os.getenv("SECURITY_EVENTS") == "1"
     threshold = int(os.getenv("SHADOW_REPEAT_LIMIT", "0"))
     if not 0 <= threshold <= 300:
         raise ValueError("SHADOW_REPEAT_LIMIT must be between 0 and 300")
+    shared = os.getenv("SHADOW_BURST_SHARED", "0")
+    if shared not in ("0", "1"):
+        raise ValueError("SHADOW_BURST_SHARED must be 0 or 1")
     if app.config["WAF_MODE"] == "shadow":
-        from core.repeats import RepeatWindow
-        app.extensions["burst_window"] = RepeatWindow(300, seconds=1)
+        from core.repeats import RepeatWindow, SharedBurstWindow
+        if shared == "1":
+            client = backend()
+            if client is None or not app.config["POLICY_APP"]:
+                raise ValueError("Shared burst telemetry requires REDIS_URL and POLICY_APP")
+            app.extensions["burst_window"] = SharedBurstWindow(
+                client, app.config["SECRET_KEY"], app.config["POLICY_APP"])
+        else:
+            app.extensions["burst_window"] = RepeatWindow(300, seconds=1)
         if threshold:
             app.extensions["repeat_window"] = RepeatWindow(threshold)
     app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_BODY_BYTES", 1048576))
