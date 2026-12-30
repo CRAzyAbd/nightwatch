@@ -23,6 +23,9 @@ class CandidateTests(unittest.TestCase):
                             https_ready=True, previous=original, restored=original.copy())
         self.evidence = dict(identity, policy_revision=4, application="demo", verified_at=self.now.isoformat(),
                              confusion=dict(tp=90, fp=0, tn=1000, fn=10), critical_false_blocks=0)
+        self.evidence.update(frozen_at=(self.now - timedelta(hours=1)).isoformat(), critical_journeys=["login"],
+                             qualification=dict(samples=1100, covered=["login"], first=self.now.isoformat(),
+                                                last=self.now.isoformat()))
         self.evidence.update(dict.fromkeys(CHECKS, True))
         self.evidence.update({k: dict(observed=1, limit=2) for k in MEASURES})
 
@@ -32,7 +35,7 @@ class CandidateTests(unittest.TestCase):
                       dict(verified_at=(self.now + timedelta(hours=1)).isoformat())):
             result = check(self.inventory, self.receipt | delta, self.evidence, "demo", 4, 1, self.now)
             self.assertEqual(result["status"], "hold")
-        for delta in (dict(application="other"), dict(policy_revision=True), dict(verified_at="invalid"),
+        for delta in (dict(qualification={}), dict(application="other"), dict(policy_revision=True), dict(verified_at="invalid"),
                       dict(revision="0"*40), dict(rollback_verified=False), dict(critical_false_blocks=1)):
             result = check(self.inventory, self.receipt, self.evidence | delta, "demo", 4, 1, self.now)
             self.assertEqual(result["status"], "hold")

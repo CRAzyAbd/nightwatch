@@ -121,3 +121,46 @@ is controlled. The check cannot independently verify operator attestations, the
 source of traffic labels or multi-host availability. The staging rollback receipt
 supplements the application-specific rollback drill. Public replays and synthetic
 runs cannot qualify a customer deployment.
+
+## Deployment qualification from paired observations
+
+Before the [candidate release check](#candidate-release-check), freeze one
+application policy and image. Agree on critical journeys, budgets and a maximum
+age. Keep all inputs private. The signed evidence must now include the
+qualification summary, so regenerate older aggregate-only files.
+
+Create a plan with these exact fields.
+
+* Use the release inventory's `image` and `revision`, plus `application` and
+  integer `policy_revision`. Use UTC timestamps with offsets for `frozen_at`
+  and `verified_at`. The first marks the end of tuning and the second ends
+  the observation window.
+* Set `critical_journeys` to a nonempty list of distinct lowercase slugs such
+  as login and checkout. Supply all eight boolean attestations listed under
+  [private assessment](#evaluate-a-private-pilot). Set unverified items to false.
+* For `p95_added_ms` supply only the numeric limit. Include observed and limit
+  for daily_review_minutes, restore_seconds and data_loss_seconds.
+
+Join independently reviewed labels to exported shadow decisions offline.
+For each event provide a JSONL object containing only application, policy_revision,
+image, revision, event_id (32 lowercase hex digits), timestamp, label (benign or
+malicious), shadow_verdict (BLOCK, MONITOR or ALLOW), journey (a lowercase slug),
+direct_ms and proxy_ms. The last two must represent the same operation under
+comparable conditions. Collect timings on safe, isolated fixtures. Never repeat
+a real transaction for timing. Exclude raw paths, bodies and personal data.
+Event IDs must be unique. Validate completeness against the source externally.
+
+```sh
+ML_ENABLED=false python -m benchmark.qualification ../plan.json ../pairs.jsonl > ../evidence.json
+```
+
+The command rejects mixed scopes, duplicate IDs and observations outside the
+frozen window. It counts only shadow BLOCK as positive, requires benign coverage
+of each critical journey and computes nearest-rank p95 of individual differences
+(proxy minus direct), floored at zero. End-to-end latency alone cannot supply
+this metric. A budget failure returns nonzero. Inspect the aggregate with
+`python -m benchmark.readiness --evidence ../evidence.json`. Sign only reviewed
+evidence. The release check reconciles sample counts, journey coverage and
+freshness of the full window. A signature cannot prove independent labels,
+representativeness, truthful pairing or a complete export. Neither synthetic
+tests nor the public corpora qualify a customer deployment.

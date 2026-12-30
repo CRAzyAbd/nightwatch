@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 
+from benchmark.qualification import reconciled
 from benchmark.readiness import assess
 from core.contracts import unique_object, invalid_constant
 from core.deployment import valid_name
@@ -21,6 +22,8 @@ def check(inventory, receipt, evidence, application, policy_revision, hours, now
         raise ValueError("Invalid application, policy revision or maximum age")
     report = assess(evidence)
     holds = report["holds"]
+    if not reconciled(evidence, now, hours):
+        holds.append("qualification")
     image, revision = inventory.get("image"), inventory.get("revision")
     if (inventory.get("profile") != "rules" or not image_id(image)
             or not isinstance(revision, str) or not re.fullmatch("[a-f0-9]{40}", revision)):

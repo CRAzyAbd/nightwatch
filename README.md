@@ -190,6 +190,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Detection validation
 
+[WordPress match context](docs/public-apps.md#template-and-sensitive-path-context) · [Backend authorization signals](docs/operations.md#upstream-authorization-context) · [Hourly shadow baselines](docs/operations.md#hourly-shadow-baselines) · [Decision details](docs/operations.md#reading-decision-details)
+
+**[Two-replica endurance](docs/operations.md#five-minute-replica-endurance-check)** · The local HTTPS test recorded all 15,000 requests in five minutes with 7,500 per replica, zero errors and 8.16 ms p95 end-to-end latency. [Deployment qualification](docs/product-status.md#deployment-qualification-from-paired-observations) requires independently labeled outcomes and paired timing evidence from the intended application.
+
 **Release assessment · Private shadow pilot.** Both public evaluations still put automatic blocking on hold.
 
 | Application | Would block | What changed |
