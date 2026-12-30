@@ -70,3 +70,14 @@ def cart_comment_headers(req):
             or urlsafe_b64encode(signature).rstrip(b"=") != token[2].encode()):
         return None
     return {**headers, key: value[:token.start(2)]}
+
+
+def empty_comment(req):
+    """Recognize a blank comment form on a reviewed GET endpoint."""
+    if req.get("body") or req.get("method", "GET") != "GET":
+        return False
+    query = req["url"].partition("?")[2]
+    return len(query) <= 128 and bool(re.fullmatch(
+        r"comment=&comment_parent=[0-9]{1,10}&comment_post_ID=[1-9][0-9]{0,9}"
+        r"&submit=[a-zA-Z]+(?:(?:\+|%20)[a-zA-Z]+){0,3}", query
+    ))

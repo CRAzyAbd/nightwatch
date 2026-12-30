@@ -1,0 +1,190 @@
+{
+  "test": {
+    "baseline": {
+      "counts": {
+        "malicious": 33697,
+        "malicious_BLOCK": 18319,
+        "malicious_MONITOR": 14145,
+        "malicious_ALLOW": 1233,
+        "benign": 21309,
+        "benign_BLOCK": 1085,
+        "benign_ALLOW": 6231,
+        "benign_MONITOR": 13993
+      },
+      "confusion": {
+        "tp": 18319,
+        "fp": 1085,
+        "tn": 20224,
+        "fn": 15378
+      },
+      "precision": 0.9440836940836941,
+      "recall": 0.5436388996053061,
+      "false_block_rate": 0.05091745271950819,
+      "false_blocks_per_10000": 509.17,
+      "benign_monitor_rate": 0.6566708902341734,
+      "balanced_accuracy": 0.7463607234428989,
+      "wilson95": {
+        "false_block_rate": [
+          0.04804599044200813,
+          0.05395080163383268
+        ],
+        "recall": [
+          0.5383160582271734,
+          0.5489517924463365
+        ],
+        "precision": [
+          0.9407621342982283,
+          0.9472294559343526
+        ]
+      }
+    },
+    "candidate": {
+      "counts": {
+        "malicious": 33697,
+        "malicious_BLOCK": 18319,
+        "malicious_MONITOR": 14145,
+        "malicious_ALLOW": 1233,
+        "benign": 21309,
+        "benign_BLOCK": 1084,
+        "benign_ALLOW": 6231,
+        "benign_MONITOR": 13994
+      },
+      "confusion": {
+        "tp": 18319,
+        "fp": 1084,
+        "tn": 20225,
+        "fn": 15378
+      },
+      "precision": 0.9441323506674225,
+      "recall": 0.5436388996053061,
+      "false_block_rate": 0.05087052419165611,
+      "false_blocks_per_10000": 508.71,
+      "benign_monitor_rate": 0.6567178187620254,
+      "balanced_accuracy": 0.746384187706825,
+      "wilson95": {
+        "false_block_rate": [
+          0.048000357083492096,
+          0.053902594853582404
+        ],
+        "recall": [
+          0.5383160582271734,
+          0.5489517924463365
+        ],
+        "precision": [
+          0.94081201607107,
+          0.9472768590079005
+        ]
+      }
+    },
+    "changed_blocks": {
+      "added_benign": 0,
+      "added_malicious": 0,
+      "removed_benign": 1,
+      "removed_malicious": 0
+    },
+    "observed_improvement": true,
+    "comparison_holds": [],
+    "max_false_rate": 0.01,
+    "min_recall": 0.5,
+    "budget_holds": [
+      "false_block_upper_bound"
+    ],
+    "screen": "hold",
+    "changed_inputs": 1
+  },
+  "development": {
+    "baseline": {
+      "counts": {
+        "benign": 100197,
+        "benign_MONITOR": 40527,
+        "malicious": 261940,
+        "malicious_BLOCK": 176639,
+        "benign_ALLOW": 24489,
+        "malicious_MONITOR": 72731,
+        "malicious_ALLOW": 12570,
+        "benign_BLOCK": 35181
+      },
+      "confusion": {
+        "tp": 176639,
+        "fp": 35181,
+        "tn": 65016,
+        "fn": 85301
+      },
+      "precision": 0.8339108677178737,
+      "recall": 0.6743490875773078,
+      "false_block_rate": 0.35111829695499863,
+      "false_blocks_per_10000": 3511.18,
+      "benign_monitor_rate": 0.4044731878199946,
+      "balanced_accuracy": 0.6616153953111545,
+      "wilson95": {
+        "false_block_rate": [
+          0.348168560879244,
+          0.35407944856226115
+        ],
+        "recall": [
+          0.6725519500969296,
+          0.676141111329212
+        ],
+        "precision": [
+          0.832319939923721,
+          0.8354896844593773
+        ]
+      }
+    },
+    "candidate": {
+      "counts": {
+        "benign": 100197,
+        "benign_MONITOR": 40527,
+        "malicious": 261940,
+        "malicious_BLOCK": 176639,
+        "benign_ALLOW": 24489,
+        "malicious_MONITOR": 72731,
+        "malicious_ALLOW": 12570,
+        "benign_BLOCK": 35181
+      },
+      "confusion": {
+        "tp": 176639,
+        "fp": 35181,
+        "tn": 65016,
+        "fn": 85301
+      },
+      "precision": 0.8339108677178737,
+      "recall": 0.6743490875773078,
+      "false_block_rate": 0.35111829695499863,
+      "false_blocks_per_10000": 3511.18,
+      "benign_monitor_rate": 0.4044731878199946,
+      "balanced_accuracy": 0.6616153953111545,
+      "wilson95": {
+        "false_block_rate": [
+          0.348168560879244,
+          0.35407944856226115
+        ],
+        "recall": [
+          0.6725519500969296,
+          0.676141111329212
+        ],
+        "precision": [
+          0.832319939923721,
+          0.8354896844593773
+        ]
+      }
+    },
+    "changed_blocks": {
+      "added_benign": 0,
+      "added_malicious": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "observed_improvement": false,
+    "comparison_holds": [
+      "no_precision_gain"
+    ],
+    "max_false_rate": 0.01,
+    "min_recall": 0.5,
+    "budget_holds": [
+      "false_block_upper_bound"
+    ],
+    "screen": "hold",
+    "changed_inputs": 0
+  }
+}

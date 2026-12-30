@@ -362,3 +362,19 @@ preserved scores. Median WordPress engine time fell from 109 to 101 microseconds
 changes. Keep both experiments offline until representative ordering, concurrent workers,
 drift accounting and the meaning of missing predictions have been evaluated.
 [Per-application windows and counts](scoring-trial.json)
+
+## WordPress empty comment review
+
+For a reviewed exact GET route ending in `/wp-comments-post.php`, a policy owner may add
+`"review_empty_comment": true` alongside `limits` and `numeric`. Use only on endpoints
+confirmed to ignore bodyless GET submissions. This moves unexpected fields to monitoring
+in known-routes mode only for a blank comment followed by numeric parent and post IDs and
+a short alphabetic submit label. Independent rules, invalid known fields, duplicate fields,
+request bodies and strict mode retain enforcement.
+
+Retrospective replay against the prior resource-flag candidate changed one benign block
+to monitoring on July 19 (1,085 to 1,084 of 21,309). July 18 stayed at 35,181 false blocks.
+No positive blocks were lost. Both days informed this test. The default configuration
+keeps the option off. These rates still exceed the pilot budget.
+Run `ML_ENABLED=false python -m benchmark.flag_replay ../nw-eval --empty-comment --split test`
+and repeat with `development`. [Paired decisions](empty-comment.json)

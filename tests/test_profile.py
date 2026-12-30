@@ -57,6 +57,22 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile.parse(json.dumps({"GET /catalog": dict(spec, review_bare_flag=bad)}))
 
+    def test_reviewed_empty_comment(self):
+        spec = dict(limits={}, numeric=[], review_empty_comment=True)
+        routes = profile.parse(json.dumps({"GET /wp-comments-post.php": spec}))
+        url = "/wp-comments-post.php?comment=&comment_parent=0&comment_post_ID=12&submit=Post+Comment"
+        policy = routes, "known_routes"
+        result = engine.analyze({"url": url}, route_policy=policy)
+        self.assertEqual(result["verdict"], "MONITOR")
+        self.assertEqual(result["matched_rules"][-1]["id"], "PROFILE_EMPTY_COMMENT")
+        self.assertTrue(engine.analyze({"url": url}, route_policy=(routes, "block"))["blocked"])
+        for req in ({"url": url, "body": "text"}, {"url": url + "&comment="},
+                    {"url": url.replace("comment=", "comment=text")},
+                    {"url": url, "headers": {"X-Test": "<script>demo</script>"}}):
+            self.assertTrue(engine.analyze(req, route_policy=policy)["blocked"])
+        with self.assertRaises(ValueError):
+            profile.parse(json.dumps({"GET /other": spec}))
+
     def test_shapes(self):
         for url, reason in [("/items?page=11", None), ("/items?page=next", "TYPE"),
                             ("/items?page=1&page=2", "MULTIPLICITY"), ("/other", "ROUTE"),

@@ -1,6 +1,6 @@
 """Optional exact-route profile for stable form and query APIs."""
 from collections import Counter, defaultdict
-from core import contracts
+from core import contracts, wordpress
 from functools import lru_cache
 import json
 import os
@@ -112,7 +112,10 @@ def parse(raw):
                     or not any(r.removeprefix("@").startswith(key[1:] + "/") for r in routes)):
                 raise ValueError("Closed inventory needs a literal prefix and a listed child route")
             continue
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment"}
+                or ("review_empty_comment" in spec and (spec["review_empty_comment"] is not True
+                    or not key.startswith("GET /") or not key.endswith("/wp-comments-post.php")
+                    or set(spec) != {"limits", "numeric", "review_empty_comment"}))
                 or ("review_bare_flag" in spec and (spec["review_bare_flag"] is not True
                     or not key.startswith("GET /") or key.endswith("/") or "json" in spec
                     or "required_form" in spec))
@@ -137,7 +140,7 @@ MODES = ("monitor", "known_routes", "block")
 
 def enforces(mode, reason):
     """Incomplete inventories may still enforce constraints on listed routes."""
-    return mode == "block" or (mode == "known_routes" and reason not in ("ROUTE", "BARE_FLAG"))
+    return mode == "block" or (mode == "known_routes" and reason not in ("ROUTE", "BARE_FLAG", "EMPTY_COMMENT"))
 
 
 def configured():
@@ -158,8 +161,12 @@ def deviation(routes, req):
     spec = routes.get(contracts.resolve(routes, key))
     if spec is None:
         return "UNLISTED" if closed(routes, key) else "ROUTE"
+    unknown = False
     for name, count in Counter(n for n, _ in pairs).items():
         if name not in spec["limits"]:
+            if spec.get("review_empty_comment"):
+                unknown = True
+                continue
             # Only an unencoded, single flag on an explicitly reviewed resource.
             if (spec.get("review_bare_flag") and not req.get("body")
                     and re.fullmatch(r"[A-Za-z0-9_-]{1,32}", req["url"].partition("?")[2])):
@@ -169,6 +176,8 @@ def deviation(routes, req):
             return "MULTIPLICITY"
     if any(n in spec["numeric"] and not numeric(v) for n, v in pairs):
         return "TYPE"
+    if unknown:
+        return "EMPTY_COMMENT" if wordpress.empty_comment(req) else "FIELD"
     if "query_requires" in spec:
         values = dict(pairs)  # Validator and multiplicity checks require single values here.
         for name, condition in spec["query_requires"].items():
