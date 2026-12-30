@@ -111,6 +111,12 @@ def shop_and_editor(send, cases, actions):
     require(draft["status"] == "draft", "Unexpected publication")
     read = visit("separator_read", endpoint + "&context=edit", headers=headers).json()
     require(read["content"]["raw"] == divided, "Separator draft changed")
+    for words in ("<strong>New</strong> books", "A <em>short</em> list", "<strong>New</strong> <em>today</em>"):
+        styled = content.replace("Reading recommendations", words)
+        draft = visit("inline_edit", endpoint, json={"content": styled}, headers=headers).json()
+        require(draft["status"] == "draft", "Unexpected publication")
+        read = visit("inline_read", endpoint + "&context=edit", headers=headers).json()
+        require(read["content"]["raw"] == styled, "Inline formatting changed")
     for count in (2, 4, 12, 32):
         paragraphs = "\n\n".join(content.replace("Reading recommendations", f"Reading list {i}")
                                   for i in range(count))

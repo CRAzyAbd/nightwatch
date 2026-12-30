@@ -160,6 +160,26 @@ class EditorTests(unittest.TestCase):
                             dict(req, url="/other")):
                     self.assertTrue(engine.analyze(bad)["blocked"])
 
+    @patch.object(engine, "ML_AVAILABLE", False)
+    def test_inline_policy_keeps_other_checks(self):
+        def styled(words):
+            return post(self.text.replace("New arrivals", words))
+        for words in ("<strong>New</strong> books", "A <em>short</em> list",
+                      "<strong>New</strong> <em>today</em>", "<em>hi</em>"*16):
+            req = styled(words)
+            original = req["body"]
+            for blocks, inline in (("0", "1"), ("1", "0"), ("1", "1")):
+                with patch.dict(os.environ, WORDPRESS_BLOCKS=blocks, WORDPRESS_INLINE=inline):
+                    self.assertEqual(engine.analyze(req)["blocked"], blocks != "1" or inline != "1")
+                    self.assertEqual(req["body"], original)
+        with patch.dict(os.environ, WORDPRESS_BLOCKS="1", WORDPRESS_INLINE="1"):
+            for words in ("<em>hi</strong>", "<em>Issue #3</em>", "<em>hi</em>"*17,
+                          "<strong><em>hi</em></strong>", "<em id=x>hi</em>", "<b>hi</b>"):
+                self.assertTrue(engine.analyze(styled(words))["blocked"])
+            req = styled("<em>hi</em>")
+            self.assertTrue(engine.analyze(dict(req, url="/other"))["blocked"])
+            self.assertTrue(engine.analyze(dict(req, headers={**req["headers"], "X-Test": "#3"}))["blocked"])
+
     def test_other_content_still_checked(self):
         with patch.dict(os.environ, WORDPRESS_BLOCKS="1"), patch.object(engine, "ML_AVAILABLE", False):
             for req in (post(self.text, title="Item #5"),

@@ -19,7 +19,20 @@ SEPARATOR = SEPARATOR_START + '\n<hr class="wp-block-separator has-alpha-channel
 MARKERS = (START, END, HEADING_START, HEADING_END, SEPARATOR_START, SEPARATOR_END)
 
 
-def comment_body(req):
+INLINE = re.compile(r"<(strong|em)>[^<>]+</\1>")
+
+
+def inline_paragraph(block):
+    # A bounded number of literal sibling tags, without nesting or attributes.
+    start, end = START + "\n<p>", "</p>\n" + END
+    if not block.startswith(start) or not block.endswith(end):
+        return False
+    text = block[len(start):-len(end)]
+    remaining, count = INLINE.subn("", text, count=17)
+    return 1 <= count <= 16 and "<" not in remaining and ">" not in remaining
+
+
+def comment_body(req, *, inline=False):
     body = req.get("body") or ""
     if ((START not in body and HEADING_START not in body and SEPARATOR_START not in body) or req.get("method") != "POST"
             or not POST_ROUTE.fullmatch(req.get("url", ""))):
@@ -39,7 +52,8 @@ def comment_body(req):
     # an exact match for each block before excluding any structural marker.
     blocks = data["content"].split("\n\n", 32)
     if (len(blocks) > 32 or sum(body.count(marker) for marker in MARKERS) != 2 * len(blocks)
-            or not all(block == SEPARATOR or PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block) for block in blocks)):
+            or not all(block == SEPARATOR or PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block)
+                       or (inline and inline_paragraph(block)) for block in blocks)):
         return None
     # Require all literal pairs to be in this field, even with escaped JSON elsewhere.
     field = re.search(r'"content"\s*:\s*', body)

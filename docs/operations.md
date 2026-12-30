@@ -803,3 +803,18 @@ completed all 15,000 scheduled calls, with 7,500 per replica and 15,000 matching
 SQL decisions. No requests failed or missed their slots. Median latency was
 6.81 ms, p95 was 8.16 ms and p99 was 9.05 ms. These include upstream time.
 They do not measure added latency relative to a direct connection.
+
+### WordPress inline formatting
+
+For a reviewed WordPress origin, enable both `WORDPRESS_BLOCKS=1` and
+`WORDPRESS_INLINE=1` to recognize standard paragraph blocks with up to
+16 unnested strong or em pairs per paragraph. Both options default off.
+Only literal structural block comments are excluded from the SQL comment
+check. Inline text, attributes, other fields and independent rules retain
+inspection. Unsupported markup falls back to the normal rule.
+
+[Isolated editor rehearsal](wordpress-inline.json) verified three previously
+blocked formatted drafts by reading back their exact contents. All 87 benign
+actions avoided a block, with the malformed control still detected.
+Run `python scripts/check_wordpress.py --shop`. This is a synthetic editor
+improvement. It does not resolve the public WordPress path false positives.

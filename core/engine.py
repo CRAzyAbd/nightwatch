@@ -145,7 +145,7 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True, sk
         inspected = targets
         if rule.id == "NW-SQL-003":
             if os.getenv("WORDPRESS_BLOCKS") == "1":
-                body = wordpress.comment_body(request)
+                body = wordpress.comment_body(request, inline=os.getenv("WORDPRESS_INLINE") == "1")
                 if body is not None:
                     inspected = _collect_targets(dict(request, body=body))
             if os.getenv("WOOCOMMERCE_CART_TOKENS") == "1":
