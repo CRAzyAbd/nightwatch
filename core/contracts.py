@@ -110,16 +110,28 @@ def valid_constraints(spec, fields):
             elif (fields.get(name) != ["number"] or len(values) != 2 or
                   any(type(v) is not int or abs(v) >= 2**53 for v in values) or values[0] > values[1]):
                 return False
+    if "required_when" in spec:
+        conditions = spec["required_when"]
+        if not isinstance(conditions, dict) or not 1 <= len(conditions) <= 32:
+            return False
+        for target, condition in conditions.items():
+            if target not in fields or not isinstance(condition, dict) or len(condition) != 1:
+                return False
+            selector, value = next(iter(condition.items()))
+            if (selector == target or selector not in spec["required"]
+                    or value not in spec.get("enum", {}).get(selector, [])):
+                return False
     return True
 
 
 def valid(spec):
     if not isinstance(spec, dict) or not {"fields", "required"} <= set(spec) <= {
-            "fields", "required", "enum", "integer_range"}:
+            "fields", "required", "enum", "integer_range", "required_when"}:
         return False
     fields, required = spec["fields"], spec["required"]
-    return (isinstance(fields, dict) and len(fields) <= 128 and valid_constraints(spec, fields)
+    return (isinstance(fields, dict) and len(fields) <= 128
             and isinstance(required, list) and all(isinstance(k, str) and k in fields for k in required)
+            and valid_constraints(spec, fields)
             and all(isinstance(v, list) and v and all(t in TYPES.values() for t in v)
                     for v in fields.values()))
 
@@ -141,4 +153,8 @@ def check(spec, req):
     for name, (lo, hi) in spec.get("integer_range", {}).items():
         if name in fields and (type(fields[name]) is not int or not lo <= fields[name] <= hi):
             return "JSON_RANGE"
+    for target, condition in spec.get("required_when", {}).items():
+        selector, value = next(iter(condition.items()))
+        if fields.get(selector) == value and target not in fields:
+            return "JSON_CONDITION"
     return None

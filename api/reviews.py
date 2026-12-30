@@ -105,6 +105,7 @@ GUIDANCE = {
     "PROFILE_FORM_REQUIRED": "Verify that every supported form sends the required key, including alternate clients.",
     "PROFILE_JSON_REQUIRED": "Review required fields for partial updates before testing a schema change.",
     "PROFILE_JSON_TYPE": "Compare JSON types across supported versions of the client.",
+    "PROFILE_JSON_CONDITION": "Verify the selected option requires the dependent field across supported clients.",
     "PROFILE_JSON_ENUM": "Check supported public options for the deployed application version.",
     "PROFILE_JSON_RANGE": "Verify the field requires an integer and confirm both bounds with the application owner.",
     "PROFILE_JSON_FIELD": "Check the payload schema for a newly supported property.",

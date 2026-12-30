@@ -681,3 +681,30 @@ Run `python -m scripts.check_shared_bursts` with Docker. Eight clients submitted
 identical synthetic observations within one second at a limit of three and received
 197 flags. The disposable fixture checks scope, privacy, admission and expiry. This
 exercises a real Redis instance on one host. It does not measure a production cluster.
+
+## Conditional API fields and source bursts
+
+An owner can require a field when another required field selects a documented
+enum value. This example requires an address for shipping. It checks presence
+and type. Address validity and account permissions remain application responsibilities.
+
+```json
+{"POST /order":{"limits":{},"numeric":[],"shadow_source_limit":3,
+ "json":{"fields":{"delivery":["string"],"address":["string"]},
+ "required":["delivery"],"enum":{"delivery":["ship","collect"]},
+ "required_when":{"address":{"delivery":"ship"}}}}}
+```
+
+A missing dependent field produces PROFILE_JSON_CONDITION. Start in monitor
+mode. Known-routes and block modes enforce this owner-supplied contract.
+Use at most 32 conditions, one selector per dependent field.
+
+For exact routes, shadow_source_limit (3–300) counts forwardable requests from
+one proxy-visible source to the same method and path within one second, across
+different bodies and queries. It uses the local or shared burst backend with a
+separate keyed fingerprint. It sets the source_burst event flag and increments
+nightwatch_shadow_source_bursts_total without changing decisions. The flag
+does not export addresses. Verify proxy trust first. Shared IPs can combine
+unrelated users and counters share the burst capacity. Deduplicate overlapping
+signals by event ID. The public crAPI replay lacks client identity, so coverage
+for this option is based on synthetic tests only.

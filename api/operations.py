@@ -32,6 +32,8 @@ BURST_SKIPS = Counter("nightwatch_shadow_burst_skips", "Missing shared burst obs
                       ("reason",), registry=REGISTRY)
 for reason in ("capacity", "redis"):
     BURST_SKIPS.labels(reason)
+SOURCE_BURSTS = Counter("nightwatch_shadow_source_bursts", "Forwardable route bursts from one source",
+                        registry=REGISTRY)
 BURSTS = Counter("nightwatch_shadow_route_bursts", "Forwarded requests above reviewed one-second route limit",
                  registry=REGISTRY)
 SHADOW = Counter("nightwatch_shadow", "Original engine decisions in shadow mode", ("verdict",), registry=REGISTRY)
@@ -109,6 +111,7 @@ def export_decision(result, source):
         "rules": [rule["id"] for rule in result["matched_rules"]],
         "risk": result["risk_score"],
         "string_length_review": result.get("string_length_review", False),
+        "source_burst": result.get("source_burst", False),
         "route_burst": result.get("route_burst", False),
         "ml_review": result.get("ml_review", False),
     }
@@ -146,10 +149,13 @@ def observe_decision(result, source):
         ERRORS.labels("prediction").inc()
 
 
-def observe_burst(revision, req, content_type, limit):
+def observe_burst(revision, req, content_type, limit, *, source_path=None):
+    # Keep the two histories disjoint even for identical requests and policy versions.
+    source = source_path is not None
+    args = (("source:" + str(revision), req["method"], source_path, req["ip"], "") if source else
+            (revision, req["method"], req["url"], req["body"], content_type))
     try:
-        above = current_app.extensions["burst_window"].observe(
-            revision, req["method"], req["url"], req["body"], content_type, limit=limit)
+        above = current_app.extensions["burst_window"].observe(*args, limit=limit)
     except RedisError:
         BURST_SKIPS.labels("redis").inc()
         return False
@@ -157,7 +163,7 @@ def observe_burst(revision, req, content_type, limit):
         BURST_SKIPS.labels("capacity").inc()
         return False
     if above:
-        BURSTS.inc()
+        (SOURCE_BURSTS if source else BURSTS).inc()
     return above
 
 

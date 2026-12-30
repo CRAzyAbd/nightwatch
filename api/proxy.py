@@ -226,6 +226,10 @@ def proxy(path):
         if limit and result["verdict"] != "BLOCK" and observe_burst(
                 g.policy_revision, waf_request, request.content_type or "", limit):
             result["route_burst"] = True
+        source_limit = spec.get("shadow_source_limit")
+        if source_limit and result["verdict"] != "BLOCK" and observe_burst(
+                g.policy_revision, waf_request, "", source_limit, source_path=request.path):
+            result["source_burst"] = True
         window = current_app.extensions.get("repeat_window")
         if window and result["verdict"] != "BLOCK" and window.observe(
                 g.policy_revision, request.method, waf_request["url"], body, request.content_type or ""):
