@@ -131,6 +131,13 @@ def shadow_length_review(spec, req):
         for name, (lo, hi) in bounds.items())
 
 
+def valid_hourly(spec):
+    hours = spec["shadow_hourly_limits"]
+    return ("shadow_burst_limit" in spec and isinstance(hours, dict) and 1 <= len(hours) <= 24
+            and all(re.fullmatch(r"(?:[01][0-9]|2[0-3])", hour) and type(limit) is int and 3 <= limit <= 300
+                    for hour, limit in hours.items()))
+
+
 def parse(raw):
     routes = json.loads(raw, object_pairs_hook=contracts.unique_object, parse_constant=contracts.invalid_constant)
     if not isinstance(routes, dict) or not routes:
@@ -145,7 +152,8 @@ def parse(raw):
                     or not any(r.removeprefix("@").startswith(key[1:] + "/") for r in routes)):
                 raise ValueError("Closed inventory needs a literal prefix and a listed child route")
             continue
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit", "read_only", "shadow_string_lengths", "shadow_source_limit"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit", "read_only", "shadow_string_lengths", "shadow_source_limit", "shadow_hourly_limits"}
+                or ("shadow_hourly_limits" in spec and not valid_hourly(spec))
                 or ("shadow_string_lengths" in spec and not valid_shadow_lengths(key, spec))
                 or ("read_only" in spec and (spec["read_only"] is not True
                     or not re.fullmatch(r"GET /[^\s?#{}]*", key)

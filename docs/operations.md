@@ -740,3 +740,28 @@ HTTP 2xx under the denied_success outcome. An application can legitimately use a
 success envelope for a denial, so confirm the actual application result. This is
 post-response telemetry. It neither grants access nor prevents actions. No
 user IDs, tokens or request data become metric labels.
+
+## Hourly shadow baselines
+
+Run `python -m benchmark.hourly store ../routes.json ../peaks.jsonl` privately.
+Supply one independently reviewed aggregate per exact route and UTC hour per day.
+Peak counts identical forwardable inputs in a rolling one-second interval across
+the same worker topology used in deployment. Each JSONL line looks like this.
+
+```json
+{"application":"store","route":"GET /shop","day":"2026-01-01","hour":12,"peak":5,"label":"benign"}
+```
+
+The draft uses the latest 28 observed days per hour, requiring at least seven.
+It proposes the lower median plus three lower median absolute deviations, with
+a minimum of three. Suggestions above 300 are withheld. Mixed applications,
+unreviewed labels, duplicate hours and routes without an exact shadow_burst_limit
+are rejected. Compare on a separate later period including promotions and quiet
+days. Rerun as patterns change. No policy is published by this command.
+
+After review, copy a route's desired hours into its policy, for example
+`"shadow_hourly_limits":{"12":5}` alongside `"shadow_burst_limit":3`.
+Omitted hours use the fallback. Remove obsolete overrides explicitly. A limit
+change starts a separate one-second history and can undercount near the boundary.
+Keep UTC clocks aligned. This affects shadow alerts only. A source-address
+threshold is independent. No incoming traffic automatically changes a baseline.

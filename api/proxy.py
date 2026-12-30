@@ -227,8 +227,14 @@ def proxy(path):
             LENGTH_REVIEWS.inc()
             result["string_length_review"] = True
         limit = spec.get("shadow_burst_limit")
+        window_revision = g.policy_revision
+        if "shadow_hourly_limits" in spec:
+            hour = time.strftime("%H", time.gmtime())
+            limit = spec["shadow_hourly_limits"].get(hour, limit)
+            # Local deques have a fixed capacity. Split history at a limit change.
+            window_revision = f"hourly:{g.policy_revision}:{limit}"
         if limit and result["verdict"] != "BLOCK" and observe_burst(
-                g.policy_revision, waf_request, request.content_type or "", limit):
+                window_revision, waf_request, request.content_type or "", limit):
             result["route_burst"] = True
         source_limit = spec.get("shadow_source_limit")
         if source_limit and result["verdict"] != "BLOCK" and observe_burst(
