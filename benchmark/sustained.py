@@ -132,16 +132,20 @@ def verify_completed(result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--high-scale", action="store_true", help="200/s and 250/s followed by eight minutes at 200/s")
     modes.add_argument("--scale", action="store_true", help="Three minutes each at 100/s then 150/s in the 12000/minute lab")
     modes.add_argument("--extended", action="store_true", help="Six minutes at 75/s on the 6000/minute lab")
     modes.add_argument("--endurance", action="store_true", help="Five minutes with separate replica accounting")
     args = parser.parse_args()
-    both = args.endurance or args.extended or args.scale
+    both = args.endurance or args.extended or args.scale or args.high_scale
     seconds = 360 if args.extended else 300 if args.endurance else SECONDS
     rate = 75 if args.extended else RATE
     workers = 16 if args.extended else 12 if args.endurance else WORKERS
     quota = 12000 if args.scale else 6000 if args.extended else 4000
     stages = [(180, 20, 100), (180, 30, 150)] if args.scale else [(seconds, workers, rate)]
+    if args.high_scale:
+        quota = 20000
+        stages = [(180, 40, 200), (180, 50, 250), (480, 40, 200)]
     login = call(OPERATOR + "/auth/login", "POST",
                  json=credentials())
     login.raise_for_status()

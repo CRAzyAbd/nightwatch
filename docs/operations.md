@@ -1124,3 +1124,9 @@ named application. Matching new block cases, including shadow would-blocks,
 enter the escalated queue with a versioned system event in the same database
 transaction. Administrators accept the handoff through Investigate. An empty
 setting disables automatic escalation. Feedback remains an operator decision.
+
+The high_scale workflow input uses the disposable 20,000/minute quota
+and `--high-scale`. It schedules 36,000 calls at 200/s, 45,000 at 250/s
+and another 96,000 at 200/s over eight minutes. Each stage verifies its
+own replica counts and PostgreSQL total. All three require zero errors
+and zero missed slots for the run to pass.
