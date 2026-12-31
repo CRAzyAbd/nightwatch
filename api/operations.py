@@ -36,6 +36,13 @@ DENIALS = Counter("nightwatch_denial_correlation", "Upstream denials by rolling 
                   ("outcome",), registry=REGISTRY)
 
 
+# Seed bounded counter series so Prometheus can see the first increment.
+for band in ("quiet", "low", "review", "urgent"):
+    TRIAGE.labels(band)
+for outcome in ("within_limit", "repeated", "capacity", "redis", "unattributed"):
+    DENIALS.labels(outcome)
+
+
 def _observe_denial(headers, identity):
     if not has_app_context() or "denial_window" not in current_app.extensions:
         return

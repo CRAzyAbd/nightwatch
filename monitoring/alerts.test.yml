@@ -70,3 +70,26 @@ tests:
       - eval_time: 90s
         alertname: NightwatchCaseEscalated
         exp_alerts: []
+  - name: urgent decisions aggregate across replicas, exclude review and clear
+    interval: 1m
+    input_series:
+      - series: 'nightwatch_behavior_total{job="nightwatch",instance="first",band="urgent"}'
+        values: '0 0 0 0 0 6 6 6 6 6 6 6'
+      - series: 'nightwatch_behavior_total{job="nightwatch",instance="second",band="urgent"}'
+        values: '0 0 0 0 0 5 5 5 5 5 5 5'
+      - series: 'nightwatch_behavior_total{job="nightwatch",instance="first",band="review"}'
+        values: '0+50x12'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: NightwatchUrgentBehavior
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: NightwatchUrgentBehavior
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Repeated urgent behavior decisions"
+              action: "Review the behavioral trend and upstream denials. Confirm telemetry coverage before taking action."
+      - eval_time: 11m
+        alertname: NightwatchUrgentBehavior
+        exp_alerts: []

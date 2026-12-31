@@ -972,3 +972,30 @@ at 74.97/s with zero errors and matching replica and SQL counts. Nine late
 starts failed the original no-skip gate. No workers were exhausted. The
 maximum delay was 54.252 ms against a 13.33 ms slot. The memory savings
 did not resolve scheduling reliability on this host.
+
+### Deployment reports and incident history
+
+In Overview, expand **Deployment health** and choose a JSON report saved
+from `python -m benchmark.release_check`. The local preview checks the
+four group totals and reconciles the holds. It displays passed, failed
+and missing checks without uploading the file. Clear removes the preview,
+as does sign-out. The 64 KiB limit applies to the report. Select the
+generated result only. Keep signing keys and the evidence files private.
+The preview cannot authenticate a report or establish its freshness.
+Use the signed CLI procedure for the current candidate.
+
+Grafana's **NIGHTWATCH · Traffic and health** dashboard includes six
+additional panels below the original twelve. The deployment stat expects
+two scrape targets, with separate history per replica. A successful
+scrape only shows that metrics are reachable. Verify dependency readiness
+separately. The behavior and denial charts show per-minute rates averaged
+over five minutes across replicas, with a separate observation gap chart.
+The incident timeline shows firing NIGHTWATCH alerts over the selected
+time range. A blank period can indicate missing observations. Check
+scrape history before declaring recovery. History is limited by the
+retention and lifetime of the staging Prometheus instance.
+
+The initial `NightwatchUrgentBehavior` warning requires an estimated ten
+urgent responses in five minutes sustained for one minute. Calibrate
+this threshold against the pilot's operator workload. The alert has no
+enforcement effect. Local staging delivery remains disabled by default.

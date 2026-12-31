@@ -369,7 +369,13 @@
     #policy-panel textarea { resize:vertical }
     #policy-diff { white-space:pre-wrap; overflow:auto; max-height:460px; overflow-wrap:anywhere }
     #policy-panel button:disabled { opacity:.45; cursor:default }
-    #behavior { margin-bottom:16px }
+    #behavior, #release-report { margin-bottom:16px }
+    #release-report summary { cursor:pointer; font-weight:600; font-size:14px }
+    #release-report p { color:var(--text-dim); font-size:13px; margin:10px 0; line-height:1.6 }
+    #release-file { max-width:100%; font-family:var(--font-m); font-size:12px }
+    #release-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:12px }
+    #release-grid section { padding:14px; background:var(--ink); border-radius:12px; font-size:13px; overflow-wrap:anywhere }
+    #release-grid progress { display:block; width:100%; height:8px; margin-top:10px; accent-color:var(--blue) }
     #behavior-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:10px }
     #behavior-grid div { padding:10px; background:var(--ink); border-radius:10px; font-size:12px; color:var(--text-dim) }
     #behavior-grid strong { display:block; margin-top:6px; color:var(--blue); font:600 19px var(--font-m); overflow-wrap:anywhere }
@@ -833,6 +839,16 @@
       <div class="sub">currently active</div>
     </div>
   </div>
+
+  <details class="card glass glass-edge" id="release-report">
+    <summary>Deployment health · Inspect a local report</summary>
+    <p>Choose JSON output from benchmark.release_check. The file stays in this browser tab.
+    This preview cannot verify signatures or authorize a deployment.</p>
+    <input type="file" id="release-file" accept=".json,application/json" aria-label="Local release report">
+    <button class="filter-btn" id="release-clear">Clear</button>
+    <p role="status" id="release-result"></p>
+    <div id="release-grid"></div>
+  </details>
 
   <section class="card glass glass-edge" id="behavior" aria-label="Live behavior">
     <div class="card-head"><h3>Live behavior</h3>
@@ -1921,6 +1937,8 @@ policyEl('apply').onclick = async ()=>{
   if(await policyCall('',reviewedPolicy)) await loadPolicies();
 };
 function resetAdvisories(){
+  clearRelease();
+  document.getElementById('release-report').open=false;
   behaviorPrevious=behaviorSample=null;
   behaviorToggle.setAttribute('aria-pressed','false');
   behaviorToggle.classList.remove('active');
@@ -2039,6 +2057,68 @@ function drawSpark(key, values) {
 // ══════════════════════════════════════════════════
 //  LOAD DATA
 // ══════════════════════════════════════════════════
+const releaseFile=document.getElementById('release-file');
+const releaseGrid=document.getElementById('release-grid');
+const releaseResult=document.getElementById('release-result');
+let reportRevision=0;
+function clearRelease(){
+  reportRevision++;
+  releaseFile.value='';
+  releaseGrid.replaceChildren();
+  releaseResult.textContent='';
+}
+document.getElementById('release-clear').onclick=clearRelease;
+releaseFile.onchange=async()=>{
+  const file=releaseFile.files[0], session=_token;
+  clearRelease();
+  const revision=reportRevision;
+  if(!file || !session) return;
+  try {
+    if(file.size>65536) throw Error();
+    const report=JSON.parse(await file.text());
+    if(revision!==reportRevision || session!==_token) return;
+    const groups={detection:5,operations:6,recovery:4,release:8};
+    const health=report.health;
+    const fragment=document.createDocumentFragment();
+    let passed=0, failed=0, missing=0;
+    const issues=new Set();
+    for(const [name,total] of Object.entries(groups)){
+      const row=health.groups[name];
+      if(row.total!==total || !Number.isInteger(row.passed) || row.passed<0 ||
+         !Array.isArray(row.failed) || !Array.isArray(row.missing) ||
+         row.failed.length+row.missing.length+row.passed!==total) throw Error();
+      passed+=row.passed;
+      failed+=row.failed.length;
+      missing+=row.missing.length;
+      const card=document.createElement('section'), bar=document.createElement('progress');
+      const label=name.charAt(0).toUpperCase()+name.slice(1);
+      bar.max=total;
+      bar.value=row.passed;
+      bar.setAttribute('aria-label',label+' checks passed');
+      card.append(label+' · '+row.passed+' / '+total,bar);
+      for(const [reason,items] of [['Failed',row.failed],['Missing',row.missing]]){
+        for(const key of items){
+          if(typeof key!=='string' || !/^[a-z0-9_]{1,64}$/.test(key) || issues.has(key)) throw Error();
+          issues.add(key);
+          const line=document.createElement('p');
+          line.textContent=reason+' · '+key.replaceAll('_',' ');
+          card.append(line);
+        }
+      }
+      fragment.append(card);
+    }
+    if(health.total!==23 || health.passed!==passed || health.failed!==failed || health.missing!==missing ||
+       !Array.isArray(report.holds) || report.holds.length!==issues.size ||
+       !report.holds.every(key=>issues.delete(key)) ||
+       report.status!==(passed===23?'operator_review':'hold')) throw Error();
+    releaseGrid.append(fragment);
+    releaseResult.textContent='Local preview · '+(passed===23?'Operator review':'Hold')+
+      ' · '+passed+' of 23 passed · '+failed+' failed · '+missing+' missing';
+  } catch {
+    if(revision===reportRevision && session===_token)
+      releaseResult.textContent='Choose a consistent 23-check release report up to 64 KiB.';
+  }
+};
 const behaviorToggle = document.getElementById('behavior-toggle');
 let behaviorSample = null, behaviorPrevious = null;
 function renderBehavior() {

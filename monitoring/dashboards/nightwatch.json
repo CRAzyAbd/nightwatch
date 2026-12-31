@@ -2,7 +2,7 @@
   "title": "NIGHTWATCH · Traffic and health",
   "uid": "nightwatch",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "timezone": "browser",
   "refresh": "10s",
   "time": {
@@ -399,6 +399,298 @@
           "refId": "A",
           "expr": "histogram_quantile(0.95, sum by (le, stage) (rate(nightwatch_stage_seconds_bucket[5m])))",
           "legendFormat": "{{stage}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Deployment · reporting replicas",
+      "description": "Successful scrapes from the two configured replicas. Missing data is unknown. Check /readyz separately.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nw-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(up{job=\"nightwatch\"})",
+          "legendFormat": "Reporting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "state-timeline",
+      "title": "Replica scrape history",
+      "description": "Each row tracks the reachability of a replica. Gaps indicate missing observations.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nw-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "color": "red",
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "color": "green",
+                  "text": "Reporting",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 48,
+        "w": 16,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"nightwatch\"}",
+          "legendFormat": "{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          }
+        }
+      ],
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Behavior · reviews per minute",
+      "description": "Five-minute moving rates per priority band across replicas. Excludes quiet decisions.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nw-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (band) (rate(nightwatch_behavior_total{job=\"nightwatch\",band=~\"review|urgent\"}[5m]))",
+          "legendFormat": "{{band}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Denial correlation · events per minute",
+      "description": "Repeated, unattributed and within-limit denial outcomes. Requires upstream authorization context and a configured threshold.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nw-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (outcome) (rate(nightwatch_denial_correlation_total{job=\"nightwatch\",outcome=~\"repeated|unattributed|within_limit\"}[5m]))",
+          "legendFormat": "{{outcome}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "state-timeline",
+      "title": "Incident timeline · firing alerts",
+      "description": "Each segment indicates a firing NIGHTWATCH alert. Missing scrapes can leave gaps. Check the replica history before assuming recovery.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nw-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "color": "red",
+                  "text": "Firing",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "ALERTS{alertstate=\"firing\",alertname=~\"Nightwatch.+\"}",
+          "legendFormat": "{{alertname}} {{instance}} {{dependency}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          }
+        }
+      ],
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Observation gaps · events per minute",
+      "description": "Shared capacity and cache failures in burst and denial windows. Anonymous and invalid subjects are charted separately above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nw-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "60 * sum by (reason) (rate(nightwatch_shadow_burst_skips_total{job=\"nightwatch\"}[5m]))",
+          "legendFormat": "Burst · {{reason}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nw-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "60 * sum by (outcome) (rate(nightwatch_denial_correlation_total{job=\"nightwatch\",outcome=~\"capacity|redis\"}[5m]))",
+          "legendFormat": "Denial · {{outcome}}",
           "datasource": {
             "type": "prometheus",
             "uid": "nw-prom"

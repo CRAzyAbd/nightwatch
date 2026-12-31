@@ -207,6 +207,11 @@ def main():
                           auth=grafana_auth, params={"query": "sum(nightwatch_requests_total)"})
             if (panels.ok and panel_queries(panels.json()["dashboard"]) == expected and metric.ok
                     and any(float(row["value"][1]) >= 40 for row in metric.json()["data"]["result"])):
+                for panel_id, _, queries in expected:
+                    for expr in queries:
+                        result = call(GRAFANA + "/api/datasources/proxy/uid/nw-prom/api/v1/query",
+                                      auth=grafana_auth, params={"query": expr})
+                        assert result.ok and result.json()["status"] == "success", panel_id
                 print(f"Grafana loaded {len(expected)} panels. Prometheus collected at least 40 requests.")
                 if args.failover:
                     break

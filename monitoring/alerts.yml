@@ -52,3 +52,10 @@ groups:
         annotations:
           summary: "An investigation needs administrator review"
           action: "Open Investigate, select Escalated and accept the handoff."
+      - alert: NightwatchUrgentBehavior
+        expr: sum(increase(nightwatch_behavior_total{job="nightwatch",band="urgent"}[5m])) >= 10
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Repeated urgent behavior decisions"
+          action: "Review the behavioral trend and upstream denials. Confirm telemetry coverage before taking action."
