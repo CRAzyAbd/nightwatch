@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from core.limits import backend
+from core.behavior import priority
 from core.engine import ML_AVAILABLE
 from core.regex_rules import list_attack_types
 from storage.db import db, BlockedIP
@@ -25,6 +26,10 @@ from storage.db import db, BlockedIP
 REGISTRY = CollectorRegistry()
 AUTH_CONTEXT = Counter("nightwatch_upstream_authorization", "Backend authorization context on forwarded responses",
                        ("identity", "decision", "outcome"), registry=REGISTRY)
+
+
+TRIAGE = Counter("nightwatch_behavior", "Forwardable decisions by advisory priority",
+                 ("band",), registry=REGISTRY)
 
 
 DENIALS = Counter("nightwatch_denial_correlation", "Upstream denials by rolling correlation outcome",
@@ -47,6 +52,7 @@ def _observe_denial(headers, identity):
         return
     outcome = "capacity" if repeated is None else "repeated" if repeated else "within_limit"
     DENIALS.labels(outcome).inc()
+    return repeated is True
 
 
 def observe_authorization(headers, status):
@@ -62,7 +68,10 @@ def observe_authorization(headers, status):
         outcome = "denied_success" if decision[0] == "deny" and 200 <= status < 300 else "reported"
         AUTH_CONTEXT.labels(identity[0], decision[0], outcome).inc()
         if decision[0] == "deny":
-            _observe_denial(headers, identity[0])
+            repeated = _observe_denial(headers, identity[0])
+            if has_app_context() and "behavior_signals" in g:
+                g.behavior_signals.update(denial=True, repeated_denial=repeated is True,
+                                          denied_success=outcome == "denied_success")
 
 
 
@@ -161,6 +170,8 @@ def export_decision(result, source):
         "route_burst": result.get("route_burst", False),
         "ml_review": result.get("ml_review", False),
     }
+    if "behavior" in result:
+        event["behavior"] = result["behavior"]
     line = (json.dumps(event, separators=(",", ":")) + "\n").encode()
     try:
         # A single bounded write keeps concurrent container workers on separate lines.
@@ -182,7 +193,13 @@ def observe_decision(result, source):
                 MODEL.labels("failed").inc()
             else:
                 MODEL.labels("changed" if result["ml_changed_verdict"] else "unchanged").inc()
-    if current_app.config["SECURITY_EVENTS"]:
+    # Only hold the event until upstream context arrives for forwarded requests.
+    if source == "engine" and result["verdict"] != "BLOCK":
+        g.behavior_signals = {key: result.get(key, False) for key in
+                              ("source_burst", "route_burst", "repeat", "string_length_review", "ml_review")}
+        if current_app.config["SECURITY_EVENTS"]:
+            g.pending_decision = (result, source)
+    elif current_app.config["SECURITY_EVENTS"]:
         export_decision(result, source)
     if result.get("shadow_verdict"):
         SHADOW.labels(result["shadow_verdict"]).inc()
@@ -227,7 +244,7 @@ def behavior_snapshot():
              "nightwatch_shadow_route_bursts_total": "routes",
              "nightwatch_shadow_repeats_total": "repeats",
              "nightwatch_shadow_string_lengths_total": "lengths"}
-    counts = dict.fromkeys([*names.values(), "denied", "mismatch", "repeated_denials", "gaps"], 0)
+    counts = dict.fromkeys([*names.values(), "denied", "mismatch", "repeated_denials", "gaps", "urgent", "review"], 0)
     shared = bool(os.getenv("PROMETHEUS_MULTIPROC_DIR"))
     scope = socket.gethostname() + ("" if shared else ":" + str(os.getpid()))
     key = current_app.config["SECRET_KEY"].encode()
@@ -241,6 +258,8 @@ def behavior_snapshot():
                 counts["denied"] += int(value)
                 if labels["outcome"] == "denied_success":
                     counts["mismatch"] += int(value)
+            elif name == "nightwatch_behavior_total" and labels["band"] in ("urgent", "review"):
+                counts[labels["band"]] += int(value)
             elif name == "nightwatch_denial_correlation_total":
                 if labels["outcome"] == "repeated":
                     counts["repeated_denials"] += int(value)
@@ -315,6 +334,13 @@ def configure_operations(app):
         if "proxy_start" in g:
             elapsed = time.perf_counter() - g.proxy_start
             DURATION.observe(elapsed)
+            signals = g.pop("behavior_signals", None)
+            if signals is not None:
+                behavior = priority(signals)
+                TRIAGE.labels(behavior["band"]).inc()
+                if "pending_decision" in g:
+                    result, source = g.pop("pending_decision")
+                    export_decision(dict(result, behavior=behavior), source)
             if "trace" in g:
                 response.headers["X-Nightwatch-Trace-Id"] = g.trace["trace_id"]
                 current_app.logger.info("proxy_trace %s", json.dumps(

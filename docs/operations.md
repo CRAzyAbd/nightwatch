@@ -930,3 +930,28 @@ checks under `health` after verifying signatures. Invalid signatures or
 unreadable inputs abort evaluation. Any hold still gives exit 1. A perfect
 score advances only to operator review. This offline assessment neither
 changes policy nor replaces the live `/readyz` dependency check.
+
+### Behavioral priority
+
+For each forwardable decision, NIGHTWATCH combines only signals from that
+request and its response. With security events enabled, the decision is
+written at response finalization so upstream denials can be included.
+Enforcement blocks are still exported immediately. The new `behavior`
+object contains a score, a band and the contribution of each selected
+signal. No identifiers are added. A failed or missing upstream observation
+does not imply authorization. Check telemetry gaps separately.
+
+| Signal family | Points, highest applicable value per row |
+| --- | --- |
+| Authorization | Denial reported with 2xx 60, repeated denial 45, ordinary denial 10 |
+| Traffic | Source burst 30, route burst 20, repeated request 15 |
+| Payload | Reviewed length exception 15 |
+| Model | Advisory model review 10 |
+
+Sum the rows, capped at 100. Quiet is zero, low is 1–29, review is 30–59
+and urgent starts at 60. For example, a repeated denial plus a source
+burst scores 75 even if a route burst also fired. These initial weights
+are triage heuristics. They do not represent probabilities or change the
+verdict. `nightwatch_behavior_total` counts each eligible decision once by
+band. The dashboard shows review and urgent counts. Signals depend on the
+configured shadow, model and authorization settings.

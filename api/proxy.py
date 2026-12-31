@@ -244,6 +244,7 @@ def proxy(path):
         if window and result["verdict"] != "BLOCK" and window.observe(
                 g.policy_revision, request.method, waf_request["url"], body, request.content_type or ""):
             REPEATS.inc()
+            result["repeat"] = True
         result = dict(result, shadow_verdict=result["verdict"])
         if result["verdict"] == "BLOCK":
             result.update(verdict="MONITOR", blocked=False)
