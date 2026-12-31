@@ -66,6 +66,34 @@ class SustainedTests(TestCase):
             with self.assertRaises(RuntimeError):
                 sustained.verify(report | dict(per_minute=report["per_minute"][:-1]))
 
+    def test_scale_stage_accounting_and_error_stop(self):
+        response = Mock()
+        response.json.return_value = dict(token="test", max_requests=12000, window_seconds=60)
+        def stats(n):
+            result = Mock()
+            result.json.return_value = {"total_requests": n}
+            return result
+        for error in (1, 0):
+            first = dict(completed=17999, skipped=1, errors=error, per_minute=[dict(completed=17999)])
+            second = dict(completed=27000, skipped=0, errors=0, per_minute=[dict(completed=9000)]*3)
+            with (patch("sys.argv", ["sustained","--scale"]), patch("builtins.print"),
+                  patch.object(sustained, "credentials"), patch.object(sustained, "datetime") as date,
+                  patch.object(sustained, "call", side_effect=[response,response,stats(0),stats(17999),
+                                                               stats(17999),stats(44999),response]),
+                  patch.object(sustained, "replica_counts", side_effect=[
+                      dict(waf=1,peer=1),dict(waf=9000,peer=9001),
+                      dict(waf=9000,peer=9001),dict(waf=22500,peer=22501)]),
+                  patch.object(sustained, "sample", return_value=(1, True)),
+                  patch.object(sustained, "run", side_effect=[first,second]) as run):
+                date.now.return_value.hour=12
+                with self.assertRaisesRegex(RuntimeError, "response failures" if error else "Missed scheduled"):
+                    sustained.main()
+                self.assertEqual(run.call_args_list[0].args,(180,20,100))
+                self.assertEqual(run.call_count,1 if error else 2)
+                if not error:
+                    self.assertEqual(run.call_args_list[1].args,(180,30,150))
+                    self.assertEqual(second["replicas"],dict(waf=13500,peer=13500))
+
     def test_late_completion_stays_in_scheduled_minute(self):
         from concurrent.futures import Future
 

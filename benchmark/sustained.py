@@ -111,10 +111,16 @@ print(int(sum(values)))
 
 
 def verify(result):
-    if "scheduled" in result and (result["completed"] != result["scheduled"] or
-                                  sum(m["completed"] for m in result["per_minute"]) != result["scheduled"]):
+    if result["skipped"]:
+        raise RuntimeError("Missed scheduled slots")
+    verify_completed(result)
+
+
+def verify_completed(result):
+    if "scheduled" in result and (result["completed"] + result["skipped"] != result["scheduled"]
+                                  or sum(m["completed"] for m in result["per_minute"]) != result["completed"]):
         raise RuntimeError("Incomplete scheduled traffic")
-    if result["skipped"] or result["errors"] or result["recorded"] != result["completed"]:
+    if not result["completed"] or result["errors"] or result["recorded"] != result["completed"]:
         raise RuntimeError("Missed slots, response failures or inconsistent request totals")
     if "replicas" in result:
         hits = result["replicas"]
@@ -126,14 +132,16 @@ def verify(result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--scale", action="store_true", help="Three minutes each at 100/s then 150/s in the 12000/minute lab")
     modes.add_argument("--extended", action="store_true", help="Six minutes at 75/s on the 6000/minute lab")
     modes.add_argument("--endurance", action="store_true", help="Five minutes with separate replica accounting")
     args = parser.parse_args()
-    both = args.endurance or args.extended
+    both = args.endurance or args.extended or args.scale
     seconds = 360 if args.extended else 300 if args.endurance else SECONDS
     rate = 75 if args.extended else RATE
     workers = 16 if args.extended else 12 if args.endurance else WORKERS
-    quota = 6000 if args.extended else 4000
+    quota = 12000 if args.scale else 6000 if args.extended else 4000
+    stages = [(180, 20, 100), (180, 30, 150)] if args.scale else [(seconds, workers, rate)]
     login = call(OPERATOR + "/auth/login", "POST",
                  json=credentials())
     login.raise_for_status()
@@ -147,21 +155,31 @@ def main():
         if config["max_requests"] != quota or config["window_seconds"] != 60:
             raise SystemExit(f"Use only the isolated {quota}/minute staging profile.")
         now = datetime.now(timezone.utc)
-        if now.hour == 23 and now.minute >= 59 - seconds // 60:
+        if now.hour == 23 and now.minute >= 59 - sum(s for s, _, _ in stages) // 60:
             raise SystemExit("Wait until after UTC midnight for consistent daily counters.")
         if not all(sample(i)[1] for i in range(len(CASES))):
             raise SystemExit("Unexpected demo backend or verdict. Stopping.")
-        before = totals()
-        if both:
-            baseline = replica_counts()
-        print(f"Preflight passed. Measuring {seconds} seconds at {rate} scheduled requests/s.", flush=True)
-        result = run(seconds, workers, rate)
-        result.update(scheduled=seconds*rate, target_rps=rate, workers=workers)
-        if both:
-            result["replicas"] = {k: v - baseline[k] for k, v in replica_counts().items()}
-        result["recorded"] = totals() - before
-        print(json.dumps(result, indent=2))
-        verify(result)
+        missed = False
+        for seconds, workers, rate in stages:
+            before = totals()
+            if both:
+                baseline = replica_counts()
+            print(f"Preflight passed. Measuring {seconds} seconds at {rate} scheduled requests/s.", flush=True)
+            result = run(seconds, workers, rate)
+            result.update(scheduled=seconds*rate, target_rps=rate, workers=workers)
+            if both:
+                result["replicas"] = {k: v - baseline[k] for k, v in replica_counts().items()}
+            result["recorded"] = totals() - before
+            print(json.dumps(result, indent=2), flush=True)
+            # An isolated scheduling miss still fails the overall gate. Only
+            # proceed if every dispatched request reconciled without errors.
+            verify_completed(result)
+            if result["skipped"]:
+                missed = True
+            else:
+                verify(result)
+        if missed:
+            raise RuntimeError("Missed scheduled slots")
     finally:
         call(OPERATOR + "/auth/logout", "POST", headers=auth)
 

@@ -1,5 +1,11 @@
 name: NIGHTWATCH replica endurance
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: Run the 100 and 150 requests per second stages
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -10,7 +16,7 @@ jobs:
     env:
       COMPOSE_FILE: compose.staging.yml
       COMPOSE_PROJECT_NAME: nw-endurance
-      RATE_LIMIT_REQUESTS: "6000"
+      RATE_LIMIT_REQUESTS: ${{ inputs.scale && '12000' || '6000' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,7 +32,7 @@ jobs:
           python scripts/setup_tls.py
           docker compose --env-file .env.staging up -d --build --wait --wait-timeout 150
       - name: Reconcile scheduled slots, HTTPS responses, both replicas and PostgreSQL
-        run: python -m benchmark.sustained --extended
+        run: python -m benchmark.sustained ${{ inputs.scale && '--scale' || '--extended' }}
       - name: Remove disposable services and volumes
         if: always() && hashFiles('.env.mfa') != ''
         run: docker compose --env-file .env.staging down -v

@@ -1070,3 +1070,16 @@ again to return to individual cases. Group repeats restores the original
 route-specific folding. `GET /api/reviews?group=incidents` uses the existing
 operator permissions and page filters. Its groups return case IDs, times
 and route counts without source addresses or a persistent identity.
+
+### Two-stage replica load test
+
+On a disposable loopback stack using the demo backend only, choose the
+**scale** input in the replica endurance workflow or follow the sustained
+HTTPS procedure with `RATE_LIMIT_REQUESTS=12000` for both replicas and
+`python -m benchmark.sustained --scale`. Do not raise the production quota.
+The fixed targets are 18,000 calls over three minutes at 100/s, then 27,000
+over three minutes at 150/s. The client permits at most 20 and 30 concurrent
+calls respectively. Each stage has independent replica and SQL baselines.
+A response failure or count mismatch stops the run. A client scheduling
+miss allows the second measurement only when all sent calls reconciled.
+Any miss still fails the overall test. Latencies cover completed calls.
