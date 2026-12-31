@@ -3,13 +3,13 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 
 from benchmark.attribution import wordpress
 from benchmark.flag_replay import policies
+from benchmark.precision import Paired
 from benchmark.public_apps import request
 from core import engine, profile
-from benchmark.precision import Paired
-import re
 
 
 def evaluate(folder):
@@ -17,11 +17,17 @@ def evaluate(folder):
     routes, later = wordpress(folder, "test")
     _, policy = policies(routes, assets=True)
     groups = {}
+    prior_benign_blocks = Counter(benign=0, malicious=0)
     for (label, key), count in later.items():
-        if label != "benign":
+        prior_benign = ("benign", key) in prior and ("malicious", key) not in prior
+        if label != "benign" and not prior_benign:
             continue
         result = engine.analyze(request(key), route_policy=(policy, "known_routes"))
         if not result["blocked"]:
+            continue
+        if prior_benign:
+            prior_benign_blocks[label] += count
+        if label != "benign":
             continue
         blockers = sorted(rule["id"] for rule in result["matched_rules"]
                           if engine.SEVERITY_SCORE[rule["severity"]] >= engine.BLOCK_THRESHOLD)
@@ -34,7 +40,8 @@ def evaluate(folder):
             category = "new_visible_input"
         group[category] += count
     totals = sum(groups.values(), Counter())
-    return dict(benign_blocks=sum(totals.values()), totals=totals, by_blocking_rules=groups)
+    return dict(benign_blocks=sum(totals.values()), totals=totals, by_blocking_rules=groups,
+                blocked_with_only_prior_benign_labels=prior_benign_blocks)
 
 
 def replay_rsd(folder, split):

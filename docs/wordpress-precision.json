@@ -1,5 +1,9 @@
 {
   "benign_blocks": 1084,
+  "blocked_with_only_prior_benign_labels": {
+    "benign": 40,
+    "malicious": 1
+  },
   "by_blocking_rules": {
     "NW-CMD-001": {
       "new_visible_input": 2

@@ -625,3 +625,12 @@ The prior engine blocked the one-, three- and sixteen-item fixtures.
 show all three edits now receive MONITOR, reach the store and read back
 unchanged. All 103 benign actions reached WordPress with zero would-blocks.
 The separate malformed control still received a shadow BLOCK.
+
+### Can earlier benign labels justify an exception?
+
+Using only July 18 labels to propose matches, 41 blocked July 19 rows had
+an identical request previously labeled exclusively benign. Promoting them
+all to MONITOR would remove 40 false blocks and lose one malicious block.
+One of the 40 benign observations also had a malicious counterpart on July 19,
+which explains the difference from the 39 conflict-free observations above.
+The replay publishes only counts and the runtime continues inspecting these requests.
