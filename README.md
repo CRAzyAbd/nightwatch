@@ -190,6 +190,14 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Detection validation
 
+**[Deployment health](docs/operations.md#deployment-health-score)** · Run
+`python -m benchmark.health` to see which checks passed, failed or lack
+evidence. The [six-minute HTTPS test](docs/operations.md#extended-replica-endurance)
+recorded all 26,996 requests sent on the rerun. Four late starts kept the
+75 requests/s target on hold.
+
+[WordPress formatting](docs/operations.md#wordpress-inline-formatting) · [Repeated denials](docs/operations.md#repeated-application-denials) · [Application calibration](docs/operations.md#per-application-calibration) · [Live behavior](docs/operations.md#live-behavior)
+
 [WordPress match context](docs/public-apps.md#template-and-sensitive-path-context) · [Backend authorization signals](docs/operations.md#upstream-authorization-context) · [Hourly shadow baselines](docs/operations.md#hourly-shadow-baselines) · [Decision details](docs/operations.md#reading-decision-details)
 
 **[Two-replica endurance](docs/operations.md#five-minute-replica-endurance-check)** · The local HTTPS test recorded all 15,000 requests in five minutes with 7,500 per replica, zero errors and 8.16 ms p95 end-to-end latency. [Deployment qualification](docs/product-status.md#deployment-qualification-from-paired-observations) requires independently labeled outcomes and paired timing evidence from the intended application.

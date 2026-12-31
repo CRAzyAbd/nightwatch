@@ -899,3 +899,34 @@ both runs, with zero response errors. Rerun p95 was 7.35 ms and p99 was
 the pacing change helped. A separate preflight timed out reading the Docker
 counter before measurement. Recheck on a dedicated load generator before
 claiming sustained 75/s.
+
+### Deployment health score
+
+Run `python -m benchmark.health` to regenerate the
+[public report](deployment-health.json). The test suite compares it with
+the committed report. The score is the percentage of checks passed. Missing
+checks remain in the denominator. A failed check has adverse or invalid
+evidence. Missing means an omitted field or a detection rate with no
+observations. Each group lists the checks to address.
+
+| Group | Checks | Evidence |
+| --- | ---: | --- |
+| Detection | 5 | Wilson bounds, later labels, critical journeys and false blocks |
+| Operations | 6 | Ownership, alerts, retention, release scan, review time and added latency |
+| Recovery | 4 | Rollback, multi-host failover, restore time and data loss |
+| Signed release only | 8 | Qualification, inventory, identities, freshness, scope and rollback receipt |
+
+The public report has two measured checks out of 15 per application.
+WordPress meets the 50% lower recall bound and misses the 1% upper
+false-block bound. crAPI misses both bounds. Zero false blocks in 180
+benign examples still gives a 2.09% upper bound. The other 13 checks need
+deployment evidence. Neither public score describes service uptime or the
+probability of a safe deployment. The isolated HTTPS schedule failures
+appear separately and cannot supply application evidence.
+
+For a specific deployment, follow the [signed qualification procedure](product-status.md#deployment-qualification-from-paired-observations).
+The existing `python -m benchmark.release_check` command includes all 23
+checks under `health` after verifying signatures. Invalid signatures or
+unreadable inputs abort evaluation. Any hold still gives exit 1. A perfect
+score advances only to operator review. This offline assessment neither
+changes policy nor replaces the live `/readyz` dependency check.

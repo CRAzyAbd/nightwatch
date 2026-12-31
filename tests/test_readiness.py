@@ -1,6 +1,7 @@
 import json
 import unittest
 
+from benchmark.health import public_health, score
 from benchmark.readiness import CHECKS, DOCS, MEASURES, assess, public_report
 
 
@@ -20,6 +21,32 @@ class ReadinessTests(unittest.TestCase):
         for value in (True, -1, None, 3, float("nan")):
             self.evidence["restore_seconds"]["observed"] = value
             self.assertIn("restore_seconds", assess(self.evidence)["holds"])
+
+    def test_check_counts_keep_failures_and_missing_evidence_separate(self):
+        self.assertEqual(score(assess(self.evidence), self.evidence)["percent"], 100)
+        del self.evidence["operator_assigned"]
+        self.evidence["restore_seconds"]["observed"] = 3
+        self.evidence["confusion"]["tn"] = 0
+        report = assess(self.evidence)
+        result = score(report, self.evidence)
+        self.assertEqual(result["passed"], 12)
+        self.assertEqual(result["failed"], 1)
+        self.assertEqual(result["missing"], 2)
+        self.assertEqual(result["groups"]["recovery"]["failed"], ["restore_seconds"])
+        self.assertEqual(result["groups"]["detection"]["missing"], ["false_block_upper_bound"])
+        self.assertEqual(report["status"], "hold")
+        with self.assertRaises(ValueError):
+            score(report | dict(holds=["new_gate"]), self.evidence)
+
+    def test_public_health_matches_sources(self):
+        report = public_health()
+        self.assertEqual(json.loads((DOCS / "deployment-health.json").read_text()), report)
+        for data in report["applications"].values():
+            self.assertEqual(data["status"], "hold")
+            self.assertEqual(data["health"]["total"], 15)
+            self.assertEqual(data["health"]["missing"], 13)
+        for run in report["isolated_https"].values():
+            self.assertEqual(run["failures"], ["schedule"])
 
     def test_small_or_missing_samples(self):
         for n in (0, 180):

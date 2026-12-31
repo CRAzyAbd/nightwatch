@@ -40,6 +40,13 @@ class CandidateTests(unittest.TestCase):
             result = check(self.inventory, self.receipt, self.evidence | delta, "demo", 4, 1, self.now)
             self.assertEqual(result["status"], "hold")
 
+    def test_high_score_never_clears_a_scope_failure(self):
+        result = check(self.inventory, self.receipt, self.evidence, "other", 4, 1, self.now)
+        self.assertEqual(result["health"]["passed"], 22)
+        self.assertEqual(result["health"]["total"], 23)
+        self.assertEqual(result["health"]["groups"]["release"]["failed"], ["application_scope"])
+        self.assertEqual(result["status"], "hold")
+
     def test_signed_files_and_modified_evidence(self):
         with TemporaryDirectory() as tmp:
             key, public = Path(tmp)/"key", Path(tmp)/"pub"
@@ -55,6 +62,7 @@ class CandidateTests(unittest.TestCase):
                 args.extend(["--" + name, path])
             result = json.loads(sp.check_output(args))
             self.assertEqual(result["status"], "operator_review")
+            self.assertEqual(result["health"]["percent"], 100)
             (Path(tmp)/"evidence").write_text("{}")
             self.assertNotEqual(sp.run(args, capture_output=True).returncode, 0)
 

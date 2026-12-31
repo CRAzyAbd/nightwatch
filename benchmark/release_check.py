@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from benchmark.qualification import reconciled
+from benchmark.health import score
 from benchmark.readiness import assess
 from core.contracts import unique_object, invalid_constant
 from core.deployment import valid_name
@@ -47,6 +48,7 @@ def check(inventory, receipt, evidence, application, policy_revision, hours, now
             or originals != receipt.get("restored")):
         holds.append("rollback_receipt")
     report["status"] = "hold" if holds else "operator_review"
+    report["health"] = score(report, evidence, release=True)
     return report
 
 

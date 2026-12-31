@@ -1,0 +1,136 @@
+{
+  "applications": {
+    "crapi": {
+      "false_block_wilson95": [
+        0.0,
+        0.02089549792161305
+      ],
+      "health": {
+        "failed": 2,
+        "groups": {
+          "detection": {
+            "failed": [
+              "false_block_upper_bound",
+              "recall_lower_bound"
+            ],
+            "missing": [
+              "critical_false_blocks",
+              "critical_journeys_verified",
+              "independent_later_labels"
+            ],
+            "passed": 0,
+            "total": 5
+          },
+          "operations": {
+            "failed": [],
+            "missing": [
+              "daily_review_minutes",
+              "external_alerts_verified",
+              "operator_assigned",
+              "p95_added_ms",
+              "release_scan_passed",
+              "retention_reviewed"
+            ],
+            "passed": 0,
+            "total": 6
+          },
+          "recovery": {
+            "failed": [],
+            "missing": [
+              "data_loss_seconds",
+              "multi_host_failover_verified",
+              "restore_seconds",
+              "rollback_verified"
+            ],
+            "passed": 0,
+            "total": 4
+          }
+        },
+        "missing": 13,
+        "passed": 0,
+        "percent": 0.0,
+        "total": 15
+      },
+      "recall_wilson95": [
+        0.4289660213666661,
+        0.5277595237144621
+      ],
+      "status": "hold"
+    },
+    "wordpress": {
+      "false_block_wilson95": [
+        0.048000357083492096,
+        0.053902594853582404
+      ],
+      "health": {
+        "failed": 1,
+        "groups": {
+          "detection": {
+            "failed": [
+              "false_block_upper_bound"
+            ],
+            "missing": [
+              "critical_false_blocks",
+              "critical_journeys_verified",
+              "independent_later_labels"
+            ],
+            "passed": 1,
+            "total": 5
+          },
+          "operations": {
+            "failed": [],
+            "missing": [
+              "daily_review_minutes",
+              "external_alerts_verified",
+              "operator_assigned",
+              "p95_added_ms",
+              "release_scan_passed",
+              "retention_reviewed"
+            ],
+            "passed": 0,
+            "total": 6
+          },
+          "recovery": {
+            "failed": [],
+            "missing": [
+              "data_loss_seconds",
+              "multi_host_failover_verified",
+              "restore_seconds",
+              "rollback_verified"
+            ],
+            "passed": 0,
+            "total": 4
+          }
+        },
+        "missing": 13,
+        "passed": 1,
+        "percent": 6.7,
+        "total": 15
+      },
+      "recall_wilson95": [
+        0.541405024086577,
+        0.5520347793037266
+      ],
+      "status": "hold"
+    }
+  },
+  "isolated_https": {
+    "initial": {
+      "completed": 26994,
+      "failures": [
+        "schedule"
+      ],
+      "skipped": 6
+    },
+    "split_wait": {
+      "completed": 26996,
+      "failures": [
+        "schedule"
+      ],
+      "skipped": 4
+    }
+  },
+  "max_false_block": 0.01,
+  "min_recall": 0.5,
+  "scope": "public_and_synthetic_only"
+}
