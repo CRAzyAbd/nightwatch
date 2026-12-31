@@ -1,0 +1,120 @@
+{
+  "100": {
+    "completed": 18000,
+    "errors": 0,
+    "ms": {
+      "p50": 7.36,
+      "p95": 9.51,
+      "p99": 12.89
+    },
+    "seconds": 180.0,
+    "dispatch_lag_ms": {
+      "p50": 0.073,
+      "p95": 0.091,
+      "p99": 0.312,
+      "p100": 3.46
+    },
+    "skipped": 0,
+    "missed_slots": {
+      "late": 0,
+      "busy": 0
+    },
+    "rate": 100.0,
+    "per_minute": [
+      {
+        "completed": 6000,
+        "errors": 0,
+        "ms": {
+          "p50": 6.41,
+          "p95": 9.1,
+          "p99": 12.88
+        }
+      },
+      {
+        "completed": 6000,
+        "errors": 0,
+        "ms": {
+          "p50": 8.09,
+          "p95": 10.07,
+          "p99": 13.59
+        }
+      },
+      {
+        "completed": 6000,
+        "errors": 0,
+        "ms": {
+          "p50": 7.25,
+          "p95": 9.36,
+          "p99": 11.98
+        }
+      }
+    ],
+    "scheduled": 18000,
+    "target_rps": 100,
+    "workers": 20,
+    "replicas": {
+      "waf": 9000,
+      "peer": 9000
+    },
+    "recorded": 18000
+  },
+  "150": {
+    "completed": 27000,
+    "errors": 0,
+    "ms": {
+      "p50": 6.33,
+      "p95": 9.73,
+      "p99": 13.8
+    },
+    "seconds": 180.0,
+    "dispatch_lag_ms": {
+      "p50": 0.075,
+      "p95": 0.185,
+      "p99": 0.383,
+      "p100": 2.851
+    },
+    "skipped": 0,
+    "missed_slots": {
+      "late": 0,
+      "busy": 0
+    },
+    "rate": 150.0,
+    "per_minute": [
+      {
+        "completed": 9000,
+        "errors": 0,
+        "ms": {
+          "p50": 6.67,
+          "p95": 10.02,
+          "p99": 13.4
+        }
+      },
+      {
+        "completed": 9000,
+        "errors": 0,
+        "ms": {
+          "p50": 6.38,
+          "p95": 10.05,
+          "p99": 16.3
+        }
+      },
+      {
+        "completed": 9000,
+        "errors": 0,
+        "ms": {
+          "p50": 6.01,
+          "p95": 9.2,
+          "p99": 12.87
+        }
+      }
+    ],
+    "scheduled": 27000,
+    "target_rps": 150,
+    "workers": 30,
+    "replicas": {
+      "waf": 13500,
+      "peer": 13500
+    },
+    "recorded": 27000
+  }
+}

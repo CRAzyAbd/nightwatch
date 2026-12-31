@@ -192,7 +192,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 [Contextual rule inspection](docs/public-apps.md#contextual-rule-inspection-and-wordpress-lists) · [API access sequences](docs/operations.md#access-after-denials) · [Rolling baselines](docs/operations.md#rolling-application-baselines) · [Cross-route incidents](docs/operations.md#cross-route-incident-investigation)
 
-**[Replica recovery](docs/releases.md#per-replica-decision-checks)** · Staging verifies the demo response and database decision on both replicas through replacement and rollback. New release checks require a v2 rollback receipt. The [two-stage load test](docs/operations.md#two-stage-replica-load-test) checks 100 and 150 scheduled requests per second separately.
+**[Replica recovery](docs/releases.md#per-replica-decision-checks)** · Staging verifies the demo response and database decision on both replicas through replacement and rollback. New release checks require a v2 rollback receipt. The [two-stage load test](docs/operations.md#two-stage-replica-load-test) completed **45,000 HTTPS requests** at 100 and then 150 per second on an isolated runner, with no errors or missed slots.
 
 [Editor and path intelligence](docs/public-apps.md#dotted-template-paths-and-editor-blocks) · [JSON field contracts](docs/public-apps.md#owner-defined-json-string-lengths) · [Behavioral priority](docs/operations.md#behavioral-priority) · [ML feature comparison](docs/public-apps.md#structural-ml-features)
 

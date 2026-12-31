@@ -1083,3 +1083,17 @@ calls respectively. Each stage has independent replica and SQL baselines.
 A response failure or count mismatch stops the run. A client scheduling
 miss allows the second measurement only when all sent calls reconciled.
 Any miss still fails the overall test. Latencies cover completed calls.
+
+The [isolated GitHub workflow](https://github.com/CRAzyAbd/nightwatch/actions/runs/52958467065)
+at commit `00038dc` passed both stages. The [aggregate results](replica-scale.json)
+include the per-minute measurements and schedule delays.
+
+| Requests per second | Completed | Per replica | PostgreSQL | Errors | Skips | p95 | p99 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 18,000 | 9,000 | 18,000 | 0 | 0 | 9.51 ms | 12.89 ms |
+| 150 | 27,000 | 13,500 | 27,000 | 0 | 0 | 9.73 ms | 13.80 ms |
+
+The client opened fresh verified HTTPS connections. These are end-to-end
+latencies on one runner with the bundled rules-only echo fixture. This run
+does not establish sustained multi-hour capacity, WooCommerce throughput,
+ML-enabled performance or added latency relative to a direct connection.
