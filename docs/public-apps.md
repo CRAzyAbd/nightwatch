@@ -607,3 +607,10 @@ are insufficient to exempt a request. On a reviewed exact WordPress XML-RPC
 GET route, an owner may set `review_rsd: true` to monitor a literal bodyless
 RSD discovery query in known-routes mode. Other fields and independent rules
 retain their existing handling. The published benchmark uses its original policy.
+
+The [paired RSD replay](wordpress-rsd.json) fits the route inventory on
+July 17 and compares both policies on July 18 and 19. It found one eligible
+XML-RPC route. Its literal discovery requests were all labeled malicious
+(101 development, two test). Both policies made identical blocking decisions
+on both days. The public data shows no precision gain. Reproduce with
+`python -m benchmark.wordpress_precision DATA_DIR --rsd-replay`.

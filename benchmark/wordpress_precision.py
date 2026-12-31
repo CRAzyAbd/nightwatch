@@ -7,7 +7,9 @@ from pathlib import Path
 from benchmark.attribution import wordpress
 from benchmark.flag_replay import policies
 from benchmark.public_apps import request
-from core import engine
+from core import engine, profile
+from benchmark.precision import Paired
+import re
 
 
 def evaluate(folder):
@@ -35,9 +37,41 @@ def evaluate(folder):
     return dict(benign_blocks=sum(totals.values()), totals=totals, by_blocking_rules=groups)
 
 
+def replay_rsd(folder, split):
+    routes, scored = wordpress(folder, split)
+    _, baseline = policies(routes, assets=True)
+    candidate = dict(baseline)
+    reviewed = set()
+    for route, spec in baseline.items():
+        if (re.fullmatch(r"GET /(?:[A-Za-z0-9_-]+/)*xmlrpc\.php", route)
+                and set(spec) == {"limits", "numeric"}):
+            updated = dict(spec, review_rsd=True)
+            profile.parse(json.dumps({route: updated}))
+            candidate[route] = updated
+            reviewed.add(route)
+    paired = Paired()
+    eligible = Counter()
+    for (label, key), count in scored.items():
+        req = request(key)
+        old = engine.analyze(req, route_policy=(baseline, "known_routes"))["verdict"]
+        method, url, body, _ = key
+        path, _, query = url.partition("?")
+        new = old
+        if method.upper() + " " + path in reviewed:
+            new = engine.analyze(req, route_policy=(candidate, "known_routes"))["verdict"]
+            if query == "rsd" and not body:
+                eligible[label] += count
+        paired.add(label, old, new, count)
+    return dict(reviewed_routes=len(reviewed), literal_discovery_requests=eligible,
+                comparison=paired.report())
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--rsd-replay", action="store_true")
     args = parser.parse_args()
     engine.ML_AVAILABLE = engine.DRIFT_AVAILABLE = False
-    print(json.dumps(evaluate(args.folder), indent=2, sort_keys=True))
+    report = ({split: replay_rsd(args.folder, split) for split in ("development", "test")}
+              if args.rsd_replay else evaluate(args.folder))
+    print(json.dumps(report, indent=2, sort_keys=True))

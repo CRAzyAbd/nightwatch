@@ -86,6 +86,22 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile.parse(json.dumps({"GET /catalog": dict(spec, review_bare_flag=bad)}))
 
+    def test_reviewed_wordpress_rsd(self):
+        route = "GET /blog/xmlrpc.php"
+        spec = dict(limits={}, numeric=[], review_rsd=True)
+        policy = profile.parse(json.dumps({route: spec})), "known_routes"
+        req = {"url": "/blog/xmlrpc.php?rsd"}
+        self.assertEqual(engine.analyze(req, route_policy=policy)["verdict"], "MONITOR")
+        self.assertTrue(engine.analyze(req, route_policy=(policy[0], "block"))["blocked"])
+        for query in ("rsd=", "rsd&page=1", "%72sd", "RSD"):
+            self.assertTrue(engine.analyze({"url": "/blog/xmlrpc.php?" + query}, route_policy=policy)["blocked"])
+        self.assertTrue(engine.analyze(dict(req, body="data"), route_policy=policy)["blocked"])
+        for key in ("GET /", "POST /blog/xmlrpc.php", "GET /{name}/xmlrpc.php"):
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps({key: spec}))
+        with self.assertRaises(ValueError):
+            profile.parse(json.dumps({route: dict(spec, read_only=True)}))
+
     def test_reviewed_empty_comment(self):
         spec = dict(limits={}, numeric=[], review_empty_comment=True)
         routes = profile.parse(json.dumps({"GET /wp-comments-post.php": spec}))

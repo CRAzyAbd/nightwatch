@@ -156,6 +156,7 @@ def parse(raw):
                 or any(key.startswith("@") or type(spec[k]) is not int or not 3 <= spec[k] <= 300
                        for k in ("shadow_burst_limit", "shadow_source_limit") if k in spec)
                 or ("review_rsd" in spec and (spec["review_rsd"] is not True
+                    or set(spec) != {"limits", "numeric", "review_rsd"}
                     or not re.fullmatch(r"GET /(?:[A-Za-z0-9_-]+/)*xmlrpc\.php", key)))
                 or ("review_empty_comment" in spec and (spec["review_empty_comment"] is not True
                     or not key.startswith("GET /") or not key.endswith("/wp-comments-post.php")
