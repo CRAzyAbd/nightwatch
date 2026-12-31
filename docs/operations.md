@@ -838,3 +838,24 @@ Histories separate identity class, policy revision and threshold. Local
 windows cover one worker and evict least recently used keys at 1,024.
 Set `SHADOW_BURST_SHARED=1`, `REDIS_URL` and `POLICY_APP` for atomic
 cross-worker tracking. Shared capacity exhaustion or Redis errors leave gaps.
+
+### Per-application calibration
+
+Run `python -m benchmark.app_calibration DATA_DIR ensemble.json` with the
+public benchmark inputs, PyArrow and scikit-learn. The
+[aggregate report](app-calibration.json) compares a frozen portable model
+with a separate increasing sigmoid per application. Only rule misses enter
+review scoring. Development and test samples are capped at 3,000 and 2,000
+distinct requests per class respectively. Training excludes conflicting
+development vectors and all selected test vectors. Require at least 30 of
+each class on both sides. The base bundle has its own training history.
+These public splits do not establish future application performance.
+
+Lower Brier loss and ten-bin expected calibration error (ECE) are better.
+Both must improve alongside the paired review checks, including a 1% upper
+Wilson bound on benign reviews and zero lost malicious reviews. WordPress
+improved Brier from 0.58790 to 0.22360 but lost all 942 malicious review
+signals along with 1,864 benign ones. crAPI had only 15 distinct eligible
+benign training vectors. VAmPI and WAF-v2 worsened both probability metrics.
+All four candidates remain on hold. Reviews are advisory, separate from
+blocks. The command changes no deployed model or threshold.

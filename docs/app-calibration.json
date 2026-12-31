@@ -1,0 +1,171 @@
+{
+  "applications": {
+    "crapi": {
+      "baseline": {
+        "benign_reviews": 5,
+        "brier": 0.20649,
+        "ece10": 0.13352,
+        "positive_reviews": 86
+      },
+      "conflicting_test_requests": 1,
+      "development": [
+        15,
+        71
+      ],
+      "development_filter": {
+        "conflicting_vectors": 0,
+        "reserved_rows": 177,
+        "selected": 285
+      },
+      "hold": [
+        "insufficient_development"
+      ],
+      "test": [
+        69,
+        188
+      ],
+      "test_rule_matches": 0
+    },
+    "vampi": {
+      "baseline": {
+        "benign_reviews": 1236,
+        "brier": 0.42378,
+        "ece10": 0.42099,
+        "positive_reviews": 745
+      },
+      "benign_wilson95": [
+        0.9970355487590354,
+        1.0
+      ],
+      "candidate": {
+        "benign_reviews": 1292,
+        "brier": 0.44845,
+        "ece10": 0.44674,
+        "positive_reviews": 1156
+      },
+      "changes": {
+        "added_benign": 56,
+        "added_positive": 411,
+        "lost_benign": 0,
+        "lost_positive": 0
+      },
+      "conflicting_test_requests": 0,
+      "development": [
+        89,
+        983
+      ],
+      "development_filter": {
+        "conflicting_vectors": 1,
+        "reserved_rows": 1792,
+        "selected": 2951
+      },
+      "hold": [
+        "new_benign_reviews",
+        "no_benign_reduction",
+        "benign_review_budget",
+        "brier_not_improved",
+        "ece10_not_improved"
+      ],
+      "test": [
+        1292,
+        1156
+      ],
+      "test_rule_matches": 844
+    },
+    "waf-v2": {
+      "baseline": {
+        "benign_reviews": 15,
+        "brier": 0.23888,
+        "ece10": 0.24093,
+        "positive_reviews": 54
+      },
+      "benign_wilson95": [
+        0.004745146382310897,
+        0.012863724872584588
+      ],
+      "candidate": {
+        "benign_reviews": 15,
+        "brier": 0.28262,
+        "ece10": 0.3696,
+        "positive_reviews": 54
+      },
+      "changes": {
+        "added_benign": 0,
+        "added_positive": 0,
+        "lost_benign": 0,
+        "lost_positive": 0
+      },
+      "conflicting_test_requests": 19,
+      "development": [
+        668,
+        1162
+      ],
+      "development_filter": {
+        "conflicting_vectors": 9,
+        "reserved_rows": 2205,
+        "selected": 4160
+      },
+      "hold": [
+        "no_benign_reduction",
+        "benign_review_budget",
+        "brier_not_improved",
+        "ece10_not_improved"
+      ],
+      "test": [
+        1918,
+        808
+      ],
+      "test_rule_matches": 1274
+    },
+    "wordpress": {
+      "baseline": {
+        "benign_reviews": 1864,
+        "brier": 0.5879,
+        "ece10": 0.60562,
+        "positive_reviews": 942
+      },
+      "benign_wilson95": [
+        0.0,
+        0.002056630022078812
+      ],
+      "candidate": {
+        "benign_reviews": 0,
+        "brier": 0.2236,
+        "ece10": 0.04289,
+        "positive_reviews": 0
+      },
+      "changes": {
+        "added_benign": 0,
+        "added_positive": 0,
+        "lost_benign": 1864,
+        "lost_positive": 942
+      },
+      "conflicting_test_requests": 520,
+      "development": [
+        1494,
+        926
+      ],
+      "development_filter": {
+        "conflicting_vectors": 25,
+        "reserved_rows": 16,
+        "selected": 2545
+      },
+      "hold": [
+        "no_positive_reviews",
+        "lost_positive_reviews"
+      ],
+      "test": [
+        1864,
+        942
+      ],
+      "test_rule_matches": 1194
+    }
+  },
+  "benign_review_budget": 0.01,
+  "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "class_order": [
+    "benign",
+    "malicious"
+  ],
+  "minimum_per_class": 30
+}

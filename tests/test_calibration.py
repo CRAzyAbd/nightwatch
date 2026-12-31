@@ -1,5 +1,7 @@
+import importlib.util
 import unittest
 
+from benchmark.app_calibration import compare, metrics
 from benchmark.calibrate import screen, summarize, unique_training
 from benchmark.portable import candidates
 
@@ -31,6 +33,23 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("no_positive_reviews", screen([], [], [], 1)["hold"])
         with self.assertRaises(ValueError):
             screen([], [], [], float("nan"))
+
+    def test_calibration_bins_and_minimum(self):
+        rows = [("demo", x, (x,), False) for x in (0, 1)]
+        self.assertEqual(metrics(rows, [0, 1])["ece10"], 0)
+        self.assertEqual(metrics(rows, [.25, 1])["ece10"], .125)
+        self.assertEqual(compare([], rows, lambda key: key[0])["hold"],
+                         ["insufficient_development", "insufficient_test"])
+        self.assertEqual(compare([], [], None)["test"], [0, 0])
+
+    @unittest.skipUnless(importlib.util.find_spec("sklearn"), "offline ML only")
+    def test_calibration_rejects_inversion_and_lost_reviews(self):
+        train = [(x, x) for x in (0, 1)] * 30
+        test = [("demo", y, x, False) for x, y in train]
+        self.assertEqual(compare(train, test, lambda x: 1-x)["hold"], ["non_increasing"])
+        report = compare(train, test, lambda x: .84 + .02*x)
+        self.assertIn("lost_positive_reviews", report["hold"])
+        self.assertEqual(report["changes"]["lost_positive"], 30)
 
     def test_invalid_partition(self):
         with self.assertRaises(ValueError):
