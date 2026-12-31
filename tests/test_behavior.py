@@ -48,7 +48,11 @@ class BehaviorTests(TestCase):
                 self.assertNotIn("catalog", line)
                 event = json.loads(line)
                 self.assertEqual(event["verdict"], "ALLOW")
-                self.assertEqual(event["behavior"]["score"], 75 if i == 3 else 10)
+                expected = {"repeated_denial": 45, "source_burst": 30} if i == 3 else {"denial": 10}
+                if event["ml_review"]:
+                    expected["ml_review"] = 10
+                self.assertEqual(event["behavior"]["contributions"], expected)
+                self.assertEqual(event["behavior"]["score"], sum(expected.values()))
             self.assertEqual(emit.call_count, 4)
             with app.app_context():
                 self.assertEqual(behavior_snapshot()["counts"]["urgent"], before+1)
