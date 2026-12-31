@@ -192,7 +192,7 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 [Editor and path intelligence](docs/public-apps.md#dotted-template-paths-and-editor-blocks) · [JSON field contracts](docs/public-apps.md#owner-defined-json-string-lengths) · [Behavioral priority](docs/operations.md#behavioral-priority) · [ML feature comparison](docs/public-apps.md#structural-ml-features)
 
-**[Deployment reports and incident history](docs/operations.md#deployment-reports-and-incident-history)** · Inspect a 23-check report in Overview. Grafana tracks replica availability, changes in review volume, upstream denials and firing alerts. The [latest local load test](docs/operations.md#load-generator-scheduling-and-memory) still missed nine scheduled starts.
+**[Deployment reports and incident history](docs/operations.md#deployment-reports-and-incident-history)** · Inspect a 23-check report in Overview. Grafana tracks replica availability, changes in review volume, upstream denials and firing alerts. The [six-minute HTTPS benchmark](docs/operations.md#load-generator-scheduling-and-memory) completed **27,000 of 27,000** requests on an isolated GitHub runner. The local generator missed nine starts at the same target.
 
 **[Deployment health](docs/operations.md#deployment-health-score)** · Run
 `python -m benchmark.health` to see which checks passed, failed or lack

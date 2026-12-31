@@ -973,6 +973,15 @@ starts failed the original no-skip gate. No workers were exhausted. The
 maximum delay was 54.252 ms against a 13.33 ms slot. The memory savings
 did not resolve scheduling reliability on this host.
 
+The [isolated GitHub run](https://github.com/CRAzyAbd/nightwatch/actions/runs/52947191644)
+at commit `4dd97dd` passed the same gate. The [aggregate results](replica-runner.json)
+show 4,500 calls in each of six minutes, zero skips, zero response errors,
+13,500 requests per replica and 27,000 decisions recorded. End-to-end p95
+was 12.10 ms and p99 was 15.65 ms. The maximum dispatch delay was 3.03 ms.
+This verifies the schedule on one runner with the rules-only echo fixture.
+Differences in hosts prevent attributing the result to the code alone.
+The run cannot establish a customer-facing latency or throughput guarantee.
+
 ### Deployment reports and incident history
 
 In Overview, expand **Deployment health** and choose a JSON report saved
