@@ -66,6 +66,39 @@ class SustainedTests(TestCase):
             with self.assertRaises(RuntimeError):
                 sustained.verify(report | dict(per_minute=report["per_minute"][:-1]))
 
+    def test_late_completion_stays_in_scheduled_minute(self):
+        from concurrent.futures import Future
+
+        class Pool:
+            def __enter__(self):
+                return self
+
+            def submit(self, fn, index):
+                task = Future()
+                if index == 59:
+                    self.last = task
+                else:
+                    task.set_result((5., True))
+                return task
+
+            def __exit__(self, *args):
+                self.last.set_result((100., False))
+
+        now = 0
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
+
+        with (patch.object(sustained, "ThreadPoolExecutor", new=lambda **kw: Pool()),
+              patch.object(sustained, "perf_counter", new=lambda: now),
+              patch.object(sustained, "sleep", new=advance)):
+            report = sustained.run(seconds=120, workers=2, rate=1)
+        self.assertEqual(report["completed"], 120)
+        self.assertEqual(report["dispatch_lag_ms"]["p100"], 0)
+        self.assertEqual([m["errors"] for m in report["per_minute"]], [1, 0])
+        self.assertEqual([m["completed"] for m in report["per_minute"]], [60, 60])
+
     def test_busy_worker_skips_without_queueing(self):
         with (patch.object(sustained, "ThreadPoolExecutor") as executor,
               patch.object(sustained, "perf_counter", side_effect=[0,0,0,.1,.49,.5,.5,1]),

@@ -1,4 +1,5 @@
 """Paced HTTPS test restricted to the loopback staging demo."""
+from array import array
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import argparse
@@ -43,7 +44,20 @@ def summary(rows):
 def run(seconds=None, workers=WORKERS, rate=None):
     rate = RATE if rate is None else rate
     seconds = SECONDS if seconds is None else seconds
-    pending, results = [], []
+    # Release completed Futures on each tick. Retaining thousands of Future
+    # objects grows the graph visited by cyclic GC during a long paced run.
+    pending = {}
+    durations, dispatch_ms = array("d"), array("d")
+    outcomes = bytearray()
+    slots = array("I")
+
+    def collect(done):
+        for task in done:
+            duration, ok = task.result()
+            slots.append(pending.pop(task))
+            durations.append(duration)
+            outcomes.append(ok)
+
     misses = {"late": 0, "busy": 0}
     start = perf_counter()
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -56,20 +70,22 @@ def run(seconds=None, workers=WORKERS, rate=None):
                 sleep(delay - .003)
                 delay = due - perf_counter()
             sleep(max(0, delay))
-            pending = [f for f in pending if not f.done()]
-            if perf_counter() - due >= 1 / rate:
+            collect([f for f in pending if f.done()])
+            lag = perf_counter() - due
+            dispatch_ms.append(lag * 1000)
+            if lag >= 1 / rate:
                 misses["late"] += 1
                 continue
             if len(pending) >= workers:
                 misses["busy"] += 1
                 continue
-            task = pool.submit(sample, i)
-            results.append((i, task))
-            pending.append(task)
+            pending[pool.submit(sample, i)] = i
         sleep(max(0, start + seconds - perf_counter()))
     elapsed = perf_counter() - start
-    rows = [(i, task.result()) for i, task in results]
-    return dict(summary([r for _, r in rows]), seconds=round(elapsed, 2),
+    collect(list(pending))
+    rows = list(zip(slots, zip(durations, outcomes, strict=True), strict=True))
+    lag_ms = {f"p{p}": round(float(np.percentile(dispatch_ms, p)), 3) for p in (50, 95, 99, 100)}
+    return dict(summary([r for _, r in rows]), seconds=round(elapsed, 2), dispatch_lag_ms=lag_ms,
                 skipped=seconds * rate - len(rows), missed_slots=misses, rate=round(len(rows) / elapsed, 2),
                 per_minute=[summary([r for i, r in rows if i // (60 * rate) == minute])
                             for minute in range(seconds // 60)])

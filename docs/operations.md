@@ -955,3 +955,20 @@ are triage heuristics. They do not represent probabilities or change the
 verdict. `nightwatch_behavior_total` counts each eligible decision once by
 band. The dashboard shows review and urgent counts. Signals depend on the
 configured shadow, model and authorization settings.
+
+### Load generator scheduling and memory
+
+The paced driver now retains only outstanding futures and stores compact
+numeric results by scheduled slot. Per-minute accounting uses the original
+slot even if a response completes in another window. The report includes
+`dispatch_lag_ms` for every scheduled slot including misses, measured before
+submission. This measures the generator's scheduling delay, separate from
+response latency. It does not measure the actual socket start time.
+
+In a 27,000-slot virtual-clock comparison with immediately completed Python
+futures, peak traced Python allocations fell from 51,630,128 to 7,621,821
+bytes. The [loopback rerun](replica-paced.json) completed 26,991 requests
+at 74.97/s with zero errors and matching replica and SQL counts. Nine late
+starts failed the original no-skip gate. No workers were exhausted. The
+maximum delay was 54.252 ms against a 13.33 ms slot. The memory savings
+did not resolve scheduling reliability on this host.
