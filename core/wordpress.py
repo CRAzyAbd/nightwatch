@@ -34,12 +34,17 @@ def inline_paragraph(block):
     return 1 <= count <= 16 and "<" not in remaining and ">" not in remaining
 
 
-LIST_MARKERS = tuple(f"<!-- {prefix}wp:{kind} -->" for kind in ("list", "list-item") for prefix in ("", "/"))
+ORDERED_LIST = '<!-- wp:list {"ordered":true} -->'
+# Marker counts and replacements operate on the original JSON encoding.
+ORDERED_LIST_JSON = json.dumps(ORDERED_LIST)[1:-1]
+LIST_MARKERS = (ORDERED_LIST_JSON,) + tuple(f"<!-- {prefix}wp:{kind} -->" for kind in ("list", "list-item") for prefix in ("", "/"))
 LIST_ITEM = re.compile(r"<!-- wp:list-item -->\n<li>[^<>]{1,1024}</li>\n<!-- /wp:list-item -->")
 
 
 def list_size(block):
     start, end = '<!-- wp:list -->\n<ul class="wp-block-list">', '</ul>\n<!-- /wp:list -->'
+    if block.startswith(ORDERED_LIST):
+        start, end = ORDERED_LIST + '\n<ol class="wp-block-list">', '</ol>\n<!-- /wp:list -->'
     if not block.startswith(start) or not block.endswith(end):
         return 0
     items = block[len(start):-len(end)].split("\n\n", 16)

@@ -126,11 +126,13 @@ def shop_and_editor(send, cases, actions):
         require(read["content"]["raw"] == text, "Preformatted draft changed")
     for count in (1, 3, 16):
         items = "\n\n".join(f"<!-- wp:list-item -->\n<li>Book {i}</li>\n<!-- /wp:list-item -->" for i in range(count))
-        listing = '<!-- wp:list -->\n<ul class="wp-block-list">' + items + '</ul>\n<!-- /wp:list -->'
-        draft = visit("list_edit", endpoint, json={"content": listing}, headers=headers).json()
-        require(draft["status"] == "draft", "Unexpected publication")
-        read = visit("list_read", endpoint + "&context=edit", headers=headers).json()
-        require(read["content"]["raw"] == listing, "List draft changed")
+        for kind, opening, tag in (("list", "<!-- wp:list -->", "ul"),
+                                   ("ordered", '<!-- wp:list {"ordered":true} -->', "ol")):
+            listing = f'{opening}\n<{tag} class="wp-block-list">{items}</{tag}>\n<!-- /wp:list -->'
+            draft = visit(kind + "_edit", endpoint, json={"content": listing}, headers=headers).json()
+            require(draft["status"] == "draft", "Unexpected publication")
+            read = visit(kind + "_read", endpoint + "&context=edit", headers=headers).json()
+            require(read["content"]["raw"] == listing, "List draft changed")
     for count in (2, 4, 12, 32):
         paragraphs = "\n\n".join(content.replace("Reading recommendations", f"Reading list {i}")
                                   for i in range(count))

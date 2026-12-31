@@ -614,3 +614,14 @@ XML-RPC route. Its literal discovery requests were all labeled malicious
 (101 development, two test). Both policies made identical blocking decisions
 on both days. The public data shows no precision gain. Reproduce with
 `python -m benchmark.wordpress_precision DATA_DIR --rsd-replay`.
+
+### Numbered editor lists
+
+With both WordPress block and list policies enabled, the SQL comment rule
+recognizes the exact numbered-list marker, matching ordered-list tags and
+1–16 plain list items. Other detectors inspect the original content.
+The prior engine blocked the one-, three- and sixteen-item fixtures.
+[WordPress 7.2 and WooCommerce 11.4.1 shadow results](wordpress-ordered-lists.json)
+show all three edits now receive MONITOR, reach the store and read back
+unchanged. All 103 benign actions reached WordPress with zero would-blocks.
+The separate malformed control still received a shadow BLOCK.
