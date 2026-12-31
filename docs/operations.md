@@ -1125,11 +1125,29 @@ enter the escalated queue with a versioned system event in the same database
 transaction. Administrators accept the handoff through Investigate. An empty
 setting disables automatic escalation. Feedback remains an operator decision.
 
-The high_scale workflow input uses the disposable 20,000/minute quota
+### Three-stage replica load test
+
+The `high_scale` workflow input uses the disposable 20,000/minute quota
 and `--high-scale`. It schedules 36,000 calls at 200/s, 45,000 at 250/s
 and another 96,000 at 200/s over eight minutes. Each stage verifies its
 own replica counts and PostgreSQL total. All three require zero errors
 and zero missed slots for the run to pass.
+
+The [isolated workflow](https://github.com/CRAzyAbd/nightwatch/actions/runs/52989704870)
+at commit `dfe24df` completed 174,194 of 177,000 scheduled calls. Every sent
+call returned the expected response and reconciled with both replica counters
+and PostgreSQL. The run failed its zero-missed-slots gate in all three stages.
+The [per-minute results](replica-high-scale.json) include dispatch lag and end-to-end latency.
+
+| Target | Scheduled | Completed and recorded | Client slots late / busy | Response errors | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 200/s for 3 min | 36,000 | 34,761 | 5 / 1,234 | 0 | 87.39 ms | 381.88 ms |
+| 250/s for 3 min | 45,000 | 44,154 | 808 / 38 | 0 | 90.97 ms | 158.29 ms |
+| 200/s for 8 min | 96,000 | 95,279 | 30 / 691 | 0 | 28.62 ms | 129.92 ms |
+
+The client missed 843 dispatch deadlines and found every client worker busy at
+1,963 other scheduled slots. The client and demo services shared a runner.
+These measurements do not isolate which component limited throughput.
 
 ### Cross-session observations across proxy replicas
 
