@@ -149,22 +149,22 @@
     "NW-SSTI-001/path.embedded_dotted": {
       "benign": 28,
       "benign_distinct": 27,
-      "malicious": 262,
-      "malicious_distinct": 255
+      "malicious": 268,
+      "malicious_distinct": 261
     },
     "NW-SSTI-001/path.terminal_dotted": {
       "benign": 337,
       "benign_conflicting": 290,
       "benign_distinct": 59,
-      "malicious": 2065,
+      "malicious": 2195,
       "malicious_conflicting": 72,
-      "malicious_distinct": 2005
+      "malicious_distinct": 2135
     },
     "NW-SSTI-001/query.expression": {
       "benign": 130,
       "benign_distinct": 124,
-      "malicious": 695,
-      "malicious_distinct": 642
+      "malicious": 559,
+      "malicious_distinct": 506
     },
     "PROFILE_FIELD": {
       "benign": 130,

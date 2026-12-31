@@ -18,13 +18,11 @@ Detection flow:
 import logging
 import math
 import time
-import re
 import os
-from urllib.parse import unquote_plus
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 from .regex_rules import RULES
-from . import feature_extractor, profile, wordpress
+from . import feature_extractor, profile, inspection
 
 # A configured portable bundle must validate. A fresh lab can still start on rules.
 _ensemble = None
@@ -75,38 +73,6 @@ def needs_ml_review(matched_rules, ml_score):
     return not matched_rules and ml_score is not None and ml_score >= ML_REVIEW_THRESHOLD
 
 
-def _normalize(text: str) -> str:
-    """Multi-layer URL decode — handles double/triple encoding."""
-    result = text
-    for _ in range(3):
-        decoded = unquote_plus(result)
-        if decoded == result:
-            break
-        result = decoded
-    return result
-
-
-def _collect_targets(request: Dict[str, Any]) -> List[str]:
-    """Build all strings to run regex rules against."""
-    url     = request.get("url", "")
-    body    = request.get("body", "") or ""
-    headers = request.get("headers", {}) or {}
-
-    targets = [
-        _normalize(url),
-        _normalize(body),
-        _normalize(url + " " + body),
-    ]
-    for name, value in headers.items():
-        header = str(value)
-        if name.lower() == "accept":
-            # Exclude standard wildcard media ranges, preserving parameters.
-            header = re.sub(r"(^|,)\s*(?:\*|[A-Za-z0-9.+-]+)/\*(?=\s*[,;]|\s*$)", r"\1 ", header)
-        targets.append(_normalize(header))
-
-    return targets
-
-
 def verdict_for(score):
     if score >= BLOCK_THRESHOLD:
         return "BLOCK"
@@ -135,39 +101,7 @@ def analyze(request: Dict[str, Any], *, route_policy=None, record_drift=True, sk
     """
 
     # ── Step 1: Regex rule matching ───────────────────────────────
-    targets     = _collect_targets(request)
-    matched_rules: List[Dict] = []
-    seen_ids    = set()
-
-    for rule in RULES:
-        if rule.id in seen_ids:
-            continue
-        inspected = targets
-        if rule.id == "NW-SQL-003":
-            if os.getenv("WORDPRESS_BLOCKS") == "1":
-                body = wordpress.comment_body(
-                    request, inline=os.getenv("WORDPRESS_INLINE") == "1",
-                    preformatted=os.getenv("WORDPRESS_PREFORMATTED") == "1")
-                if body is not None:
-                    inspected = _collect_targets(dict(request, body=body))
-            if os.getenv("WOOCOMMERCE_CART_TOKENS") == "1":
-                headers = wordpress.cart_comment_headers(request)
-                if headers is not None:
-                    inspected = _collect_targets(dict(request, headers=headers))
-        for index, target in enumerate(inspected):
-            match = rule.pattern.search(target)
-            if match:
-                matched_rules.append({
-                    "id":          rule.id,
-                    "name":        rule.name,
-                    "attack_type": rule.attack_type,
-                    "severity":    rule.severity,
-                    "description": rule.description,
-                })
-                if rule.id in ("NW-SSTI-001", "NW-PATH-002"):
-                    matched_rules[-1]["context"] = wordpress.match_context(rule.id, index, target, match)
-                seen_ids.add(rule.id)
-                break
+    matched_rules = inspection.match_rules(request, RULES)
 
     # ── Step 2: Feature extraction ────────────────────────────────
     features = feature_extractor.extract(request)

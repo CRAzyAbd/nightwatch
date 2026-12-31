@@ -34,9 +34,22 @@ def inline_paragraph(block):
     return 1 <= count <= 16 and "<" not in remaining and ">" not in remaining
 
 
-def comment_body(req, *, inline=False, preformatted=False):
+LIST_MARKERS = tuple(f"<!-- {prefix}wp:{kind} -->" for kind in ("list", "list-item") for prefix in ("", "/"))
+LIST_ITEM = re.compile(r"<!-- wp:list-item -->\n<li>[^<>]{1,1024}</li>\n<!-- /wp:list-item -->")
+
+
+def list_size(block):
+    start, end = '<!-- wp:list -->\n<ul class="wp-block-list">', '</ul>\n<!-- /wp:list -->'
+    if not block.startswith(start) or not block.endswith(end):
+        return 0
+    items = block[len(start):-len(end)].split("\n\n", 16)
+    return len(items) if len(items) <= 16 and all(LIST_ITEM.fullmatch(i) for i in items) else 0
+
+
+def comment_body(req, *, inline=False, preformatted=False, lists=False):
     body = req.get("body") or ""
-    if (not any(marker in body for marker in MARKERS) or req.get("method") != "POST"
+    markers = MARKERS + LIST_MARKERS if lists else MARKERS
+    if (not any(marker in body for marker in markers) or req.get("method") != "POST"
             or not POST_ROUTE.fullmatch(req.get("url", ""))):
         return None
     headers = req.get("headers") or {}
@@ -52,18 +65,27 @@ def comment_body(req, *, inline=False, preformatted=False):
         return None
     # The editor separates plain blocks with a blank line. Bound work and require
     # an exact match for each block before excluding any structural marker.
-    blocks = data["content"].split("\n\n", 32)
-    if (len(blocks) > 32 or sum(body.count(marker) for marker in MARKERS) != 2 * len(blocks)
-            or not all(block == SEPARATOR or PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block)
-                       or (preformatted and PRE.fullmatch(block))
-                       or (inline and inline_paragraph(block)) for block in blocks)):
+    blocks = (re.split(r"\n\n(?!<!-- wp:list-item -->)", data["content"], maxsplit=32)
+              if lists else data["content"].split("\n\n", 32))
+    if len(blocks) > 32:
+        return None
+    pairs = len(blocks)
+    for block in blocks:
+        if (block == SEPARATOR or PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block)
+                or (preformatted and PRE.fullmatch(block)) or (inline and inline_paragraph(block))):
+            continue
+        items = list_size(block) if lists else 0
+        if not items:
+            return None
+        pairs += items
+    if pairs > 64 or sum(body.count(marker) for marker in markers) != 2 * pairs:
         return None
     # Require all literal pairs to be in this field, even with escaped JSON elsewhere.
     field = re.search(r'"content"\s*:\s*', body)
     if not field or not any(body.startswith(json.dumps(data["content"], ensure_ascii=ascii_only), field.end())
                             for ascii_only in (True, False)):
         return None
-    for marker in MARKERS:
+    for marker in markers:
         body = body.replace(marker, " ")
     return body
 
@@ -116,16 +138,8 @@ PLACEHOLDER = re.compile(r"\{\{\s*[A-Za-z_][A-Za-z0-9_]{0,63}\s*\}\}")
 DOTTED = re.compile(r"\{\{[ ]*[A-Za-z][A-Za-z0-9_]{0,31}(?:\.[A-Za-z][A-Za-z0-9_]{0,31}){1,7}[ ]*\}\}")
 
 
-def match_context(rule, index, target, match):
+def match_context(rule, location, target, match):
     """Describe the first normalized match without storing submitted text."""
-    if index == 0:
-        separator = target.find("?")
-        location = "path" if separator < 0 or match.end() <= separator else (
-            "query" if match.start() > separator else "combined")
-    elif index == 1:
-        location = "body"
-    else:
-        location = "combined" if index == 2 else "header"
     if rule == "NW-SSTI-001":
         shape = "placeholder" if PLACEHOLDER.fullmatch(match[0]) else "expression"
         if location == "path" and DOTTED.fullmatch(match[0]):

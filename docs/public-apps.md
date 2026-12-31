@@ -573,3 +573,25 @@ Brier loss improved in all four groups, but each lost individual positive
 signals. An exploratory supplemental review at candidate score ≥0.99 and
 baseline ≥0.50 retained all original reviews and added none. Both strategies
 remain offline. No request data or model weights are exported.
+
+### Contextual rule inspection and WordPress lists
+
+The rule matcher now runs separately from scoring. Each regular expression
+reports a bounded first-match location (path, query, body, combined or
+header). The original query delimiter determines the boundary, even when
+the path contains encoded punctuation. The [context replay](wordpress-context.json)
+reassigned 136 development template matches from query to path. Test
+counts were unchanged, including the 1,084 benign blocks. Rule-local
+inspection views leave the input and independent checks intact.
+
+For reviewed WordPress post routes, `WORDPRESS_BLOCKS=1` plus
+`WORDPRESS_LISTS=1` recognizes exact unordered Gutenberg lists with
+1–16 plain items of at most 1,024 characters each. Limit a post to 32
+outer blocks and 64 total pairs including items. Only the SQL comment
+rule omits the recognized structural markers. Text, other fields and
+other rules stay in scope. Lists default off.
+
+The [isolated store rehearsal](wordpress-lists.json) saved drafts with
+1, 3 and 16 items and verified their contents on readback. All three
+were previously blocked. None of 97 benign actions triggered a block,
+22 were monitored, and the independent malformed control was flagged.

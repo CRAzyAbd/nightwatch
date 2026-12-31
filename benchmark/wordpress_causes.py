@@ -9,7 +9,7 @@ from unittest.mock import patch
 from benchmark.attribution import wordpress
 from benchmark.flag_replay import policies
 from benchmark.public_apps import request
-from core import engine
+from core import engine, inspection
 
 PATTERNS = {rule.id: rule.pattern for rule in engine.RULES}
 
@@ -28,7 +28,7 @@ def classify(result, key):
     if rule not in PATTERNS:
         return rule
     parts = {"path": path, "query": query, "body": body, "media_type": mime}
-    hits = [k for k, v in parts.items() if PATTERNS[rule].search(engine._normalize(v))]
+    hits = [k for k, v in parts.items() if PATTERNS[rule].search(inspection.normalize(v))]
     return rule + "/" + ("+".join(hits) or "combined")
 
 

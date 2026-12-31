@@ -176,6 +176,23 @@ class EditorTests(unittest.TestCase):
                     self.assertTrue(engine.analyze(req)["blocked"])
 
     @patch.object(engine, "ML_AVAILABLE", False)
+    def test_reviewed_list_scope_and_limits(self):
+        item = '<!-- wp:list-item -->\n<li>Book</li>\n<!-- /wp:list-item -->'
+        def listing(n):
+            return '<!-- wp:list -->\n<ul class="wp-block-list">' + "\n\n".join([item]*n) + '</ul>\n<!-- /wp:list -->'
+        for enabled, lists in (("0","1"),("1","0")):
+            with patch.dict(os.environ, WORDPRESS_BLOCKS=enabled, WORDPRESS_LISTS=lists):
+                self.assertTrue(engine.analyze(post(listing(1)))["blocked"])
+        with patch.dict(os.environ, WORDPRESS_BLOCKS="1", WORDPRESS_LISTS="1"):
+            good = listing(16)
+            self.assertFalse(engine.analyze(post(self.text + "\n\n" + good))["blocked"])
+            for req in (post(listing(17)), post(listing(0)), post(good.replace("<li>", "<li hidden>")),
+                        post(good, title=item), post(good.replace("Book", "Book #1")),
+                        post(good.replace("Book", "{{ template }}")), post("\n\n".join([good]*4)),
+                        dict(post(good), url="/other")):
+                self.assertTrue(engine.analyze(req)["blocked"])
+
+    @patch.object(engine, "ML_AVAILABLE", False)
     def test_inline_policy_keeps_other_checks(self):
         def styled(words):
             return post(self.text.replace("New arrivals", words))

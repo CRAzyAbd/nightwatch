@@ -13,6 +13,8 @@ class ContextTests(unittest.TestCase):
             (dict(url="/blog/{{ sample.title }}/post"), "path.embedded_dotted"),
             (dict(url="/blog/{{ sample.title }}?a=1"), "path.embedded_dotted"),
             (dict(url="/blog/{{ sample.title() }}"), "path.expression"),
+            (dict(url="/docs%3F/{{ sample }}"), "path.placeholder"),
+            (dict(url="/docs%3F/?q={{ sample }}"), "query.placeholder"),
             (dict(url="/{{ sample }}"), "path.placeholder"),
             (dict(url="/page?q=%7B%7Bsample%7D%7D"), "query.placeholder"),
             (dict(url="/page", body="{{ sample.title }}"), "body.expression"),
@@ -26,6 +28,8 @@ class ContextTests(unittest.TestCase):
             self.assertTrue(result["blocked"])
             contexts = [r["context"] for r in result["matched_rules"] if "context" in r]
             self.assertEqual(contexts, [expected])
+            self.assertEqual([r["location"] for r in result["matched_rules"] if "context" in r],
+                             [expected.split(".")[0]])
             self.assertNotIn("sample", json.dumps(result["matched_rules"]))
 
 
