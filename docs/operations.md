@@ -1110,3 +1110,9 @@ session differs from each denying session. A success consumes the history.
 Output contains aggregate counts only, including capacity evictions. A
 session change can be legitimate. This offline review complements the live
 response-level signal.
+
+Run `python -m benchmark.adaptive_scenarios` to repeat the paired backtest
+on stable, weekend-heavy, growing, promotional and sparse synthetic
+workloads. The [results](adaptive-scenarios.json) include false alerts,
+lost positive windows, fallbacks and proposed overrides for each scenario.
+The generator uses a fixed seed for paired comparisons.

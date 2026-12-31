@@ -1,0 +1,81 @@
+{
+  "growth": {
+    "as_of": "2026-03-26",
+    "review_only": {},
+    "totals": {
+      "added_benign": 5,
+      "benign": 68,
+      "fallback": 8,
+      "fixed_benign": 36,
+      "fixed_malicious": 8,
+      "held_hours": 1,
+      "lost_benign": 26,
+      "malicious": 8,
+      "rolling_benign": 15,
+      "rolling_malicious": 8
+    }
+  },
+  "promotion": {
+    "as_of": "2026-03-26",
+    "review_only": {},
+    "totals": {
+      "added_benign": 2,
+      "added_malicious": 1,
+      "benign": 68,
+      "fallback": 8,
+      "fixed_benign": 7,
+      "fixed_malicious": 5,
+      "held_hours": 1,
+      "lost_malicious": 2,
+      "malicious": 8,
+      "rolling_benign": 9,
+      "rolling_malicious": 4
+    }
+  },
+  "sparse": {
+    "as_of": "2026-03-26",
+    "review_only": {},
+    "totals": {
+      "added_benign": 2,
+      "benign": 21,
+      "fallback": 7,
+      "fixed_benign": 0,
+      "held_hours": 1,
+      "rolling_benign": 2
+    }
+  },
+  "stable": {
+    "as_of": "2026-03-26",
+    "review_only": {},
+    "totals": {
+      "added_benign": 2,
+      "added_malicious": 1,
+      "benign": 68,
+      "fallback": 8,
+      "fixed_benign": 0,
+      "fixed_malicious": 5,
+      "held_hours": 1,
+      "lost_malicious": 1,
+      "malicious": 8,
+      "rolling_benign": 2,
+      "rolling_malicious": 5
+    }
+  },
+  "weekly": {
+    "as_of": "2026-03-26",
+    "review_only": {},
+    "totals": {
+      "added_benign": 1,
+      "benign": 68,
+      "fallback": 8,
+      "fixed_benign": 20,
+      "fixed_malicious": 6,
+      "held_hours": 1,
+      "lost_benign": 5,
+      "lost_malicious": 2,
+      "malicious": 8,
+      "rolling_benign": 16,
+      "rolling_malicious": 4
+    }
+  }
+}
