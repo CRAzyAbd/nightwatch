@@ -8,11 +8,13 @@ import subprocess as sp
 from tempfile import TemporaryDirectory
 
 if __package__:
+    from . import replica_probe
     from .pilot import ROOT, COMPOSE, ready
     from .release import version_tag
     from .release_signature import load_inventory
     from .scan_release import scan, blocked
 else:
+    import replica_probe
     from pilot import ROOT, COMPOSE, ready
     from release import version_tag
     from release_signature import load_inventory
@@ -134,9 +136,12 @@ def main():
                 "and os.getenv('WAF_MODE') == 'shadow' and os.getenv('TARGET_URL') == 'http://target:5001' else 1)"],
                cwd=ROOT, check=True)
     ready()
+    policy_version = replica_probe.revision()
+    replica_probe.verify_pair(policy_version)
 
     def accept(name):
         ready()
+        replica_probe.verify_pair(policy_version)
         if args.rehearse and name == REPLICAS[-1]:
             raise RehearsalFailure("Synthetic rejection after both replacements")
 
@@ -144,13 +149,15 @@ def main():
 
     def verify():
         restored.update(verify_recovery(previous))
+        replica_probe.verify_pair(policy_version)
 
     try:
         roll(previous, candidate, replace, accept, verify)
     except RehearsalFailure:
         if args.receipt:
-            record = dict(schema="nightwatch.rollback.v1", image=candidate[1], revision=revision,
+            record = dict(schema="nightwatch.rollback.v2", image=candidate[1], revision=revision,
                           verified_at=datetime.now(timezone.utc).isoformat(), https_ready=True,
+                          replica_decisions_verified=True, policy_revision=policy_version,
                           previous={k: v[1] for k, v in previous.items()},
                           restored={k: v[1] for k, v in restored.items()})
             with args.receipt.open("x", encoding="utf-8") as stream:

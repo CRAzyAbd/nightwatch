@@ -19,8 +19,9 @@ class CandidateTests(unittest.TestCase):
         identity = dict(image="sha256:" + "1"*64, revision="a"*40)
         self.inventory = dict(identity, profile="rules")
         original = dict.fromkeys(("peer", "waf"), "sha256:" + "2"*64)
-        self.receipt = dict(identity, schema="nightwatch.rollback.v1", verified_at=self.now.isoformat(),
-                            https_ready=True, previous=original, restored=original.copy())
+        self.receipt = dict(identity, schema="nightwatch.rollback.v2", verified_at=self.now.isoformat(),
+                            https_ready=True, replica_decisions_verified=True, policy_revision=2,
+                            previous=original, restored=original.copy())
         self.evidence = dict(identity, policy_revision=4, application="demo", verified_at=self.now.isoformat(),
                              confusion=dict(tp=90, fp=0, tn=1000, fn=10), critical_false_blocks=0)
         self.evidence.update(frozen_at=(self.now - timedelta(hours=1)).isoformat(), critical_journeys=["login"],
@@ -30,7 +31,8 @@ class CandidateTests(unittest.TestCase):
         self.evidence.update({k: dict(observed=1, limit=2) for k in MEASURES})
 
     def test_reject_incomplete_mismatched_or_stale_records(self):
-        for delta in (dict(https_ready=1), dict(previous={}), dict(image="other"), dict(restored={}),
+        for delta in (dict(schema="nightwatch.rollback.v1"), dict(replica_decisions_verified=1),
+                      dict(policy_revision=-1), dict(policy_revision=False), dict(https_ready=1), dict(previous={}), dict(image="other"), dict(restored={}),
                       dict(verified_at=(self.now - timedelta(hours=2)).isoformat()),
                       dict(verified_at=(self.now + timedelta(hours=1)).isoformat())):
             result = check(self.inventory, self.receipt | delta, self.evidence, "demo", 4, 1, self.now)

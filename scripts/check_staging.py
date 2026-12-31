@@ -90,6 +90,12 @@ def failover(auth, policies=False):
         finally:
             run("up", "-d", "--no-deps", "--wait", "--wait-timeout", "90", replica)
         sleep(12)  # Allow internal DNS and the passive failure timer to recover.
+        if policies:
+            if __package__:
+                from .replica_probe import verify_pair
+            else:
+                from replica_probe import verify_pair
+            verify_pair(2)
 
     for replica in ("waf", "peer"):
         stop, started = Event(), Event()

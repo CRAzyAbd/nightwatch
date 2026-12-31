@@ -118,7 +118,7 @@ ML_ENABLED=false python -m benchmark.release_check \
 Any error or hold must stop promotion. A successful check returns operator_review.
 Signatures establish who approved these files only to the extent the signing key
 is controlled. The check cannot independently verify operator attestations, the
-source of traffic labels or multi-host availability. The staging rollback receipt
+source of traffic labels or multi-host availability. The [v2 staging rollback receipt](releases.md#per-replica-decision-checks)
 supplements the application-specific rollback drill. Public replays and synthetic
 runs cannot qualify a customer deployment.
 

@@ -42,7 +42,9 @@ def check(inventory, receipt, evidence, application, policy_revision, hours, now
             or evidence["policy_revision"] != policy_revision):
         holds.append("application_scope")
     originals = receipt.get("previous")
-    if (receipt.get("schema") != "nightwatch.rollback.v1" or receipt.get("https_ready") is not True
+    if (receipt.get("schema") != "nightwatch.rollback.v2" or receipt.get("https_ready") is not True
+            or receipt.get("replica_decisions_verified") is not True
+            or type(receipt.get("policy_revision")) is not int or receipt["policy_revision"] < 0
             or not isinstance(originals, dict) or set(originals) != {"peer", "waf"}
             or any(not image_id(v) or v == image for v in originals.values())
             or originals != receipt.get("restored")):

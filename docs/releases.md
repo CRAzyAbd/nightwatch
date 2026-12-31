@@ -38,6 +38,35 @@ python3 scripts/rollout.py ../nightwatch-inventories/v1.2.3-0123456789ab.json --
 
 Substitute the exact inventory path printed by the builder. The controller verifies the revision, version, candidate image ID, source settings and both healthy starting images. It replaces the peer first, waits for health and checks loopback HTTPS, then repeats for the other replica. The rehearsal rejects the candidate after both replacements. It restores the prior images in reverse order, including any partially replaced service, and verifies both IDs and HTTPS readiness. A real failure still exits unsuccessfully, including when rollback itself is incomplete.
 
+### Per-replica decision checks
+
+The synthetic fixture must permit the normal search for books. Before
+replacement, after each replacement and after rollback, a probe sends a
+bounded request inside each replica over its own loopback interface. This
+prevents the edge from hiding a failed replacement behind its peer. The
+probe checks the target and shadow settings, HTTP status, echoed query and
+ALLOW header. It uses a fresh synthetic marker per request and requires
+exactly one matching PostgreSQL decision with the original shadow ALLOW
+marker. The fixture policy version must remain unchanged. The separate
+edge HTTPS check still runs. A failed acceptance check initiates rollback.
+A failed restoration check prevents a successful receipt.
+
+**Receipt migration.** Qualification now requires a
+`nightwatch.rollback.v2` receipt with `replica_decisions_verified` true
+and the nonnegative staging `policy_revision`. Rehearse and sign again
+for earlier receipts. Do not edit or relabel v1 records. The staging
+revision identifies the demo fixture. The application-specific evidence
+must still match the requested deployment revision.
+
+In the isolated two-replica exercise, stopping and restoring each replica
+produced 146 HTTPS readiness samples with no failures. Both services passed
+the direct checks after each restart. A separate PostgreSQL restore
+verified all nine tables and a transactional write in 1.8 seconds. Forced
+rejection after both replacements restored the original image IDs, and
+all four rounds of direct probes reconciled at staging policy revision 2.
+These checks cover a single Docker host. Independent host or region
+failure remains outside this exercise.
+
 ### Require a scan before activation
 
 Use `--activate` only for a reviewed rules-only fixture candidate that should stay running after successful checks. It now requires a trusted signature and a fresh local Trivy scan on the signed image before any replacement. Prepare the cache as described below. Supply a new private report path outside the checkout for each run. Missing evidence, an incomplete scan or a high or critical finding stops the rollout. Include the same options with `--rehearse` to exercise this path with automatic rollback.

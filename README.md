@@ -190,6 +190,10 @@ Check [health](http://127.0.0.1:5000/api/health) for `"ml_available": true`. Set
 
 ## Detection validation
 
+[Contextual rule inspection](docs/public-apps.md#contextual-rule-inspection-and-wordpress-lists) · [API access sequences](docs/operations.md#access-after-denials) · [Rolling baselines](docs/operations.md#rolling-application-baselines) · [Cross-route incidents](docs/operations.md#cross-route-incident-investigation)
+
+**[Replica recovery](docs/releases.md#per-replica-decision-checks)** · Staging verifies the demo response and database decision on both replicas through replacement and rollback. New release checks require a v2 rollback receipt. The [two-stage load test](docs/operations.md#two-stage-replica-load-test) checks 100 and 150 scheduled requests per second separately.
+
 [Editor and path intelligence](docs/public-apps.md#dotted-template-paths-and-editor-blocks) · [JSON field contracts](docs/public-apps.md#owner-defined-json-string-lengths) · [Behavioral priority](docs/operations.md#behavioral-priority) · [ML feature comparison](docs/public-apps.md#structural-ml-features)
 
 **[Deployment reports and incident history](docs/operations.md#deployment-reports-and-incident-history)** · Inspect a 23-check report in Overview. Grafana tracks replica availability, changes in review volume, upstream denials and firing alerts. The [six-minute HTTPS benchmark](docs/operations.md#load-generator-scheduling-and-memory) completed **27,000 of 27,000** requests on an isolated GitHub runner. The local generator missed nine starts at the same target.
