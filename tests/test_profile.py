@@ -1,6 +1,7 @@
 """Check scoring and explicit opt-in route contracts with benign inputs."""
 import json
 import os
+import re
 import unittest
 from unittest.mock import Mock, patch
 
@@ -74,7 +75,10 @@ class ProfileTests(unittest.TestCase):
             self.assertTrue(engine.analyze(dict(req, body="data"), route_policy=policy)["blocked"])
             rule = Mock(id="fixture", attack_type="test", severity="HIGH", description="test")
             with patch.object(engine, "RULES", [rule]):
-                self.assertTrue(engine.analyze(req, route_policy=policy)["blocked"])
+                rule.pattern = re.compile("preview")
+                decision = engine.analyze(req, route_policy=policy)
+                self.assertTrue(decision["blocked"])
+                self.assertEqual(decision["matched_rules"][0]["location"], "query")
         for route in ("POST /catalog", "GET /", "@GET /catalog/{id}"):
             with self.assertRaises(ValueError):
                 profile.parse(json.dumps({route: spec}))
