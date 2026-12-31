@@ -529,3 +529,23 @@ unchanged in [the isolated store](wordpress-preformatted.json). All 91
 benign actions avoided a block, with 19 monitored. The malformed control
 still produced a shadow block. Reproduce with
 `python scripts/check_wordpress.py --shop`.
+
+### Owner-defined JSON string lengths
+
+An explicit JSON contract can now specify `"string_length":{"currency":[3,3]}`
+alongside `fields` and `required`. Bounds are inclusive decoded Unicode code
+points, not bytes. Optional fields may be absent. Only declared string
+fields qualify. Up to 32 intervals are permitted with endpoints from 0
+through 65,536. Learning never creates these constraints. Use documented
+application limits and test in monitor mode before enforcement. A mismatch
+produces `PROFILE_JSON_LENGTH`. Existing `shadow_string_lengths` remain
+advisory and are never promoted automatically.
+
+Run `python -m benchmark.api_lengths ../nw-eval` for the
+[paired simulation](api-lengths.json). Applying the earlier exploratory
+25% margin to the synthetic account fields added three positive blocks in
+each split. Test recall went from 186 to 189 of 389 (48.59%), with zero
+of 180 benign requests blocked. A 50% margin erased the gain. Both
+partitions informed the experiment. These bounds reflect the generator,
+not a valid email policy. No crAPI limits were installed or exported.
+The baseline readiness assessment stays on hold.

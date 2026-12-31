@@ -112,6 +112,7 @@ GUIDANCE = {
     "PROFILE_JSON_TYPE": "Compare JSON types across supported versions of the client.",
     "PROFILE_JSON_CONDITION": "Verify the selected option requires the dependent field across supported clients.",
     "PROFILE_JSON_ENUM": "Check supported public options for the deployed application version.",
+    "PROFILE_JSON_LENGTH": "Confirm both decoded character limits against the published API and supported clients.",
     "PROFILE_JSON_RANGE": "Verify the field requires an integer and confirm both bounds with the application owner.",
     "PROFILE_JSON_FIELD": "Check the payload schema for a newly supported property.",
     "NW-SQL-003": "Review the matched punctuation against a minimized editor fixture. Keep independent SQL checks enabled.",

@@ -24,6 +24,25 @@ class ContractTests(TestCase):
         self.assertEqual(profile.deviation(profile.learn(self.rows[:10]*10, structured=True), new), "ROUTE")
         self.assertNotIn("GBP", str(self.rules))
 
+    def test_explicit_string_length_counts_decoded_characters(self):
+        rule = next(iter(self.rules.values()))["json"]
+        self.assertNotIn("string_length", rule)
+        rule["string_length"] = {"currency": [2, 3]}
+        routes = profile.parse(json.dumps(self.rules))
+        for value in ("é€", "USD", "😀€"):
+            self.assertIsNone(profile.deviation(routes, update(1, price=1, currency=value)))
+        for value in ("", "x", "Euro"):
+            req = update(1, price=1, currency=value)
+            for mode, verdict in (("monitor", "MONITOR"), ("known_routes", "BLOCK")):
+                result = engine.analyze(req, route_policy=(routes, mode))
+                self.assertEqual(result["verdict"], verdict)
+                self.assertEqual(result["matched_rules"][-1]["id"], "PROFILE_JSON_LENGTH")
+        for invalid in ({}, {"price":[0,2]}, {"currency":[False,3]}, {"currency":[2,1]},
+                        {"currency":[1,65537]}, {"missing":[1,2]}, None):
+            rule["string_length"] = invalid
+            with self.assertRaises(ValueError):
+                profile.parse(json.dumps(self.rules))
+
     def test_anchored_segments(self):
         for path in ("/catalog/latest/price", "/catalog/12/extra/price", "/other/12/price",
                      "/catalog/12", "/catalog/" + "1"*65 + "/price"):

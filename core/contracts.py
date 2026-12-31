@@ -90,7 +90,21 @@ def draft_json(rows):
     return {"fields": {k: sorted(v) for k, v in types.items()}, "required": sorted(required)}
 
 
+def valid_lengths(bounds, fields):
+    return (isinstance(bounds, dict) and 1 <= len(bounds) <= 32
+            and all(fields.get(name) == ["string"] and isinstance(pair, list) and len(pair) == 2
+                    and all(type(n) is int for n in pair) and 0 <= pair[0] <= pair[1] <= 65536
+                    for name, pair in bounds.items()))
+
+
+def outside_lengths(data, bounds):
+    return any(isinstance(data.get(name), str) and not lo <= len(data[name]) <= hi
+               for name, (lo, hi) in bounds.items())
+
+
 def valid_constraints(spec, fields):
+    if "string_length" in spec and not valid_lengths(spec["string_length"], fields):
+        return False
     # Only an application owner supplies these values. Traffic learning never
     # promotes observed field contents to trusted policy.
     for kind in ("enum", "integer_range"):
@@ -126,7 +140,7 @@ def valid_constraints(spec, fields):
 
 def valid(spec):
     if not isinstance(spec, dict) or not {"fields", "required"} <= set(spec) <= {
-            "fields", "required", "enum", "integer_range", "required_when"}:
+            "fields", "required", "enum", "integer_range", "required_when", "string_length"}:
         return False
     fields, required = spec["fields"], spec["required"]
     return (isinstance(fields, dict) and len(fields) <= 128
@@ -147,6 +161,8 @@ def check(spec, req):
             return "JSON_FIELD"
         if TYPES[type(value)] not in spec["fields"][k]:
             return "JSON_TYPE"
+    if outside_lengths(fields, spec.get("string_length", {})):
+        return "JSON_LENGTH"
     for name, options in spec.get("enum", {}).items():
         if name in fields and fields[name] not in options:
             return "JSON_ENUM"

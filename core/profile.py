@@ -114,10 +114,7 @@ def valid_shadow_lengths(key, spec):
     if (key.startswith("@") or not isinstance(bounds, dict) or not 1 <= len(bounds) <= 32
             or not contracts.valid(spec.get("json"))):
         return False
-    fields = spec["json"]["fields"]
-    return all(fields.get(name) == ["string"] and isinstance(pair, list) and len(pair) == 2
-               and all(type(n) is int for n in pair) and 0 <= pair[0] <= pair[1] <= 65536
-               for name, pair in bounds.items())
+    return contracts.valid_lengths(bounds, spec["json"]["fields"])
 
 
 def shadow_length_review(spec, req):
@@ -126,9 +123,7 @@ def shadow_length_review(spec, req):
     if not bounds:
         return False
     data = contracts.payload(req)
-    return data is not None and any(
-        isinstance(data.get(name), str) and not lo <= len(data[name]) <= hi
-        for name, (lo, hi) in bounds.items())
+    return data is not None and contracts.outside_lengths(data, bounds)
 
 
 def valid_hourly(spec):
