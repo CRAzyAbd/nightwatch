@@ -11,14 +11,14 @@ from core.contracts import unique_object
 from core.deployment import valid_name
 
 
-def draft(routes, application, rows):
+def observations(routes, application, rows, *, labels=("benign",)):
     if not valid_name(application):
         raise ValueError("Invalid application")
     history = defaultdict(dict)
     for row in rows:
         if (not isinstance(row, dict) or set(row) != {"application", "route", "day", "hour", "peak", "label"}
-                or row["application"] != application or row["label"] != "benign"):
-            raise ValueError("Expected reviewed benign aggregates for one application")
+                or row["application"] != application or row["label"] not in labels):
+            raise ValueError("Expected reviewed aggregates for one application")
         route, hour, peak = row["route"], row["hour"], row["peak"]
         if (not isinstance(route, str) or "shadow_burst_limit" not in routes.get(route, {})
                 or type(hour) is not int or not 0 <= hour <= 23 or type(peak) is not int or peak < 1
@@ -28,15 +28,23 @@ def draft(routes, application, rows):
         samples = history[route, hour]
         if day in samples:
             raise ValueError("Duplicate route and UTC hour")
-        samples[day] = peak
+        samples[day] = (peak, row["label"])
+    return history
+
+
+def robust_limit(peaks):
+    center = median_low(peaks)
+    spread = median_low([abs(n - center) for n in peaks])
+    return max(3, center + 3 * spread)
+
+
+def draft(routes, application, rows):
+    history = observations(routes, application, rows)
     changes = {}
     for (route, hour), samples in history.items():
         if len(samples) < 7:
             continue
-        peaks = [samples[d] for d in sorted(samples)[-28:]]
-        center = median_low(peaks)
-        spread = median_low([abs(n - center) for n in peaks])
-        proposed = max(3, center + 3 * spread)
+        proposed = robust_limit([samples[d][0] for d in sorted(samples)[-28:]])
         if proposed <= 300:
             changes.setdefault(route, {})[f"{hour:02}"] = proposed
     return changes

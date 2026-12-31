@@ -1027,3 +1027,28 @@ replicas. Both use a separate bounded window. The dashboard and
 subjects and storage gaps can hide transitions. Gap counts can include
 both failed observations for a single response. Legitimate retries and
 permission changes can trigger reviews. Confirm with application audit logs.
+
+### Rolling application baselines
+
+Run `python -m benchmark.adaptive` for a [synthetic comparison](adaptive.json).
+For private review, pass `--application store --profile ../routes.json
+--history ../peaks.jsonl --as-of 2026-02-12` using the hourly schema above.
+Use independently labeled whole windows, including malicious windows.
+The cutoff is the first unobserved UTC day. Keep output private as it
+contains the reviewed routes and proposed hourly overrides.
+
+Each scored peak uses only earlier benign days for that route and UTC hour
+within the preceding 28 calendar days. Require seven observations, at least
+one within seven days. The median and deviation calculation is the same as
+the hourly draft. Changes are capped at one quarter of the fixed threshold
+rounded down, with a minimum step of one. Missing support uses the fixed
+policy and is excluded from the paired counts. A suggested value needs
+seven benign and two malicious evaluations at that value. Any added benign
+alert, lost malicious alert or lack of improvement holds the hour.
+Suggestions require review and cannot change running policy.
+
+The illustrative 42-day fixture has two deliberately different traffic
+patterns. After 14 fallback windows, the fixed threshold flagged 30 of 60
+benign windows and 5 of 10 malicious windows. The rolling baseline flagged
+zero benign and all ten malicious windows. These are constructed hourly
+peaks, not application detection rates.

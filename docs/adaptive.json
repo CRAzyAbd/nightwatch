@@ -1,0 +1,20 @@
+{
+  "as_of": "2026-02-12",
+  "review_only": {
+    "GET /demo": {
+      "09": 6,
+      "17": 9
+    }
+  },
+  "totals": {
+    "added_malicious": 5,
+    "benign": 60,
+    "fallback": 14,
+    "fixed_benign": 30,
+    "fixed_malicious": 5,
+    "lost_benign": 30,
+    "malicious": 10,
+    "rolling_benign": 0,
+    "rolling_malicious": 10
+  }
+}
