@@ -1,0 +1,52 @@
+{
+  "benign_blocks": 1084,
+  "by_blocking_rules": {
+    "NW-CMD-001": {
+      "new_visible_input": 2
+    },
+    "NW-CMD-001+NW-CMD-003+NW-PATH-002": {
+      "new_visible_input": 2
+    },
+    "NW-CMD-001+NW-PATH-002": {
+      "new_visible_input": 20
+    },
+    "NW-CMD-001+NW-PATH-002+NW-SQL-003": {
+      "new_visible_input": 2
+    },
+    "NW-PATH-002": {
+      "new_visible_input": 264
+    },
+    "NW-SHELL-001": {
+      "new_visible_input": 2,
+      "previously_benign_only": 15
+    },
+    "NW-SQL-003": {
+      "new_visible_input": 99,
+      "previously_benign_only": 10
+    },
+    "NW-SQL-003+NW-SQL-004": {
+      "new_visible_input": 32,
+      "previously_benign_only": 10
+    },
+    "NW-SQL-004": {
+      "new_visible_input": 9
+    },
+    "NW-SSTI-001": {
+      "also_labeled_malicious": 134,
+      "new_visible_input": 450
+    },
+    "NW-XSS-001": {
+      "new_visible_input": 25
+    },
+    "PROFILE_FIELD": {
+      "also_labeled_malicious": 1,
+      "new_visible_input": 3,
+      "previously_benign_only": 4
+    }
+  },
+  "totals": {
+    "also_labeled_malicious": 135,
+    "new_visible_input": 910,
+    "previously_benign_only": 39
+  }
+}

@@ -595,3 +595,15 @@ The [isolated store rehearsal](wordpress-lists.json) saved drafts with
 1, 3 and 16 items and verified their contents on readback. All three
 were previously blocked. None of 97 benign actions triggered a block,
 22 were monitored, and the independent malformed control was flagged.
+
+### Prior labels on WordPress false positives
+
+Run `python -m benchmark.wordpress_precision DATA_DIR` with the pinned SR-BH
+input. Of 1,084 benign blocks, 135 had the same visible request labeled
+malicious on either day, 39 had only benign development observations, and
+910 were new. The [rule breakdown](wordpress-precision.json) counts
+occurrences, including overlaps as separate rule sets. Prior labels alone
+are insufficient to exempt a request. On a reviewed exact WordPress XML-RPC
+GET route, an owner may set `review_rsd: true` to monitor a literal bodyless
+RSD discovery query in known-routes mode. Other fields and independent rules
+retain their existing handling. The published benchmark uses its original policy.

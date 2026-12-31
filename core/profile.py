@@ -147,7 +147,7 @@ def parse(raw):
                     or not any(r.removeprefix("@").startswith(key[1:] + "/") for r in routes)):
                 raise ValueError("Closed inventory needs a literal prefix and a listed child route")
             continue
-        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_empty_comment", "shadow_burst_limit", "read_only", "shadow_string_lengths", "shadow_source_limit", "shadow_hourly_limits"}
+        if (" /" not in key or not isinstance(spec, dict) or not {"limits", "numeric"} <= set(spec) <= {"limits", "numeric", "json", "required_form", "review_bare_flag", "query_requires", "review_rsd", "review_empty_comment", "shadow_burst_limit", "read_only", "shadow_string_lengths", "shadow_source_limit", "shadow_hourly_limits"}
                 or ("shadow_hourly_limits" in spec and not valid_hourly(spec))
                 or ("shadow_string_lengths" in spec and not valid_shadow_lengths(key, spec))
                 or ("read_only" in spec and (spec["read_only"] is not True
@@ -155,6 +155,8 @@ def parse(raw):
                     or has_write_route(routes, key[4:])))
                 or any(key.startswith("@") or type(spec[k]) is not int or not 3 <= spec[k] <= 300
                        for k in ("shadow_burst_limit", "shadow_source_limit") if k in spec)
+                or ("review_rsd" in spec and (spec["review_rsd"] is not True
+                    or not re.fullmatch(r"GET /(?:[A-Za-z0-9_-]+/)*xmlrpc\.php", key)))
                 or ("review_empty_comment" in spec and (spec["review_empty_comment"] is not True
                     or not key.startswith("GET /") or not key.endswith("/wp-comments-post.php")
                     or set(spec) != {"limits", "numeric", "review_empty_comment"}))
@@ -209,6 +211,8 @@ def deviation(routes, req):
     unknown = False
     for name, count in Counter(n for n, _ in pairs).items():
         if name not in spec["limits"]:
+            if spec.get("review_rsd") and not req.get("body") and req["url"].partition("?")[2] == "rsd":
+                return "BARE_FLAG"
             if spec.get("review_empty_comment"):
                 unknown = True
                 continue

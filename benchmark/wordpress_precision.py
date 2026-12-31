@@ -1,0 +1,43 @@
+"""Attribute benign blocks to ambiguity and recurrence across labeled days."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+
+from benchmark.attribution import wordpress
+from benchmark.flag_replay import policies
+from benchmark.public_apps import request
+from core import engine
+
+
+def evaluate(folder):
+    _, prior = wordpress(folder, "development")
+    routes, later = wordpress(folder, "test")
+    _, policy = policies(routes, assets=True)
+    groups = {}
+    for (label, key), count in later.items():
+        if label != "benign":
+            continue
+        result = engine.analyze(request(key), route_policy=(policy, "known_routes"))
+        if not result["blocked"]:
+            continue
+        blockers = sorted(rule["id"] for rule in result["matched_rules"]
+                          if engine.SEVERITY_SCORE[rule["severity"]] >= engine.BLOCK_THRESHOLD)
+        group = groups.setdefault("+".join(blockers) or "unattributed", Counter())
+        if ("malicious", key) in later or ("malicious", key) in prior:
+            category = "also_labeled_malicious"
+        elif ("benign", key) in prior:
+            category = "previously_benign_only"
+        else:
+            category = "new_visible_input"
+        group[category] += count
+    totals = sum(groups.values(), Counter())
+    return dict(benign_blocks=sum(totals.values()), totals=totals, by_blocking_rules=groups)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    engine.ML_AVAILABLE = engine.DRIFT_AVAILABLE = False
+    print(json.dumps(evaluate(args.folder), indent=2, sort_keys=True))
