@@ -38,6 +38,11 @@ DENIALS = Counter("nightwatch_denial_correlation", "Upstream denials by rolling 
 
 SEQUENCES = Counter("nightwatch_access_sequence", "Authorization sequence outcomes",
                     ("outcome",), registry=REGISTRY)
+CROSS_SESSION = Counter("nightwatch_cross_session", "Trusted cross-session authorization observations",
+                        ("outcome",), registry=REGISTRY)
+for outcome in ("confirmed", "capacity", "redis"):
+    CROSS_SESSION.labels(outcome)
+
 for outcome in ("allowed_after_denials", "capacity", "redis", "unattributed"):
     SEQUENCES.labels(outcome)
 
@@ -62,6 +67,19 @@ def _access_sequence(headers, identity, allowed):
     if not subject:
         SEQUENCES.labels("unattributed").inc()
         return
+    if "session_window" in current_app.extensions:
+        values = [v for k, v in headers if k.lower().replace("_", "-") == "x-nightwatch-session"]
+        session = values[0] if len(values) == 1 and re.fullmatch("[0-9a-f]{32}", values[0]) else ""
+        try:
+            transition = current_app.extensions["session_window"].observe(
+                getattr(g, "policy_revision", 0), identity, subject, "", "",
+                limit=3, consume=allowed, session=session)
+            if transition is None:
+                CROSS_SESSION.labels("capacity").inc()
+            elif allowed and transition:
+                CROSS_SESSION.labels("confirmed").inc()
+        except RedisError:
+            CROSS_SESSION.labels("redis").inc()
     limit = current_app.config["UPSTREAM_DENIAL_LIMIT"]
     try:
         hit = current_app.extensions["sequence_window"].observe(
@@ -334,6 +352,9 @@ def configure_operations(app):
     sequences = os.getenv("UPSTREAM_ACCESS_SEQUENCE", "0")
     if sequences not in ("0", "1") or (sequences == "1" and not limit):
         raise ValueError("UPSTREAM_ACCESS_SEQUENCE needs UPSTREAM_DENIAL_LIMIT")
+    cross_session = os.getenv("UPSTREAM_SESSION_SEQUENCE", "0")
+    if cross_session not in ("0", "1") or (cross_session == "1" and (sequences != "1" or shared != "1")):
+        raise ValueError("UPSTREAM_SESSION_SEQUENCE requires shared upstream access sequences")
     if limit:
         if not 3 <= limit <= 300 or not app.config["UPSTREAM_AUTH_CONTEXT"]:
             raise ValueError("UPSTREAM_DENIAL_LIMIT requires UPSTREAM_AUTH_CONTEXT and a limit of 3 to 300")
@@ -350,6 +371,9 @@ def configure_operations(app):
             app.extensions["sequence_window"] = (SharedBurstWindow(
                 client, app.config["SECRET_KEY"], "sequence/" + app.config["POLICY_APP"], seconds=60)
                 if shared == "1" else RepeatWindow(limit))
+        if cross_session == "1":
+            app.extensions["session_window"] = SharedBurstWindow(
+                client, app.config["SECRET_KEY"], "cross-session/" + app.config["POLICY_APP"], seconds=60)
     if app.config["WAF_MODE"] == "shadow":
         if shared == "1":
             client = backend()

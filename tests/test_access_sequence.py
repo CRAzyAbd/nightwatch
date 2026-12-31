@@ -1,6 +1,6 @@
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from flask import g
 from redis.exceptions import RedisError
@@ -44,6 +44,28 @@ class AccessSequenceTests(unittest.TestCase):
                 counts.labels.assert_called_with("redis")
             self.assertFalse(record("allow", 200, "z"))
             counts.labels.assert_called_with("unattributed")
+
+    def test_cross_session_uses_only_one_valid_upstream_session(self):
+        with (patch.dict(os.environ, UPSTREAM_SESSION_SEQUENCE="1", UPSTREAM_ACCESS_SEQUENCE="1",
+                         UPSTREAM_AUTH_CONTEXT="1", UPSTREAM_DENIAL_LIMIT="3",
+                         SHADOW_BURST_SHARED="1", POLICY_APP="store"),
+              patch("api.operations.backend", return_value=Mock())):
+            app = create_app()
+        window = app.extensions["session_window"] = Mock()
+        app.extensions["sequence_window"] = Mock()
+        base = [("X-Nightwatch-Subject", "d" * 32), ("X-Nightwatch-Identity", "authenticated")]
+        session = ("X-Nightwatch-Session", "e" * 32)
+        with app.app_context(), patch("api.operations.CROSS_SESSION") as metric:
+            window.observe.return_value = True
+            observe_authorization(base + [session, ("X-Nightwatch-Authorization", "allow")], 204)
+            metric.labels.assert_called_once_with("confirmed")
+            self.assertEqual(window.observe.call_args.kwargs, dict(limit=3, consume=True, session=session[1]))
+            for values in ([], [session, session], [("X-Nightwatch-Session", "invalid")]):
+                observe_authorization(base + values + [("X-Nightwatch-Authorization", "deny")], 403)
+                self.assertEqual(window.observe.call_args.kwargs, dict(limit=3, consume=False, session=""))
+            window.observe.reset_mock()
+            observe_authorization(base + [session, ("X-Nightwatch-Authorization", "allow")], 503)
+            window.observe.assert_not_called()
 
     def test_disabled_by_default(self):
         self.assertNotIn("sequence_window", create_app().extensions)

@@ -1130,3 +1130,21 @@ and `--high-scale`. It schedules 36,000 calls at 200/s, 45,000 at 250/s
 and another 96,000 at 200/s over eight minutes. Each stage verifies its
 own replica counts and PostgreSQL total. All three require zero errors
 and zero missed slots for the run to pass.
+
+### Cross-session observations across proxy replicas
+
+With a named application, Redis, shared burst telemetry and upstream access
+sequences configured, set `UPSTREAM_SESSION_SEQUENCE=1` on both proxies.
+The trusted application can return one `X-Nightwatch-Session` header containing
+a 32-character lowercase hexadecimal pseudonym, alongside its existing
+subject, identity and authorization headers. Derive the pseudonym at the
+application. Keep actual session cookies and credentials out of these headers.
+
+The proxy strips the session header in both directions. For a confirmed
+successful response, Redis atomically consumes the last three denials for the
+same application, revision, identity and subject. All three must fall inside
+60 seconds and have known sessions different from the successful one.
+The metric `nightwatch_cross_session_total{outcome="confirmed"}` counts the
+transition once across replicas. Capacity and Redis errors have separate
+counters. Session tags in Redis are keyed digests and expire after 60 seconds.
+This advisory signal does not change the response verdict.

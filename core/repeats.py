@@ -59,9 +59,21 @@ local limit = tonumber(ARGV[1])
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', cutoff)
 if ARGV[4] == 'consume' then
     local oldest = redis.call('LINDEX', KEYS[2], limit - 1)
+    local matched = false
+    if oldest then
+        matched = tonumber(string.match(oldest, '^%d+')) > cutoff
+        if matched and ARGV[5] ~= '' then
+            local entries = redis.call('LRANGE', KEYS[2], 0, limit - 1)
+            for _, entry in ipairs(entries) do
+                local tag = string.match(entry, ':(.+)$')
+                if not tag or tag == '?' or tag == ARGV[5] then matched = false end
+            end
+            if ARGV[5] == '?' then matched = false end
+        end
+    end
     redis.call('DEL', KEYS[2])
     redis.call('ZREM', KEYS[1], KEYS[2])
-    if oldest and tonumber(oldest) > cutoff then return 1 end
+    if matched then return 1 end
     return 0
 end
 if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2])
@@ -71,10 +83,12 @@ end
 redis.call('ZADD', KEYS[1], now, KEYS[2])
 redis.call('PEXPIRE', KEYS[1], 1000 * tonumber(ARGV[3]))
 local prior = redis.call('LINDEX', KEYS[2], limit - 1)
-redis.call('LPUSH', KEYS[2], string.format('%.0f', now))
+local entry = string.format('%.0f', now)
+if ARGV[5] ~= '' then entry = entry .. ':' .. ARGV[5] end
+redis.call('LPUSH', KEYS[2], entry)
 redis.call('LTRIM', KEYS[2], 0, limit - 1)
 redis.call('PEXPIRE', KEYS[2], 1000 * tonumber(ARGV[3]))
-if prior and tonumber(prior) > cutoff then return 1 end
+if prior and tonumber(string.match(prior, '^%d+')) > cutoff then return 1 end
 return 0
 """
 
@@ -92,10 +106,15 @@ class SharedBurstWindow:
         self._prefix = "nightwatch:burst:{" + scope + "}:"
         self._record = client.register_script(SHARED_WINDOW)
 
-    def observe(self, revision, method, url, body, content_type, *, limit, consume=False):
+    def observe(self, revision, method, url, body, content_type, *, limit, consume=False, session=None):
         if type(limit) is not int or not 3 <= limit <= 300:
             raise ValueError("Invalid route threshold")
         key = fingerprint(self._key, revision, method, url, body, content_type)
+        # A separate namespace stores tagged events. An empty session marks a
+        # missing upstream observation and cannot confirm a session transition.
+        tag = ""
+        if session is not None:
+            tag = blake2b(session.encode(), key=self._key, digest_size=16).hexdigest() if session else "?"
         result = self._record(keys=[self._prefix + "active", self._prefix + key.hex()],
-                              args=[limit, self.capacity, self.seconds, "consume" if consume else "record"])
+                              args=[limit, self.capacity, self.seconds, "consume" if consume else "record", tag])
         return None if result == -1 else result == 1

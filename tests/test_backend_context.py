@@ -59,6 +59,7 @@ class BackendTests(TestCase):
     def test_context_only_from_backend(self):
         app = create_app()
         headers = HTTPHeaderDict()
+        headers.add("X-Nightwatch-Session", "d" * 32)
         headers.add("X-Nightwatch-Subject", "b" * 32)
         headers.add("X-Nightwatch-Identity", "authenticated")
         headers.add("X-Nightwatch-Authorization", "deny")
@@ -70,10 +71,11 @@ class BackendTests(TestCase):
             for enabled in (False, True):
                 app.config["UPSTREAM_AUTH_CONTEXT"] = enabled
                 response = app.test_client().get("/books", headers={
+                    "X-Nightwatch-Session": "c" * 32,
                     "X-Nightwatch-Identity": "service", "X-Nightwatch-Authorization": "allow", "X-Nightwatch-Subject": "a"*32})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers.getlist("Set-Cookie"), ["a=1", "b=2"])
-                for name in ("X-Nightwatch-Subject", "X-Nightwatch-Identity", "X-Nightwatch-Authorization"):
+                for name in ("X-Nightwatch-Session", "X-Nightwatch-Subject", "X-Nightwatch-Identity", "X-Nightwatch-Authorization"):
                     self.assertNotIn(name, response.headers)
                     self.assertNotIn(name.lower(), {k.lower() for k in send.call_args.kwargs["headers"]})
                 if enabled:

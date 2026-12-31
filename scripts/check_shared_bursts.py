@@ -112,6 +112,15 @@ def check(port, password, seconds=0):
         hits = list(pool.map(lambda w: w.observe(1, *args, limit=3, consume=True), sequences))
     if hits.count(True) != 1:
         raise RuntimeError("Expected one access signal across concurrent successes")
+    tagged = [SharedBurstWindow(c, secret, "cross-session/store", seconds=60) for c in clients]
+    for sessions, expected in ((("a", "b", "a"), True), (("c", "b", "a"), False),
+                               (("a", "", "b"), False)):
+        for window, session in zip(tagged, sessions):
+            window.observe(1, *args, limit=3, session=session * 32)
+        with ThreadPoolExecutor(8) as pool:
+            hits = list(pool.map(lambda w: w.observe(1, *args, limit=3, consume=True, session="c" * 32), tagged))
+        if hits.count(True) != int(expected):
+            raise RuntimeError("Cross-session transition did not reconcile across clients")
     if seconds:
         return sustained(clients, secret, seconds)
     return dict(clients=8, events=200, limit=3, reviews=flags.count(True), expiry=True,
