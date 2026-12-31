@@ -75,6 +75,20 @@ def state(server, requests):
         if table not in ("otp_counters", "review_cases"):
             _, sequence = fingerprint(server, f"COPY (SELECT last_value,is_called FROM {table}_id_seq) TO STDOUT")
             digest.update(sequence)
+    # Compare application-visible daily aggregates with the recovered journal.
+    mismatch = sp.check_output([*server, PSQL[0], "-At", *PSQL[1:], """
+      WITH journal AS (
+        SELECT timestamp::date AS date, count(*) AS total,
+               count(*) FILTER (WHERE verdict='ALLOW') AS allowed,
+               count(*) FILTER (WHERE verdict='MONITOR') AS monitored,
+               count(*) FILTER (WHERE verdict='BLOCK') AS blocked
+        FROM request_logs GROUP BY timestamp::date)
+      SELECT count(*) FROM journal j FULL JOIN stats_daily s USING (date)
+      WHERE (j.total,j.allowed,j.monitored,j.blocked)
+            IS DISTINCT FROM (s.total,s.allowed,s.monitored,s.blocked)
+    """], text=True).strip()
+    if mismatch != "0":
+        raise RuntimeError("Recovered dashboard totals differ from the request journal")
     return digest.hexdigest()
 
 
@@ -97,11 +111,17 @@ def consume(archive, checksum, expected, *, failback=False):
         if state(target, requests) != expected:
             raise RuntimeError("Restored records or sequences differ")
         next_id = sp.check_output([*target, PSQL[0], "-At", *PSQL[1:], """
-            INSERT INTO request_logs (timestamp, ip, method, url, verdict, risk_score)
-            VALUES (now(), '192.0.2.1', 'GET', '/next', 'ALLOW', 0) RETURNING id
+            WITH decision AS (
+              INSERT INTO request_logs (timestamp, ip, method, url, verdict, risk_score)
+              VALUES ('2026-01-01'::timestamp, '192.0.2.1', 'GET', '/next', 'ALLOW', 0) RETURNING id),
+            daily AS (
+              UPDATE stats_daily SET total=total+1, allowed=allowed+1
+              WHERE date='2026-01-01' RETURNING date)
+            SELECT id FROM decision CROSS JOIN daily
         """], text=True).strip()
         if next_id != str(requests + 1):
             raise RuntimeError("Sequence or write check failed")
+        state(target, requests + 1)
         print(f"Verified {len(TABLES)} tables, {requests} requests and write {next_id} in {monotonic()-started:.1f}s")
         if not failback:
             return snapshot(target, requests + 1)
