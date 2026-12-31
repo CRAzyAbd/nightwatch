@@ -818,3 +818,23 @@ blocked formatted drafts by reading back their exact contents. All 87 benign
 actions avoided a block, with the malformed control still detected.
 Run `python scripts/check_wordpress.py --shop`. This is a synthetic editor
 improvement. It does not resolve the public WordPress path false positives.
+
+### Repeated application denials
+
+Enable `UPSTREAM_AUTH_CONTEXT=1` and set `UPSTREAM_DENIAL_LIMIT=3` (default
+0 disables correlation, valid enabled range 3–300). A trusted backend must
+generate the identity and decision headers and a stable, application-scoped
+random pseudonym in `X-Nightwatch-Subject` (32 lowercase hexadecimal digits).
+Never send credentials, account IDs or IPs. All three headers are stripped
+in both directions. Use an authenticated upstream connection.
+
+For authenticated or service denials, the fourth and later denials across
+routes in a rolling minute increment `nightwatch_denial_correlation_total`
+with outcome `repeated`. Other outcomes are `within_limit`, `unattributed`
+(including anonymous), `capacity` and `redis`. This measures responses,
+not unique users, and never changes enforcement. Successful HTTP responses
+reporting a denial also count. Only keyed digests are retained as keys.
+Histories separate identity class, policy revision and threshold. Local
+windows cover one worker and evict least recently used keys at 1,024.
+Set `SHADOW_BURST_SHARED=1`, `REDIS_URL` and `POLICY_APP` for atomic
+cross-worker tracking. Shared capacity exhaustion or Redis errors leave gaps.

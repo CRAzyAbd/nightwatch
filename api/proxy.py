@@ -54,7 +54,7 @@ SECURITY_HEADERS = {
 
 # ── Headers to strip when forwarding (hop-by-hop headers) ────────────
 HOP_BY_HOP = {
-    "x-nightwatch-identity", "x-nightwatch-authorization",
+    "x-nightwatch-subject", "x-nightwatch-identity", "x-nightwatch-authorization",
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailers", "transfer-encoding", "upgrade",
     "host", "x-nightwatch-surface", "forwarded", "x-real-ip", "x-forwarded-host",

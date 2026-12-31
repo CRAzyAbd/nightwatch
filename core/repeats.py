@@ -52,7 +52,7 @@ class RepeatWindow:
 SHARED_WINDOW = """
 local t = redis.call('TIME')
 local now = t[1] * 1000000 + t[2]
-local cutoff = now - 1000000
+local cutoff = now - 1000000 * tonumber(ARGV[3])
 local limit = tonumber(ARGV[1])
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', cutoff)
 if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2])
@@ -60,24 +60,25 @@ if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2])
     return -1
 end
 redis.call('ZADD', KEYS[1], now, KEYS[2])
-redis.call('PEXPIRE', KEYS[1], 1000)
+redis.call('PEXPIRE', KEYS[1], 1000 * tonumber(ARGV[3]))
 local prior = redis.call('LINDEX', KEYS[2], limit - 1)
 redis.call('LPUSH', KEYS[2], string.format('%.0f', now))
 redis.call('LTRIM', KEYS[2], 0, limit - 1)
-redis.call('PEXPIRE', KEYS[2], 1000)
+redis.call('PEXPIRE', KEYS[2], 1000 * tonumber(ARGV[3]))
 if prior and tonumber(prior) > cutoff then return 1 end
 return 0
 """
 
 
 class SharedBurstWindow:
-    """Atomic one-second shadow signal. None means capacity was exhausted."""
+    """Atomic rolling signal. None means capacity was exhausted."""
 
-    def __init__(self, client, secret, application, capacity=1024):
-        if not application or not 1 <= capacity <= 1024:
+    def __init__(self, client, secret, application, capacity=1024, *, seconds=1):
+        self.seconds = seconds
+        if seconds not in (1, 60) or not application or not 1 <= capacity <= 1024:
             raise ValueError("Expected a named application and bounded capacity")
         self.capacity = capacity
-        self._key = hmac.digest(secret.encode(), b"nightwatch/burst/v1/" + application.encode(), "sha256")
+        self._key = hmac.digest(secret.encode(), (b"nightwatch/burst/v1/" if seconds == 1 else b"nightwatch/denials/v1/") + application.encode(), "sha256")
         scope = blake2b(b"scope", key=self._key, digest_size=16).hexdigest()
         self._prefix = "nightwatch:burst:{" + scope + "}:"
         self._record = client.register_script(SHARED_WINDOW)
@@ -87,5 +88,5 @@ class SharedBurstWindow:
             raise ValueError("Invalid route threshold")
         key = fingerprint(self._key, revision, method, url, body, content_type)
         result = self._record(keys=[self._prefix + "active", self._prefix + key.hex()],
-                              args=[limit, self.capacity])
+                              args=[limit, self.capacity, self.seconds])
         return None if result == -1 else result == 1

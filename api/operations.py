@@ -1,13 +1,14 @@
 """Process-aware instrumentation. Metric labels never include request data."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import re
 import hmac
 import json
 import secrets
 import os
 import time
 
-from flask import Response, current_app, g, jsonify, request
+from flask import has_app_context, Response, current_app, g, jsonify, request
 from prometheus_client import (
     CollectorRegistry, Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest, multiprocess,
 )
@@ -25,6 +26,28 @@ AUTH_CONTEXT = Counter("nightwatch_upstream_authorization", "Backend authorizati
                        ("identity", "decision", "outcome"), registry=REGISTRY)
 
 
+DENIALS = Counter("nightwatch_denial_correlation", "Upstream denials by rolling correlation outcome",
+                  ("outcome",), registry=REGISTRY)
+
+
+def _observe_denial(headers, identity):
+    if not has_app_context() or "denial_window" not in current_app.extensions:
+        return
+    subjects = [v for k, v in headers if k.lower().replace("_", "-") == "x-nightwatch-subject"]
+    if identity == "anonymous" or len(subjects) != 1 or not re.fullmatch("[0-9a-f]{32}", subjects[0]):
+        DENIALS.labels("unattributed").inc()
+        return
+    limit = current_app.config["UPSTREAM_DENIAL_LIMIT"]
+    try:
+        repeated = current_app.extensions["denial_window"].observe(
+            f"{getattr(g, 'policy_revision', 0)}:{limit}", identity, subjects[0], "", "", limit=limit)
+    except RedisError:
+        DENIALS.labels("redis").inc()
+        return
+    outcome = "capacity" if repeated is None else "repeated" if repeated else "within_limit"
+    DENIALS.labels(outcome).inc()
+
+
 def observe_authorization(headers, status):
     """Only accept one bounded category from each upstream response header."""
     identity = [v for k, v in headers if k.lower() == "x-nightwatch-identity"]
@@ -37,6 +60,8 @@ def observe_authorization(headers, status):
     else:
         outcome = "denied_success" if decision[0] == "deny" and 200 <= status < 300 else "reported"
         AUTH_CONTEXT.labels(identity[0], decision[0], outcome).inc()
+        if decision[0] == "deny":
+            _observe_denial(headers, identity[0])
 
 
 
@@ -196,8 +221,21 @@ def configure_operations(app):
     shared = os.getenv("SHADOW_BURST_SHARED", "0")
     if shared not in ("0", "1"):
         raise ValueError("SHADOW_BURST_SHARED must be 0 or 1")
+    from core.repeats import RepeatWindow, SharedBurstWindow
+    limit = int(os.getenv("UPSTREAM_DENIAL_LIMIT", "0"))
+    if limit:
+        if not 3 <= limit <= 300 or not app.config["UPSTREAM_AUTH_CONTEXT"]:
+            raise ValueError("UPSTREAM_DENIAL_LIMIT requires UPSTREAM_AUTH_CONTEXT and a limit of 3 to 300")
+        app.config["UPSTREAM_DENIAL_LIMIT"] = limit
+        if shared == "1":
+            client = backend()
+            if client is None or not app.config["POLICY_APP"]:
+                raise ValueError("Shared denial telemetry requires REDIS_URL and POLICY_APP")
+            app.extensions["denial_window"] = SharedBurstWindow(
+                client, app.config["SECRET_KEY"], app.config["POLICY_APP"], seconds=60)
+        else:
+            app.extensions["denial_window"] = RepeatWindow(limit)
     if app.config["WAF_MODE"] == "shadow":
-        from core.repeats import RepeatWindow, SharedBurstWindow
         if shared == "1":
             client = backend()
             if client is None or not app.config["POLICY_APP"]:
