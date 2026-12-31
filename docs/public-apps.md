@@ -549,3 +549,27 @@ of 180 benign requests blocked. A 50% margin erased the gain. Both
 partitions informed the experiment. These bounds reflect the generator,
 not a valid email policy. No crAPI limits were installed or exported.
 The baseline readiness assessment stays on hold.
+
+### Structural ML features
+
+Run `python -m benchmark.structure ../nw-eval` with the training dependencies
+and public corpora. The [paired experiment](structure.json) adds 16 numeric
+features describing path segments, query repetition, blank values, method
+and JSON shape. The deployed portable model and its feature order are unchanged.
+Each arm trains a fresh three-model ensemble on the same 8,145 rows,
+reserving 2,715 for calibration. The comparison uses raw ensemble scores
+on rule misses at the existing 0.85 review threshold. Both arms exclude
+development vectors present in the selected test set and conflicting
+development labels, using the original feature space for exclusions.
+
+| Dataset | Positive reviews before → after | Benign reviews before → after |
+| --- | ---: | ---: |
+| WordPress | 129 → 191 | 12 → 22 |
+| crAPI | 184 → 162 | 0 → 0 |
+| VAmPI | 742 → 815 | 5 → 3 |
+| WAF-v2 | 348 → 469 | 13 → 11 |
+
+Brier loss improved in all four groups, but each lost individual positive
+signals. An exploratory supplemental review at candidate score ≥0.99 and
+baseline ≥0.50 retained all original reviews and added none. Both strategies
+remain offline. No request data or model weights are exported.

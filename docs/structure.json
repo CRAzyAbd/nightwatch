@@ -1,0 +1,206 @@
+{
+  "development": {
+    "calibration": 2715,
+    "calibration_positive": 1867,
+    "conflicting_vectors": 37,
+    "reserved_rows": 4573,
+    "selected": 16447,
+    "train": 8145,
+    "train_positive": 5603
+  },
+  "extra_features": [
+    "truncated",
+    "path_depth",
+    "longest_segment",
+    "numeric_segments",
+    "path_escapes",
+    "empty_segments",
+    "query_overflow",
+    "repeated_names",
+    "blank_values",
+    "longest_value",
+    "json_object",
+    "json_fields",
+    "json_nested",
+    "json_strings",
+    "longest_string",
+    "writes"
+  ],
+  "results": {
+    "crapi": {
+      "baseline": {
+        "benign_reviews": 0,
+        "brier": 0.02384,
+        "positive_reviews": 184
+      },
+      "benign_wilson95": [
+        0.0,
+        0.05273725818905172
+      ],
+      "candidate": {
+        "benign_reviews": 0,
+        "brier": 0.01947,
+        "positive_reviews": 162
+      },
+      "changes": {
+        "added_benign": 0,
+        "added_positive": 2,
+        "lost_benign": 0,
+        "lost_positive": 24
+      },
+      "hold": [
+        "lost_positive_reviews",
+        "no_benign_reduction",
+        "benign_review_budget"
+      ],
+      "rule_misses": 257,
+      "supplemental": {
+        "benign_wilson95": [
+          0.0,
+          0.05273725818905172
+        ],
+        "changes": {
+          "added_benign": 0,
+          "added_positive": 0,
+          "lost_benign": 0,
+          "lost_positive": 0
+        },
+        "hold": [
+          "no_benign_reduction",
+          "benign_review_budget"
+        ]
+      }
+    },
+    "vampi": {
+      "baseline": {
+        "benign_reviews": 5,
+        "brier": 0.15942,
+        "positive_reviews": 742
+      },
+      "benign_wilson95": [
+        0.0007899905644007493,
+        0.006804656723432237
+      ],
+      "candidate": {
+        "benign_reviews": 3,
+        "brier": 0.15163,
+        "positive_reviews": 815
+      },
+      "changes": {
+        "added_benign": 1,
+        "added_positive": 158,
+        "lost_benign": 3,
+        "lost_positive": 85
+      },
+      "hold": [
+        "lost_positive_reviews",
+        "new_benign_reviews"
+      ],
+      "rule_misses": 2448,
+      "supplemental": {
+        "benign_wilson95": [
+          0.0016541179030834902,
+          0.009027326749328555
+        ],
+        "changes": {
+          "added_benign": 0,
+          "added_positive": 0,
+          "lost_benign": 0,
+          "lost_positive": 0
+        },
+        "hold": [
+          "no_benign_reduction"
+        ]
+      }
+    },
+    "waf-v2": {
+      "baseline": {
+        "benign_reviews": 13,
+        "brier": 0.06727,
+        "positive_reviews": 348
+      },
+      "benign_wilson95": [
+        0.0032054345987238162,
+        0.010240762381828005
+      ],
+      "candidate": {
+        "benign_reviews": 11,
+        "brier": 0.05866,
+        "positive_reviews": 469
+      },
+      "changes": {
+        "added_benign": 3,
+        "added_positive": 128,
+        "lost_benign": 5,
+        "lost_positive": 7
+      },
+      "hold": [
+        "lost_positive_reviews",
+        "new_benign_reviews",
+        "benign_review_budget"
+      ],
+      "rule_misses": 2726,
+      "supplemental": {
+        "benign_wilson95": [
+          0.003965338004733368,
+          0.011562196112990286
+        ],
+        "changes": {
+          "added_benign": 0,
+          "added_positive": 0,
+          "lost_benign": 0,
+          "lost_positive": 0
+        },
+        "hold": [
+          "no_benign_reduction",
+          "benign_review_budget"
+        ]
+      }
+    },
+    "wordpress": {
+      "baseline": {
+        "benign_reviews": 12,
+        "brier": 0.2001,
+        "positive_reviews": 129
+      },
+      "benign_wilson95": [
+        0.007807102668257709,
+        0.01780613050780637
+      ],
+      "candidate": {
+        "benign_reviews": 22,
+        "brier": 0.18559,
+        "positive_reviews": 191
+      },
+      "changes": {
+        "added_benign": 18,
+        "added_positive": 68,
+        "lost_benign": 8,
+        "lost_positive": 6
+      },
+      "hold": [
+        "lost_positive_reviews",
+        "new_benign_reviews",
+        "benign_review_budget"
+      ],
+      "rule_misses": 2806,
+      "supplemental": {
+        "benign_wilson95": [
+          0.003686512335978773,
+          0.011219173951910183
+        ],
+        "changes": {
+          "added_benign": 0,
+          "added_positive": 0,
+          "lost_benign": 0,
+          "lost_positive": 0
+        },
+        "hold": [
+          "no_benign_reduction",
+          "benign_review_budget"
+        ]
+      }
+    }
+  },
+  "threshold": 0.85
+}
