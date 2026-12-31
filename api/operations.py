@@ -5,6 +5,7 @@ import re
 import hmac
 import json
 import secrets
+import socket
 import os
 import time
 
@@ -212,6 +213,47 @@ def observe_burst(revision, req, content_type, limit, *, source_path=None):
     return above
 
 
+def _registry():
+    if not os.getenv("PROMETHEUS_MULTIPROC_DIR"):
+        return REGISTRY
+    registry = CollectorRegistry()
+    multiprocess.MultiProcessCollector(registry)
+    return registry
+
+
+def behavior_snapshot():
+    """Expose only reviewed aggregate counts on the authenticated dashboard."""
+    names = {"nightwatch_shadow_source_bursts_total": "sources",
+             "nightwatch_shadow_route_bursts_total": "routes",
+             "nightwatch_shadow_repeats_total": "repeats",
+             "nightwatch_shadow_string_lengths_total": "lengths"}
+    counts = dict.fromkeys([*names.values(), "denied", "mismatch", "repeated_denials", "gaps"], 0)
+    shared = bool(os.getenv("PROMETHEUS_MULTIPROC_DIR"))
+    scope = socket.gethostname() + ("" if shared else ":" + str(os.getpid()))
+    key = current_app.config["SECRET_KEY"].encode()
+    tag = hmac.digest(key, b"dashboard/" + scope.encode(), "sha256").hex()[:12]
+    for metric in _registry().collect():
+        for sample in metric.samples:
+            name, labels, value = sample.name, sample.labels, sample.value
+            if name in names:
+                counts[names[name]] += int(value)
+            elif name == "nightwatch_upstream_authorization_total" and labels["decision"] == "deny":
+                counts["denied"] += int(value)
+                if labels["outcome"] == "denied_success":
+                    counts["mismatch"] += int(value)
+            elif name == "nightwatch_denial_correlation_total":
+                if labels["outcome"] == "repeated":
+                    counts["repeated_denials"] += int(value)
+                elif labels["outcome"] in ("capacity", "redis", "unattributed"):
+                    counts["gaps"] += int(value)
+            elif name == "nightwatch_shadow_burst_skips_total":
+                counts["gaps"] += int(value)
+    return dict(scope="replica" if shared else "worker", instance=tag, counts=counts,
+                authorization=current_app.config["UPSTREAM_AUTH_CONTEXT"],
+                correlation="denial_window" in current_app.extensions,
+                repeats="repeat_window" in current_app.extensions)
+
+
 def configure_operations(app):
     app.config["UPSTREAM_AUTH_CONTEXT"] = os.getenv("UPSTREAM_AUTH_CONTEXT") == "1"
     app.config["SECURITY_EVENTS"] = os.getenv("SECURITY_EVENTS") == "1"
@@ -310,10 +352,7 @@ def configure_operations(app):
         supplied = request.headers.get("Authorization", "")
         if not hmac.compare_digest(supplied.encode(), ("Bearer " + secret).encode()):
             return "", 401
-        registry = REGISTRY
-        if os.getenv("PROMETHEUS_MULTIPROC_DIR"):
-            registry = CollectorRegistry()
-            multiprocess.MultiProcessCollector(registry)
+        registry = _registry()
         # Shared durable state is sampled once per scrape, never summed across workers.
         from api import workflow
         try:

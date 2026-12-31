@@ -35,6 +35,22 @@ class AdvisoryTests(unittest.TestCase):
         self.assertEqual(result, dict(pages=2, alerts=4, visible=2, folded=2, positive_advisories=2,
                                       positive_representatives=1, mixed_groups=2, positives_behind_benign=1))
 
+    def test_only_aggregate_behavior(self):
+        from api.operations import DENIALS, AUTH_CONTEXT
+        c = client("shop")
+        def sample():
+            return c.get("/api/dashboard/data").json["behavior"]
+        before = sample()
+        AUTH_CONTEXT.labels("service", "deny", "denied_success").inc()
+        DENIALS.labels("repeated").inc()
+        DENIALS.labels("unattributed").inc()
+        after = sample()
+        self.assertEqual(after["instance"], before["instance"])
+        self.assertEqual(after["scope"], "worker")
+        self.assertNotIn("service", str(after))
+        for key in ("denied", "mismatch", "repeated_denials", "gaps"):
+            self.assertEqual(after["counts"][key], before["counts"][key]+1)
+
     def test_dashboard_limits_to_visible_page(self):
         c = client("shop")
         with c.application.app_context():

@@ -16,7 +16,7 @@ import os
 import time
 from ipaddress import ip_address
 
-from api import policies, reviews, workflow
+from api import policies, reviews, workflow, operations
 from core.alerts import advisories
 from api.guidance import GUIDANCE, decision_details, explanation
 from api.auth import require_operator
@@ -331,6 +331,7 @@ def dashboard_data():
         "waf_mode": current_app.config["WAF_MODE"],
         "recent_logs":    recent,
         "advisory_groups": advisories(recent),
+        "behavior": operations.behavior_snapshot(),
         "top_attackers":  get_top_attacking_ips(limit=10),
         "blocked_ips":    get_blocked_ips(),
         "daily_stats":    get_stats_last_n_days(n=7),

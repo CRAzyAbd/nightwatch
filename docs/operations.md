@@ -859,3 +859,15 @@ signals along with 1,864 benign ones. crAPI had only 15 distinct eligible
 benign training vectors. VAmPI and WAF-v2 worsened both probability metrics.
 All four candidates remain on hold. Reviews are advisory, separate from
 blocks. The command changes no deployed model or threshold.
+
+### Live behavior
+
+The authenticated Overview samples counters every ten seconds. Select
+**Since last sample** for changes between consecutive observations. A dash
+means there is no comparable baseline yet, including after a counter reset
+or instance change. Off means the associated feature is disabled. Burst
+and length signals also need an applicable shadow policy. Counts cover
+one worker or one multiprocess replica, identified by an opaque tag.
+Use Prometheus for fleet totals. One denial can contribute to several
+signals. Gaps include unattributed denials and skipped shared observations.
+The panel clears on sign-out and contains no subject IDs.
