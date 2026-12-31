@@ -1097,3 +1097,16 @@ The client opened fresh verified HTTPS connections. These are end-to-end
 latencies on one runner with the bundled rules-only echo fixture. This run
 does not establish sustained multi-hour capacity, WooCommerce throughput,
 ML-enabled performance or added latency relative to a direct connection.
+
+### Cross-session audit review
+
+Run `python -m benchmark.session_sequences APP events.jsonl` locally on
+trusted application audit exports. Supply application, revision, subject,
+session, second and decision. Use 32 lowercase hex pseudonyms for the subject
+and session, integer UTC seconds in observation order and allow or deny for
+the decision. Never supply actual session tokens. A success after three
+denials in the preceding minute raises a review count when the successful
+session differs from each denying session. A success consumes the history.
+Output contains aggregate counts only, including capacity evictions. A
+session change can be legitimate. This offline review complements the live
+response-level signal.
