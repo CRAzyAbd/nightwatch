@@ -36,6 +36,12 @@ DENIALS = Counter("nightwatch_denial_correlation", "Upstream denials by rolling 
                   ("outcome",), registry=REGISTRY)
 
 
+SEQUENCES = Counter("nightwatch_access_sequence", "Authorization sequence outcomes",
+                    ("outcome",), registry=REGISTRY)
+for outcome in ("allowed_after_denials", "capacity", "redis", "unattributed"):
+    SEQUENCES.labels(outcome)
+
+
 # Seed bounded counter series so Prometheus can see the first increment.
 for band in ("quiet", "low", "review", "urgent"):
     TRIAGE.labels(band)
@@ -43,17 +49,46 @@ for outcome in ("within_limit", "repeated", "capacity", "redis", "unattributed")
     DENIALS.labels(outcome)
 
 
+def _subject(headers, identity):
+    subjects = [v for k, v in headers if k.lower().replace("_", "-") == "x-nightwatch-subject"]
+    if identity != "anonymous" and len(subjects) == 1 and re.fullmatch("[0-9a-f]{32}", subjects[0]):
+        return subjects[0]
+
+
+def _access_sequence(headers, identity, allowed):
+    if not has_app_context() or "sequence_window" not in current_app.extensions:
+        return
+    subject = _subject(headers, identity)
+    if not subject:
+        SEQUENCES.labels("unattributed").inc()
+        return
+    limit = current_app.config["UPSTREAM_DENIAL_LIMIT"]
+    try:
+        hit = current_app.extensions["sequence_window"].observe(
+            f"{getattr(g, 'policy_revision', 0)}:{limit}", identity, subject, "", "",
+            limit=limit, consume=allowed)
+    except RedisError:
+        SEQUENCES.labels("redis").inc()
+        return
+    if hit is None:
+        SEQUENCES.labels("capacity").inc()
+    elif hit and allowed:
+        SEQUENCES.labels("allowed_after_denials").inc()
+        if "behavior_signals" in g:
+            g.behavior_signals["allowed_after_denials"] = True
+
+
 def _observe_denial(headers, identity):
     if not has_app_context() or "denial_window" not in current_app.extensions:
         return
-    subjects = [v for k, v in headers if k.lower().replace("_", "-") == "x-nightwatch-subject"]
-    if identity == "anonymous" or len(subjects) != 1 or not re.fullmatch("[0-9a-f]{32}", subjects[0]):
+    subject = _subject(headers, identity)
+    if not subject:
         DENIALS.labels("unattributed").inc()
         return
     limit = current_app.config["UPSTREAM_DENIAL_LIMIT"]
     try:
         repeated = current_app.extensions["denial_window"].observe(
-            f"{getattr(g, 'policy_revision', 0)}:{limit}", identity, subjects[0], "", "", limit=limit)
+            f"{getattr(g, 'policy_revision', 0)}:{limit}", identity, subject, "", "", limit=limit)
     except RedisError:
         DENIALS.labels("redis").inc()
         return
@@ -74,6 +109,8 @@ def observe_authorization(headers, status):
     else:
         outcome = "denied_success" if decision[0] == "deny" and 200 <= status < 300 else "reported"
         AUTH_CONTEXT.labels(identity[0], decision[0], outcome).inc()
+        if decision[0] == "deny" or 200 <= status < 300:
+            _access_sequence(headers, identity[0], decision[0] == "allow")
         if decision[0] == "deny":
             repeated = _observe_denial(headers, identity[0])
             if has_app_context() and "behavior_signals" in g:
@@ -251,7 +288,7 @@ def behavior_snapshot():
              "nightwatch_shadow_route_bursts_total": "routes",
              "nightwatch_shadow_repeats_total": "repeats",
              "nightwatch_shadow_string_lengths_total": "lengths"}
-    counts = dict.fromkeys([*names.values(), "denied", "mismatch", "repeated_denials", "gaps", "urgent", "review"], 0)
+    counts = dict.fromkeys([*names.values(), "denied", "mismatch", "repeated_denials", "sequences", "gaps", "urgent", "review"], 0)
     shared = bool(os.getenv("PROMETHEUS_MULTIPROC_DIR"))
     scope = socket.gethostname() + ("" if shared else ":" + str(os.getpid()))
     key = current_app.config["SECRET_KEY"].encode()
@@ -267,6 +304,8 @@ def behavior_snapshot():
                     counts["mismatch"] += int(value)
             elif name == "nightwatch_behavior_total" and labels["band"] in ("urgent", "review"):
                 counts[labels["band"]] += int(value)
+            elif name == "nightwatch_access_sequence_total":
+                counts["sequences" if labels["outcome"] == "allowed_after_denials" else "gaps"] += int(value)
             elif name == "nightwatch_denial_correlation_total":
                 if labels["outcome"] == "repeated":
                     counts["repeated_denials"] += int(value)
@@ -276,6 +315,7 @@ def behavior_snapshot():
                 counts["gaps"] += int(value)
     return dict(scope="replica" if shared else "worker", instance=tag, counts=counts,
                 authorization=current_app.config["UPSTREAM_AUTH_CONTEXT"],
+                sequences="sequence_window" in current_app.extensions,
                 correlation="denial_window" in current_app.extensions,
                 repeats="repeat_window" in current_app.extensions)
 
@@ -291,6 +331,9 @@ def configure_operations(app):
         raise ValueError("SHADOW_BURST_SHARED must be 0 or 1")
     from core.repeats import RepeatWindow, SharedBurstWindow
     limit = int(os.getenv("UPSTREAM_DENIAL_LIMIT", "0"))
+    sequences = os.getenv("UPSTREAM_ACCESS_SEQUENCE", "0")
+    if sequences not in ("0", "1") or (sequences == "1" and not limit):
+        raise ValueError("UPSTREAM_ACCESS_SEQUENCE needs UPSTREAM_DENIAL_LIMIT")
     if limit:
         if not 3 <= limit <= 300 or not app.config["UPSTREAM_AUTH_CONTEXT"]:
             raise ValueError("UPSTREAM_DENIAL_LIMIT requires UPSTREAM_AUTH_CONTEXT and a limit of 3 to 300")
@@ -303,6 +346,10 @@ def configure_operations(app):
                 client, app.config["SECRET_KEY"], app.config["POLICY_APP"], seconds=60)
         else:
             app.extensions["denial_window"] = RepeatWindow(limit)
+        if sequences == "1":
+            app.extensions["sequence_window"] = (SharedBurstWindow(
+                client, app.config["SECRET_KEY"], "sequence/" + app.config["POLICY_APP"], seconds=60)
+                if shared == "1" else RepeatWindow(limit))
     if app.config["WAF_MODE"] == "shadow":
         if shared == "1":
             client = backend()

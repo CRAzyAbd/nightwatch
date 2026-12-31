@@ -2,7 +2,7 @@
 
 # One contribution per family. Related counters must not inflate the score.
 FAMILIES = (
-    (("denied_success", 60), ("repeated_denial", 45), ("denial", 10)),
+    (("allowed_after_denials", 60), ("denied_success", 60), ("repeated_denial", 45), ("denial", 10)),
     (("source_burst", 30), ("route_burst", 20), ("repeat", 15)),
     (("string_length_review", 15),),
     (("ml_review", 10),),

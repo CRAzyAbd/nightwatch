@@ -1008,3 +1008,22 @@ The initial `NightwatchUrgentBehavior` warning requires an estimated ten
 urgent responses in five minutes sustained for one minute. Calibrate
 this threshold against the pilot's operator workload. The alert has no
 enforcement effect. Local staging delivery remains disabled by default.
+
+### Access after denials
+
+Enable `UPSTREAM_ACCESS_SEQUENCE=1` alongside the trusted
+[denial context](#repeated-application-denials). It defaults off. After at
+least `UPSTREAM_DENIAL_LIMIT` reported denials within 60 seconds, a reported
+allow with HTTP 2xx for the same pseudonymous subject, identity class,
+application and policy revision raises one `allowed_after_denials` signal.
+It contributes 60 priority points. It never changes a response.
+
+Each confirmed successful access consumes the preceding sequence, including
+shorter sequences. The independent rolling denial count is unchanged.
+Ordering follows responses as observed, even when requests overlap. Local
+history covers one worker. Shared mode uses atomic Redis consumption across
+replicas. Both use a separate bounded window. The dashboard and
+`nightwatch_access_sequence_total` expose aggregate observations. Missing
+subjects and storage gaps can hide transitions. Gap counts can include
+both failed observations for a single response. Legitimate retries and
+permission changes can trigger reviews. Confirm with application audit logs.

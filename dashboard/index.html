@@ -2134,6 +2134,7 @@ function renderBehavior() {
     ['denied','Access denials',now.authorization],
     ['repeated_denials','Repeat denials',now.correlation],
     ['mismatch','Denied with 2xx',now.authorization],
+    ['sequences','Access after denials',now.sequences],
     ['sources','Source bursts',now.shadow], ['routes','Route bursts',now.shadow],
     ['repeats','Repeat requests',now.repeats], ['lengths','Length outliers',now.shadow],
     ['gaps','Telemetry gaps',now.shadow || now.correlation],
@@ -2143,7 +2144,7 @@ function renderBehavior() {
     const cell=document.createElement('div'), value=document.createElement('strong');
     const n=delta ? (comparable ? now.counts[key]-prev.counts[key] : null) : now.counts[key];
     value.textContent=!enabled ? 'Off' : n===null ? '—' : n.toLocaleString();
-    if(enabled && n>0 && ['mismatch','gaps','repeated_denials','urgent'].includes(key)) value.className='attention';
+    if(enabled && n>0 && ['mismatch','gaps','repeated_denials','sequences','urgent'].includes(key)) value.className='attention';
     cell.append(label,value);
     grid.append(cell);
   }

@@ -27,7 +27,7 @@ class RepeatWindow:
         self._key = secrets.token_bytes(32)
         self._lock = Lock()
 
-    def observe(self, revision, method, url, body, content_type, *, limit=None):
+    def observe(self, revision, method, url, body, content_type, *, limit=None, consume=False):
         threshold = self.threshold if limit is None else limit
         if not 1 <= threshold <= self.threshold:
             raise ValueError("Invalid route threshold")
@@ -35,6 +35,8 @@ class RepeatWindow:
         with self._lock:
             now = monotonic()
             q = self._buckets.pop(key, None)
+            if consume:
+                return bool(q and len(q) >= threshold and q[-threshold] > now - self.seconds)
             if q is None:
                 if len(self._buckets) >= self.capacity:
                     self._buckets.popitem(last=False)
@@ -55,6 +57,13 @@ local now = t[1] * 1000000 + t[2]
 local cutoff = now - 1000000 * tonumber(ARGV[3])
 local limit = tonumber(ARGV[1])
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', cutoff)
+if ARGV[4] == 'consume' then
+    local oldest = redis.call('LINDEX', KEYS[2], limit - 1)
+    redis.call('DEL', KEYS[2])
+    redis.call('ZREM', KEYS[1], KEYS[2])
+    if oldest and tonumber(oldest) > cutoff then return 1 end
+    return 0
+end
 if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2])
     and not redis.call('ZSCORE', KEYS[1], KEYS[2]) then
     return -1
@@ -83,10 +92,10 @@ class SharedBurstWindow:
         self._prefix = "nightwatch:burst:{" + scope + "}:"
         self._record = client.register_script(SHARED_WINDOW)
 
-    def observe(self, revision, method, url, body, content_type, *, limit):
+    def observe(self, revision, method, url, body, content_type, *, limit, consume=False):
         if type(limit) is not int or not 3 <= limit <= 300:
             raise ValueError("Invalid route threshold")
         key = fingerprint(self._key, revision, method, url, body, content_type)
         result = self._record(keys=[self._prefix + "active", self._prefix + key.hex()],
-                              args=[limit, self.capacity, self.seconds])
+                              args=[limit, self.capacity, self.seconds, "consume" if consume else "record"])
         return None if result == -1 else result == 1

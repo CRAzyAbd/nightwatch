@@ -105,6 +105,13 @@ def check(port, password, seconds=0):
     sleep(1.1)
     if client.exists(*keys) or record(0) is not False:
         raise RuntimeError("Window did not expire")
+    sequences = [SharedBurstWindow(c, secret, "sequence/store", seconds=60) for c in clients]
+    for window in sequences[:3]:
+        window.observe(1, *args, limit=3)
+    with ThreadPoolExecutor(8) as pool:
+        hits = list(pool.map(lambda w: w.observe(1, *args, limit=3, consume=True), sequences))
+    if hits.count(True) != 1:
+        raise RuntimeError("Expected one access signal across concurrent successes")
     if seconds:
         return sustained(clients, secret, seconds)
     return dict(clients=8, events=200, limit=3, reviews=flags.count(True), expiry=True,
