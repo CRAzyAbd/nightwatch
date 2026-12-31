@@ -1,0 +1,158 @@
+{
+  "initial": {
+    "completed": 26994,
+    "errors": 0,
+    "ms": {
+      "p50": 6.21,
+      "p95": 7.41,
+      "p99": 8.66
+    },
+    "seconds": 360.0,
+    "skipped": 6,
+    "rate": 74.98,
+    "per_minute": [
+      {
+        "completed": 4500,
+        "errors": 0,
+        "ms": {
+          "p50": 6.31,
+          "p95": 7.62,
+          "p99": 10.64
+        }
+      },
+      {
+        "completed": 4499,
+        "errors": 0,
+        "ms": {
+          "p50": 6.25,
+          "p95": 7.48,
+          "p99": 8.84
+        }
+      },
+      {
+        "completed": 4500,
+        "errors": 0,
+        "ms": {
+          "p50": 6.19,
+          "p95": 7.37,
+          "p99": 8.57
+        }
+      },
+      {
+        "completed": 4499,
+        "errors": 0,
+        "ms": {
+          "p50": 6.17,
+          "p95": 7.34,
+          "p99": 8.23
+        }
+      },
+      {
+        "completed": 4498,
+        "errors": 0,
+        "ms": {
+          "p50": 6.19,
+          "p95": 7.31,
+          "p99": 8.31
+        }
+      },
+      {
+        "completed": 4498,
+        "errors": 0,
+        "ms": {
+          "p50": 6.18,
+          "p95": 7.36,
+          "p99": 8.28
+        }
+      }
+    ],
+    "scheduled": 27000,
+    "target_rps": 75,
+    "workers": 16,
+    "replicas": {
+      "waf": 13497,
+      "peer": 13497
+    },
+    "recorded": 26994
+  },
+  "split_wait": {
+    "completed": 26996,
+    "errors": 0,
+    "ms": {
+      "p50": 6.18,
+      "p95": 7.35,
+      "p99": 8.56
+    },
+    "seconds": 360.01,
+    "skipped": 4,
+    "missed_slots": {
+      "late": 4,
+      "busy": 0
+    },
+    "rate": 74.99,
+    "per_minute": [
+      {
+        "completed": 4500,
+        "errors": 0,
+        "ms": {
+          "p50": 6.19,
+          "p95": 7.38,
+          "p99": 8.37
+        }
+      },
+      {
+        "completed": 4499,
+        "errors": 0,
+        "ms": {
+          "p50": 6.16,
+          "p95": 7.27,
+          "p99": 8.42
+        }
+      },
+      {
+        "completed": 4500,
+        "errors": 0,
+        "ms": {
+          "p50": 6.11,
+          "p95": 7.28,
+          "p99": 8.51
+        }
+      },
+      {
+        "completed": 4499,
+        "errors": 0,
+        "ms": {
+          "p50": 6.16,
+          "p95": 7.3,
+          "p99": 8.45
+        }
+      },
+      {
+        "completed": 4499,
+        "errors": 0,
+        "ms": {
+          "p50": 6.19,
+          "p95": 7.43,
+          "p99": 8.88
+        }
+      },
+      {
+        "completed": 4499,
+        "errors": 0,
+        "ms": {
+          "p50": 6.24,
+          "p95": 7.43,
+          "p99": 8.67
+        }
+      }
+    ],
+    "scheduled": 27000,
+    "target_rps": 75,
+    "workers": 16,
+    "replicas": {
+      "waf": 13498,
+      "peer": 13498
+    },
+    "recorded": 26996
+  }
+}

@@ -871,3 +871,31 @@ one worker or one multiprocess replica, identified by an opaque tag.
 Use Prometheus for fleet totals. One denial can contribute to several
 signals. Gaps include unattributed denials and skipped shared observations.
 The panel clears on sign-out and contains no subject IDs.
+
+### Extended replica endurance
+
+Use a fresh disposable rules-only stack with the built-in demo target and
+no other traffic. Follow the [sustained HTTPS procedure](#sustained-https-check)
+with `RATE_LIMIT_REQUESTS=6000` for both replicas and run
+`python -m benchmark.sustained --extended`. The manual
+[replica endurance workflow](../.github/workflows/replica-endurance.yml)
+runs the same loopback test on an isolated runner. Runner contention can
+cause missed slots. Any miss fails the check.
+
+The schedule rises from 50 to 75 requests per second and from five to six
+minutes. The client permits 16 outstanding requests and opens a fresh
+verified HTTPS connection per call. The 27,000 slots are split across six
+one-minute windows. Check the overall counts, individual windows and
+per-replica totals together. This is a synthetic demo workload. Results
+include client and backend time and cannot establish WordPress capacity.
+
+Both [six-minute local runs](replica-extended.json) **failed the no-skip
+requirement**. In the initial run 26,994 requests completed and six slots
+were missed. After splitting the client wait and adding diagnostics, 26,996
+completed, with four late starts and zero busy-worker misses. Each replica
+served 13,498 on the rerun. PostgreSQL matched all completed requests on
+both runs, with zero response errors. Rerun p95 was 7.35 ms and p99 was
+8.56 ms for completed calls. The two runs alone cannot establish whether
+the pacing change helped. A separate preflight timed out reading the Docker
+counter before measurement. Recheck on a dedicated load generator before
+claiming sustained 75/s.

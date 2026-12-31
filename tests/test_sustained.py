@@ -38,12 +38,52 @@ class SustainedTests(TestCase):
             with self.assertRaises(RuntimeError):
                 sustained.verify(report | change)
 
+    def test_extended_configuration_and_quota(self):
+        login = Mock()
+        login.json.return_value = {"token": "test"}
+        quota = Mock()
+        stats = Mock()
+        records = [dict(total_requests=n) for n in (10, 27010)]
+        stats.json.side_effect = records
+        report = dict(completed=27000, skipped=0, errors=0, per_minute=[{"completed":4500}]*6)
+        with (patch("sys.argv", ["sustained", "--extended"]), patch("builtins.print"),
+              patch.object(sustained, "credentials"), patch.object(sustained, "datetime") as date,
+              patch.object(sustained, "call", side_effect=[login, quota, login, login, quota, stats, stats, login]),
+              patch.object(sustained, "replica_counts", side_effect=[dict(waf=4, peer=6),
+                                                                   dict(waf=13504, peer=13506)]),
+              patch.object(sustained, "sample", return_value=(1, True)) as sample,
+              patch.object(sustained, "run", return_value=report) as run):
+            date.now.return_value.hour = 12
+            quota.json.return_value = dict(max_requests=4000, window_seconds=60)
+            with self.assertRaisesRegex(SystemExit, "6000"):
+                sustained.main()
+            sample.assert_not_called()
+            quota.json.return_value["max_requests"] = 6000
+            sustained.main()
+            run.assert_called_once_with(360, 16, 75)
+            self.assertEqual(report["recorded"], 27000)
+            self.assertEqual(report["replicas"], dict(waf=13500, peer=13500))
+            with self.assertRaises(RuntimeError):
+                sustained.verify(report | dict(per_minute=report["per_minute"][:-1]))
+
+    def test_busy_worker_skips_without_queueing(self):
+        with (patch.object(sustained, "ThreadPoolExecutor") as executor,
+              patch.object(sustained, "perf_counter", side_effect=[0,0,0,.1,.49,.5,.5,1]),
+              patch.object(sustained, "sleep")):
+            task = executor.return_value.__enter__.return_value.submit.return_value
+            task.done.return_value = False
+            task.result.return_value = (600, True)
+            report = sustained.run(seconds=1, workers=1, rate=2)
+        self.assertEqual(report["completed"], 1)
+        self.assertEqual(report["missed_slots"], {"late": 0, "busy": 1})
+
     def test_no_catch_up_when_generator_is_late(self):
         with patch.multiple(sustained, SECONDS=1, RATE=2), \
                 patch.object(sustained, "perf_counter", side_effect=[0, 1, 1, 1, 1, 1, 1]), \
                 patch.object(sustained, "sleep"), patch.object(sustained, "sample") as sample:
             report = sustained.run()
             self.assertEqual(report["skipped"], 2)
+            self.assertEqual(report["missed_slots"], {"late": 2, "busy": 0})
             self.assertEqual(report["completed"], 0)
             sample.assert_not_called()
 

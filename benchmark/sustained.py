@@ -40,17 +40,29 @@ def summary(rows):
             "ms": {f"p{p}": round(float(np.percentile(durations, p)), 2) for p in (50, 95, 99)}}
 
 
-def run(seconds=None, workers=WORKERS):
+def run(seconds=None, workers=WORKERS, rate=None):
+    rate = RATE if rate is None else rate
     seconds = SECONDS if seconds is None else seconds
     pending, results = [], []
+    misses = {"late": 0, "busy": 0}
     start = perf_counter()
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for i in range(seconds * RATE):
-            due = start + i / RATE
-            sleep(max(0, due - perf_counter()))
+        for i in range(seconds * rate):
+            due = start + i / rate
+            # Split longer sleeps so coarse timer coalescing affects less of
+            # the final wait. Recheck the deadline instead of busy waiting.
+            delay = due - perf_counter()
+            if delay > .004:
+                sleep(delay - .003)
+                delay = due - perf_counter()
+            sleep(max(0, delay))
             pending = [f for f in pending if not f.done()]
-            if len(pending) >= workers or perf_counter() - due >= 1 / RATE:
-                continue  # Never build an unbounded queue or catch up with a burst.
+            if perf_counter() - due >= 1 / rate:
+                misses["late"] += 1
+                continue
+            if len(pending) >= workers:
+                misses["busy"] += 1
+                continue
             task = pool.submit(sample, i)
             results.append((i, task))
             pending.append(task)
@@ -58,8 +70,8 @@ def run(seconds=None, workers=WORKERS):
     elapsed = perf_counter() - start
     rows = [(i, task.result()) for i, task in results]
     return dict(summary([r for _, r in rows]), seconds=round(elapsed, 2),
-                skipped=seconds * RATE - len(rows), rate=round(len(rows) / elapsed, 2),
-                per_minute=[summary([r for i, r in rows if i // (60 * RATE) == minute])
+                skipped=seconds * rate - len(rows), missed_slots=misses, rate=round(len(rows) / elapsed, 2),
+                per_minute=[summary([r for i, r in rows if i // (60 * rate) == minute])
                             for minute in range(seconds // 60)])
 
 
@@ -83,6 +95,9 @@ print(int(sum(values)))
 
 
 def verify(result):
+    if "scheduled" in result and (result["completed"] != result["scheduled"] or
+                                  sum(m["completed"] for m in result["per_minute"]) != result["scheduled"]):
+        raise RuntimeError("Incomplete scheduled traffic")
     if result["skipped"] or result["errors"] or result["recorded"] != result["completed"]:
         raise RuntimeError("Missed slots, response failures or inconsistent request totals")
     if "replicas" in result:
@@ -94,9 +109,15 @@ def verify(result):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--endurance", action="store_true", help="Five minutes with separate replica accounting")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--extended", action="store_true", help="Six minutes at 75/s on the 6000/minute lab")
+    modes.add_argument("--endurance", action="store_true", help="Five minutes with separate replica accounting")
     args = parser.parse_args()
-    seconds = 300 if args.endurance else SECONDS
+    both = args.endurance or args.extended
+    seconds = 360 if args.extended else 300 if args.endurance else SECONDS
+    rate = 75 if args.extended else RATE
+    workers = 16 if args.extended else 12 if args.endurance else WORKERS
+    quota = 6000 if args.extended else 4000
     login = call(OPERATOR + "/auth/login", "POST",
                  json=credentials())
     login.raise_for_status()
@@ -107,19 +128,20 @@ def main():
 
     try:
         config = call(OPERATOR + "/api/threat/ratelimit", headers=auth).json()
-        if config["max_requests"] != 4000 or config["window_seconds"] != 60:
-            raise SystemExit("Use only the isolated 4000/minute staging profile.")
+        if config["max_requests"] != quota or config["window_seconds"] != 60:
+            raise SystemExit(f"Use only the isolated {quota}/minute staging profile.")
         now = datetime.now(timezone.utc)
         if now.hour == 23 and now.minute >= 59 - seconds // 60:
             raise SystemExit("Wait until after UTC midnight for consistent daily counters.")
         if not all(sample(i)[1] for i in range(len(CASES))):
             raise SystemExit("Unexpected demo backend or verdict. Stopping.")
         before = totals()
-        if args.endurance:
+        if both:
             baseline = replica_counts()
-        print(f"Preflight passed. Measuring {seconds} seconds at {RATE} scheduled requests/s.", flush=True)
-        result = run(seconds, 12 if args.endurance else WORKERS)
-        if args.endurance:
+        print(f"Preflight passed. Measuring {seconds} seconds at {rate} scheduled requests/s.", flush=True)
+        result = run(seconds, workers, rate)
+        result.update(scheduled=seconds*rate, target_rps=rate, workers=workers)
+        if both:
             result["replicas"] = {k: v - baseline[k] for k, v in replica_counts().items()}
         result["recorded"] = totals() - before
         print(json.dumps(result, indent=2))
