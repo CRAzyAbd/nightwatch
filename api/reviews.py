@@ -7,7 +7,7 @@ from flask import current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from api import policies, workflow
-from core.alerts import group_page
+from core.alerts import group_page, incidents
 from core.regex_rules import RULES
 from api.audit import record
 from api.operations import FEEDBACK
@@ -22,7 +22,7 @@ def cases():
     return ReviewCase.query.filter_by(application=current_app.config["POLICY_APP"])
 
 
-def recent(before=None, day=None, rule=None, revision=None, state=None):
+def recent(before=None, day=None, rule=None, revision=None, state=None, *, sources=None):
     query = cases().join(RequestLog, ReviewCase.id == RequestLog.id).add_entity(RequestLog)
     if state:
         query = workflow.filter_state(query, state)
@@ -46,6 +46,8 @@ def recent(before=None, day=None, rule=None, revision=None, state=None):
     ownership = workflow.latest(ids)
     items = []
     for case, log in rows:
+        if sources is not None:
+            sources[case.id] = log.ip
         note = notes.get(case.id)
         data = log.to_dict()
         items.append(dict(id=case.id, workflow=workflow.describe(ownership.get(case.id)),
@@ -87,10 +89,14 @@ def list_cases():
     if state is not None and (len(request.args.getlist("state")) != 1 or
                               state not in ("open", "assigned", "mine", "escalated", "resolved")):
         return jsonify(error="Invalid workflow state"), 400
-    if "group" in request.args and request.args.getlist("group") != ["5m"]:
-        return jsonify(error="Choose group=5m or omit group"), 400
-    rows, cursor = recent(before, day, rule, revision, state)
-    extra = {"grouping": group_page(rows)} if "group" in request.args else {}
+    grouping = request.args.getlist("group")
+    if grouping not in ([], ["5m"], ["incidents"]):
+        return jsonify(error="Choose group=5m, group=incidents or omit group"), 400
+    sources = {} if grouping == ["incidents"] else None
+    rows, cursor = recent(before, day, rule, revision, state, sources=sources)
+    extra = {}
+    if grouping:
+        extra["grouping"] = incidents(rows, sources) if sources is not None else group_page(rows)
     groups = defaultdict(Counter)
     for row in rows:
         for rule in set(row["rules"]):

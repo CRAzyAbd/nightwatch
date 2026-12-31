@@ -44,3 +44,34 @@ def advisory_key(row):
 
 def advisories(logs):
     return group_page([row for row in logs if row["ml_review"]], advisory_key)
+
+
+def incidents(rows, sources):
+    """Correlate untouched cases across routes within this authorized page only."""
+    from ipaddress import ip_address
+
+    def signature(row):
+        if case_key(row) is None or not row["path"]:
+            return None
+        try:
+            source = ip_address(sources.get(row["id"]))
+        except ValueError:
+            return None
+        if source.is_unspecified:
+            return None
+        return source, row["revision"], row["shadow"], tuple(sorted(set(row["rules"])))
+
+    initial = group_page(rows, signature)
+    by_id = {row["id"]: row for row in rows}
+    groups = []
+    for group in initial["groups"]:
+        members = [by_id[i] for i in group["ids"]]
+        routes = {(r["method"], r["path"]) for r in members}
+        if len(members) >= 3 and len(routes) >= 2:
+            groups.append(dict(group, routes=len(routes)))
+        else:
+            groups.extend(dict(ids=[r["id"]], newest=r["timestamp"], oldest=r["timestamp"])
+                          for r in members)
+    groups.sort(key=lambda g: (datetime.fromisoformat(g["newest"]), g["ids"][0]), reverse=True)
+    return dict(seconds=initial["seconds"], rows=len(groups), collapsed=len(rows)-len(groups),
+                incidents=sum("routes" in group for group in groups), groups=groups)

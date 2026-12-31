@@ -1052,3 +1052,21 @@ patterns. After 14 fallback windows, the fixed threshold flagged 30 of 60
 benign windows and 5 of 10 malicious windows. The rolling baseline flagged
 zero benign and all ten malicious windows. These are constructed hourly
 peaks, not application detection rates.
+
+### Cross-route incident investigation
+
+In **Investigate**, select **Cross-route incidents** to correlate at least
+three untouched cases spanning two or more method and path pairs on the
+current page. They must share a valid source address, application, policy
+revision, shadow status and exact rule set. The five-minute window is
+anchored to the newest event. Missing sources and truncated paths are
+excluded. A shared address can represent many people. Treat this group as
+a lead for review.
+
+Expand a possible incident to see its timeline and case controls. Each
+case keeps its own assignment, label and audit history. Claiming or labeling
+a case removes it from correlation at the next refresh. Select the toggle
+again to return to individual cases. Group repeats restores the original
+route-specific folding. `GET /api/reviews?group=incidents` uses the existing
+operator permissions and page filters. Its groups return case IDs, times
+and route counts without source addresses or a persistent identity.

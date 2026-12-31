@@ -1137,6 +1137,7 @@
         <option value="malicious">Malicious</option><option value="uncertain">Uncertain</option>
       </select>
       <button class="filter-btn active" id="review-group" aria-pressed="true" title="Fold matching, untouched alerts on this page for five minutes">Group repeats</button>
+      <button class="filter-btn" id="review-incidents" aria-pressed="false" title="Group untouched cases from the same source and rule set across multiple routes within five minutes">Cross-route incidents</button>
       <button class="filter-btn" id="review-reset">Clear filters</button>
       <button class="filter-btn" id="review-older" hidden>Older cases</button>
     </div>
@@ -1558,7 +1559,10 @@ document.getElementById('incident-export').onclick=async ()=>{
 function clearReviews(reset=true){
   ++reviewEpoch;
   reviewEl('group').onclick=null;
+  reviewEl('incidents').onclick=null;
   if(reset){
+    reviewEl('incidents').setAttribute('aria-pressed','false');
+    reviewEl('incidents').classList.remove('active');
     reviewEl('group').setAttribute('aria-pressed','true');
     reviewEl('group').classList.add('active');
     reviewDay=reviewRule=reviewRevision='';reviewEl('scope').reset();
@@ -1588,7 +1592,8 @@ async function loadReviews(before=null, change=null){
     if(epoch!==reviewEpoch) return;
     const query=new URLSearchParams();
     if(before) query.set('before',before);
-    query.set('group','5m');
+    const incidentMode=reviewEl('incidents').getAttribute('aria-pressed')==='true';
+    query.set('group',incidentMode?'incidents':'5m');
     if(reviewDay) query.set('day',reviewDay);
     if(reviewRule) query.set('rule',reviewRule);
     if(reviewRevision) query.set('revision',reviewRevision);
@@ -1603,6 +1608,7 @@ async function loadReviews(before=null, change=null){
     status.textContent=[data.application||'Local',...(reviewRule?[reviewRule]:[]),
       ...(reviewRevision?['v'+reviewRevision]:[]),data.items.length+(data.items.length===1?' case':' cases'),(data.labels.pending||0)+' pending',
       (data.labels.benign||0)+' benign',(data.labels.malicious||0)+' malicious',(data.labels.uncertain||0)+' uncertain'].join(' · ');
+    if(incidentMode) status.textContent+=' · '+data.grouping.incidents+' possible incidents · Shared addresses can combine users';
     for(const [rule,counts] of Object.entries(data.rules)){
       const chip=document.createElement('button');
       chip.className='filter-btn'+(rule===reviewRule?' active':'');
@@ -1657,7 +1663,7 @@ async function loadReviews(before=null, change=null){
       if(epoch!==reviewEpoch) return;
       list.replaceChildren();
       const grouped=reviewEl('group').getAttribute('aria-pressed')==='true';
-      if(grouped && data.grouping){
+      if((grouped || incidentMode) && data.grouping){
         for(const group of data.grouping.groups){
           if(group.ids.length===1) list.append(rows.get(group.ids[0]).row);
           else list.append(alertGroup(group,rows));
@@ -1667,7 +1673,22 @@ async function loadReviews(before=null, change=null){
       }
       filterReviewPage();
     };
+    const selectGrouping=(element,on)=>{
+      element.setAttribute('aria-pressed',String(on));
+      element.classList.toggle('active',on);
+    };
+    reviewEl('incidents').onclick=()=>{
+      selectGrouping(reviewEl('incidents'),!incidentMode);
+      selectGrouping(reviewEl('group'),false);
+      loadReviews(before);
+    };
     reviewEl('group').onclick=()=>{
+      if(incidentMode){
+        selectGrouping(reviewEl('incidents'),false);
+        selectGrouping(reviewEl('group'),true);
+        loadReviews(before);
+        return;
+      }
       const button=reviewEl('group');
       const pressed=button.getAttribute('aria-pressed')!=='true';
       button.setAttribute('aria-pressed',String(pressed));
@@ -1782,7 +1803,11 @@ function alertGroup(group,rows){
   const meta=document.createElement('small');
   const utc=t=>new Date(t).toISOString().slice(0,19).replace('T',' ');
   meta.textContent='v'+item.revision+' · '+item.rules.join(' · ')+' · '+utc(group.oldest)+' – '+utc(group.newest)+' UTC';
-  summary.append(badge,' · '+item.method+' '+item.path,meta);
+  if(group.routes){
+    badge.textContent='Possible incident · '+group.ids.length+' cases · '+group.routes+' routes';
+    meta.textContent+=' · '+(item.shadow?'Would block':'Blocked');
+    summary.append(badge,' · Same source and rules',meta);
+  }else summary.append(badge,' · '+item.method+' '+item.path,meta);
   details.append(summary);
   for(const id of group.ids) details.append(rows.get(id).row);
   return details;
