@@ -276,6 +276,10 @@ def log_request(result: Dict[str, Any], request_data: Dict[str, Any]) -> None:
                 application, revision = result["review_scope"]
                 log_id = db.session.execute(_CASE_LOG, log).scalar_one()
                 db.session.add(ReviewCase(id=log_id, application=application, revision=revision))
+                if current_app.config.get("AUTO_ESCALATE_RULES", set()).intersection(rules_fired):
+                    db.session.flush()
+                    db.session.add(CaseEvent(case_id=log_id, version=1, action="escalate",
+                                             actor="system:auto-escalation"))
             else:
                 db.session.execute(_LOG, log)
             _update_daily_stats(result, attack_types)

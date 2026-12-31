@@ -1116,3 +1116,11 @@ on stable, weekend-heavy, growing, promotional and sparse synthetic
 workloads. The [results](adaptive-scenarios.json) include false alerts,
 lost positive windows, fallbacks and proposed overrides for each scenario.
 The generator uses a fixed seed for paired comparisons.
+
+### Rule-based escalation
+
+Set `AUTO_ESCALATE_RULES` to comma-separated NIGHTWATCH detector IDs for a
+named application. Matching new block cases, including shadow would-blocks,
+enter the escalated queue with a versioned system event in the same database
+transaction. Administrators accept the handoff through Investigate. An empty
+setting disables automatic escalation. Feedback remains an operator decision.

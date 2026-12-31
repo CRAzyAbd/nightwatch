@@ -30,6 +30,12 @@ def configure(app):
     name = os.getenv("POLICY_APP", "")
     if name and (not valid_name(name) or os.getenv("ROUTE_PROFILE")):
         raise RuntimeError("Use one lowercase application slug without a file profile")
+    from core.regex_rules import RULES
+    configured = os.getenv("AUTO_ESCALATE_RULES", "")
+    selected = set(configured.split(",")) if configured else set()
+    if selected and (not name or not selected <= {rule.id for rule in RULES}):
+        raise ValueError("AUTO_ESCALATE_RULES requires POLICY_APP and known comma-separated rule IDs")
+    app.config["AUTO_ESCALATE_RULES"] = selected
     app.config["POLICY_APP"] = name
     app.config["POLICY_ALLOW_BLOCKS"] = os.getenv("POLICY_ALLOW_BLOCKS") == "1"
 

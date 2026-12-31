@@ -9,6 +9,18 @@ from tests.test_reviews import client, publish, visit
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_configured_rule_escalates_new_case(self):
+        from storage.db import log_request
+        c = client("auto")
+        with c.application.app_context(), patch.dict(c.application.config, AUTO_ESCALATE_RULES={"NW-SQL-003"}):
+            log_request(dict(review_scope=("auto", 2), verdict="BLOCK", risk_score=.9,
+                             matched_rules=[dict(id="NW-SQL-003",attack_type="SQLi")]), dict(url="/demo"))
+        item = c.get("/api/reviews?state=escalated").json["items"][0]
+        self.assertEqual(item["workflow"]["version"], 1)
+        self.assertEqual(item["label"], "pending")
+        response = c.post(f"/api/reviews/{item['id']}/workflow", json=dict(action="accept",base=1))
+        self.assertEqual(response.status_code, 201)
+
     def test_claim_release_resolve_reopen_and_conflicts(self):
         c = client("desk")
         with c.application.app_context():
