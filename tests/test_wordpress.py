@@ -161,6 +161,21 @@ class EditorTests(unittest.TestCase):
                     self.assertTrue(engine.analyze(bad)["blocked"])
 
     @patch.object(engine, "ML_AVAILABLE", False)
+    def test_preformatted_blocks_are_plain_and_bounded(self):
+        for kind in ("preformatted", "verse"):
+            text = f'<!-- wp:{kind} -->\n<pre class="wp-block-{kind}">New books</pre>\n<!-- /wp:{kind} -->'
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="1", WORDPRESS_PREFORMATTED="0"):
+                self.assertTrue(engine.analyze(post(text))["blocked"])
+            with patch.dict(os.environ, WORDPRESS_BLOCKS="1", WORDPRESS_PREFORMATTED="1"):
+                self.assertFalse(engine.analyze(post(text))["blocked"])
+                self.assertFalse(engine.analyze(post(text + "\n\n" + self.text))["blocked"])
+                for bad in ("Issue #3", "<i>Books</i>", "x"*4097, "a -- b"):
+                    self.assertTrue(engine.analyze(post(text.replace("New books", bad)))["blocked"])
+                for req in (post(text.replace("wp-block-", "other-")), post(text, title=text),
+                            post(text.replace("/wp:", "/wp:other")), dict(post(text), url="/news")):
+                    self.assertTrue(engine.analyze(req)["blocked"])
+
+    @patch.object(engine, "ML_AVAILABLE", False)
     def test_inline_policy_keeps_other_checks(self):
         def styled(words):
             return post(self.text.replace("New arrivals", words))

@@ -146,13 +146,19 @@
       "malicious": 11,
       "malicious_distinct": 11
     },
-    "NW-SSTI-001/path.expression": {
-      "benign": 365,
+    "NW-SSTI-001/path.embedded_dotted": {
+      "benign": 28,
+      "benign_distinct": 27,
+      "malicious": 262,
+      "malicious_distinct": 255
+    },
+    "NW-SSTI-001/path.terminal_dotted": {
+      "benign": 337,
       "benign_conflicting": 290,
-      "benign_distinct": 86,
-      "malicious": 2327,
+      "benign_distinct": 59,
+      "malicious": 2065,
       "malicious_conflicting": 72,
-      "malicious_distinct": 2260
+      "malicious_distinct": 2005
     },
     "NW-SSTI-001/query.expression": {
       "benign": 130,
@@ -280,13 +286,25 @@
       "malicious": 1,
       "malicious_distinct": 1
     },
+    "NW-SSTI-001/path.embedded_dotted": {
+      "benign": 56,
+      "benign_conflicting": 4,
+      "benign_distinct": 53,
+      "malicious": 140,
+      "malicious_conflicting": 1,
+      "malicious_distinct": 140
+    },
     "NW-SSTI-001/path.expression": {
-      "benign": 574,
-      "benign_conflicting": 134,
-      "benign_distinct": 429,
-      "malicious": 402,
-      "malicious_conflicting": 17,
-      "malicious_distinct": 402
+      "benign": 117,
+      "benign_distinct": 117
+    },
+    "NW-SSTI-001/path.terminal_dotted": {
+      "benign": 401,
+      "benign_conflicting": 130,
+      "benign_distinct": 259,
+      "malicious": 262,
+      "malicious_conflicting": 16,
+      "malicious_distinct": 262
     },
     "NW-SSTI-001/query.expression": {
       "benign": 10,

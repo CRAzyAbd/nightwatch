@@ -117,6 +117,13 @@ def shop_and_editor(send, cases, actions):
         require(draft["status"] == "draft", "Unexpected publication")
         read = visit("inline_read", endpoint + "&context=edit", headers=headers).json()
         require(read["content"]["raw"] == styled, "Inline formatting changed")
+    for kind in ("preformatted", "verse"):
+        text = (f'<!-- wp:{kind} -->\n<pre class="wp-block-{kind}">Reading list\n'
+                f'New books</pre>\n<!-- /wp:{kind} -->')
+        draft = visit("pre_edit", endpoint, json={"content": text}, headers=headers).json()
+        require(draft["status"] == "draft", "Unexpected publication")
+        read = visit("pre_read", endpoint + "&context=edit", headers=headers).json()
+        require(read["content"]["raw"] == text, "Preformatted draft changed")
     for count in (2, 4, 12, 32):
         paragraphs = "\n\n".join(content.replace("Reading recommendations", f"Reading list {i}")
                                   for i in range(count))

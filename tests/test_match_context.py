@@ -9,6 +9,10 @@ class ContextTests(unittest.TestCase):
     @patch.object(engine, "ML_AVAILABLE", False)
     def test_first_match_location_shape_and_rule_floor(self):
         for req, expected in [
+            (dict(url="/blog/{{ sample.title }}"), "path.terminal_dotted"),
+            (dict(url="/blog/{{ sample.title }}/post"), "path.embedded_dotted"),
+            (dict(url="/blog/{{ sample.title }}?a=1"), "path.embedded_dotted"),
+            (dict(url="/blog/{{ sample.title() }}"), "path.expression"),
             (dict(url="/{{ sample }}"), "path.placeholder"),
             (dict(url="/page?q=%7B%7Bsample%7D%7D"), "query.placeholder"),
             (dict(url="/page", body="{{ sample.title }}"), "body.expression"),

@@ -16,7 +16,9 @@ HEADING = re.compile(re.escape(HEADING_START) + r'\s*<h2 class="wp-block-heading
 SEPARATOR_START = "<!-- wp:separator -->"
 SEPARATOR_END = "<!-- /wp:separator -->"
 SEPARATOR = SEPARATOR_START + '\n<hr class="wp-block-separator has-alpha-channel-opacity"/>\n' + SEPARATOR_END
-MARKERS = (START, END, HEADING_START, HEADING_END, SEPARATOR_START, SEPARATOR_END)
+PRE = re.compile(r'<!-- wp:(preformatted|verse) -->\n<pre class="wp-block-\1">[^<>]{1,4096}</pre>\n<!-- /wp:\1 -->')
+PRE_MARKERS = tuple(f"<!-- {prefix}wp:{kind} -->" for kind in ("preformatted", "verse") for prefix in ("", "/"))
+MARKERS = (*PRE_MARKERS, START, END, HEADING_START, HEADING_END, SEPARATOR_START, SEPARATOR_END)
 
 
 INLINE = re.compile(r"<(strong|em)>[^<>]+</\1>")
@@ -32,9 +34,9 @@ def inline_paragraph(block):
     return 1 <= count <= 16 and "<" not in remaining and ">" not in remaining
 
 
-def comment_body(req, *, inline=False):
+def comment_body(req, *, inline=False, preformatted=False):
     body = req.get("body") or ""
-    if ((START not in body and HEADING_START not in body and SEPARATOR_START not in body) or req.get("method") != "POST"
+    if (not any(marker in body for marker in MARKERS) or req.get("method") != "POST"
             or not POST_ROUTE.fullmatch(req.get("url", ""))):
         return None
     headers = req.get("headers") or {}
@@ -53,6 +55,7 @@ def comment_body(req, *, inline=False):
     blocks = data["content"].split("\n\n", 32)
     if (len(blocks) > 32 or sum(body.count(marker) for marker in MARKERS) != 2 * len(blocks)
             or not all(block == SEPARATOR or PARAGRAPH.fullmatch(block) or HEADING.fullmatch(block)
+                       or (preformatted and PRE.fullmatch(block))
                        or (inline and inline_paragraph(block)) for block in blocks)):
         return None
     # Require all literal pairs to be in this field, even with escaped JSON elsewhere.
@@ -110,6 +113,9 @@ def empty_comment(req):
 PLACEHOLDER = re.compile(r"\{\{\s*[A-Za-z_][A-Za-z0-9_]{0,63}\s*\}\}")
 
 
+DOTTED = re.compile(r"\{\{[ ]*[A-Za-z][A-Za-z0-9_]{0,31}(?:\.[A-Za-z][A-Za-z0-9_]{0,31}){1,7}[ ]*\}\}")
+
+
 def match_context(rule, index, target, match):
     """Describe the first normalized match without storing submitted text."""
     if index == 0:
@@ -122,6 +128,10 @@ def match_context(rule, index, target, match):
         location = "combined" if index == 2 else "header"
     if rule == "NW-SSTI-001":
         shape = "placeholder" if PLACEHOLDER.fullmatch(match[0]) else "expression"
+        if location == "path" and DOTTED.fullmatch(match[0]):
+            terminal = (match.start() > 0 and target[match.start()-1] == "/"
+                        and match.end() == len(target) and target.count("{{") == 1)
+            shape = "terminal_dotted" if terminal else "embedded_dotted"
     elif location == "path":
         left = match.start() == 0 or target[match.start()-1] == "/"
         right = match.end() == len(target) or target[match.end()] in "/?"

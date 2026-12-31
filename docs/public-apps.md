@@ -508,3 +508,24 @@ records. Embedded names alone accounted for two positives and zero benign
 records on that day and 2,309 positives on July 18. Neither class justifies
 a blanket exception. Both splits retained the prior block totals. A context
 label is a clue for review, never a claim of intent or an enforcement exemption.
+
+### Dotted template paths and editor blocks
+
+The context replay above now separates a single terminal dotted identifier
+from an embedded dotted expression and all other expressions. On July 19
+terminal identifiers alone blocked 401 benign and 262 malicious requests.
+Of those benign rows, 130 had identical visible inputs under both labels.
+Embedded identifiers blocked 56 benign and 140 malicious rows. The other
+117 benign rows warrant review. These retrospective groups do not establish
+that a template path is safe. All 1,084 benign blocks remain in the public
+benchmark. The context codes contain no captured text.
+
+For reviewed WordPress origins, set both `WORDPRESS_BLOCKS=1` and
+`WORDPRESS_PREFORMATTED=1` to recognize plain preformatted and verse
+blocks with matching wrappers, no nested markup and up to 4,096 characters.
+Both switches default off. Only structural markers are excluded from the
+SQL comment check. Two previously blocked drafts were saved and read back
+unchanged in [the isolated store](wordpress-preformatted.json). All 91
+benign actions avoided a block, with 19 monitored. The malformed control
+still produced a shadow block. Reproduce with
+`python scripts/check_wordpress.py --shop`.
