@@ -1,0 +1,71 @@
+{
+  "by_july_day": {
+    "19": {
+      "benign_blocks": 17,
+      "malicious_blocks": 0,
+      "rows": 55006,
+      "supported": 47
+    },
+    "20": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 8108,
+      "supported": 0
+    },
+    "21": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 10546,
+      "supported": 0
+    },
+    "22": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 10362,
+      "supported": 0
+    },
+    "23": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 10449,
+      "supported": 0
+    },
+    "24": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 11249,
+      "supported": 0
+    },
+    "25": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 11270,
+      "supported": 0
+    },
+    "26": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 11225,
+      "supported": 0
+    },
+    "27": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 2812,
+      "supported": 0
+    },
+    "28": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 1931,
+      "supported": 0
+    },
+    "29": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "rows": 279856,
+      "supported": 0
+    }
+  },
+  "development_keys": 15410
+}

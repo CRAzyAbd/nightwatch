@@ -641,3 +641,11 @@ Minimum counts of five, ten and twenty recover four, three and one benign
 blocks respectively. This retrospective sensitivity check counts occurrences
 and exports no request values. Reproduce with
 `python -m benchmark.wordpress_precision DATA_DIR`.
+
+The [later-day replay](wordpress-support-drift.json) freezes the two-observation
+candidate on July 18. On July 19, 47 requests matched the candidate. Downgrading
+its blocks would reduce false blocks from 1,084 to 1,067 and preserve the
+18,423 malicious blocks. On July 20–29, zero of 357,808 requests matched
+the candidate. Those days therefore provide no independent confirmation of
+the precision gain. The candidate is for offline evaluation only. Reproduce
+with `python -m benchmark.wordpress_support DATA_DIR`.
