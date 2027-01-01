@@ -1,5 +1,23 @@
 {
   "benign_blocks": 1084,
+  "blocked_by_minimum_prior_benign_observations": {
+    "10": {
+      "benign": 3,
+      "malicious": 0
+    },
+    "2": {
+      "benign": 17,
+      "malicious": 0
+    },
+    "20": {
+      "benign": 1,
+      "malicious": 0
+    },
+    "5": {
+      "benign": 4,
+      "malicious": 0
+    }
+  },
   "blocked_with_only_prior_benign_labels": {
     "benign": 40,
     "malicious": 1

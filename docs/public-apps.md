@@ -634,3 +634,10 @@ all to MONITOR would remove 40 false blocks and lose one malicious block.
 One of the 40 benign observations also had a malicious counterpart on July 19,
 which explains the difference from the 39 conflict-free observations above.
 The replay publishes only counts and the runtime continues inspecting these requests.
+
+Requiring at least two exclusively benign development observations instead
+of one would remove 17 benign blocks and zero malicious blocks on July 19.
+Minimum counts of five, ten and twenty recover four, three and one benign
+blocks respectively. This retrospective sensitivity check counts occurrences
+and exports no request values. Reproduce with
+`python -m benchmark.wordpress_precision DATA_DIR`.

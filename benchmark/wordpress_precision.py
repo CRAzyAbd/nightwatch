@@ -17,6 +17,7 @@ def evaluate(folder):
     routes, later = wordpress(folder, "test")
     _, policy = policies(routes, assets=True)
     groups = {}
+    support = {n: Counter(benign=0, malicious=0) for n in (2, 5, 10, 20)}
     prior_benign_blocks = Counter(benign=0, malicious=0)
     for (label, key), count in later.items():
         prior_benign = ("benign", key) in prior and ("malicious", key) not in prior
@@ -27,6 +28,9 @@ def evaluate(folder):
             continue
         if prior_benign:
             prior_benign_blocks[label] += count
+            for minimum, counts in support.items():
+                if prior["benign", key] >= minimum:
+                    counts[label] += count
         if label != "benign":
             continue
         blockers = sorted(rule["id"] for rule in result["matched_rules"]
@@ -41,7 +45,8 @@ def evaluate(folder):
         group[category] += count
     totals = sum(groups.values(), Counter())
     return dict(benign_blocks=sum(totals.values()), totals=totals, by_blocking_rules=groups,
-                blocked_with_only_prior_benign_labels=prior_benign_blocks)
+                blocked_with_only_prior_benign_labels=prior_benign_blocks,
+                blocked_by_minimum_prior_benign_observations=support)
 
 
 def replay_rsd(folder, split):
