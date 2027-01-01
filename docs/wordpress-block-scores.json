@@ -1,0 +1,18 @@
+{
+  "benign_below_every_malicious_score": 0,
+  "bundle_sha256": "c4dd891920588082bb524cfb5bf71c4aba73d0a22afdc6216f1c6a14ab26dbe6",
+  "july_19_blocked_rows": {
+    "0.10_to_below_0.85": {
+      "benign": 0,
+      "malicious": 0
+    },
+    "0.85_up": {
+      "benign": 1084,
+      "malicious": 18423
+    },
+    "below_0.10": {
+      "benign": 0,
+      "malicious": 0
+    }
+  }
+}

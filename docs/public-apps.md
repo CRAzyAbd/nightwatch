@@ -670,3 +670,14 @@ and lose one malicious detection. All eleven requests were absent from
 development. Nine recoveries and the lost detection came from NW-SQL-004.
 The remaining recovery came from NW-CMD-001. These July 19 outcomes are
 exploratory evidence for review, not a held-out test of a newly selected rule.
+
+### ML scores on existing WordPress blocks
+
+Run `python -m benchmark.wordpress_block_scores DATA_DIR BUNDLE` to score
+the frozen July 19 rules-only block queue with the reference portable ensemble.
+The [score report](wordpress-block-scores.json) identifies the bundle by digest.
+All 1,084 benign and 18,423 malicious blocks scored at least 0.85. Zero benign
+blocks scored strictly below the lowest-scoring malicious block. A low-score
+cutoff on this model alone cannot recover a false block on this replay while
+retaining every existing malicious block. This finding is specific to this
+queue and the reported precision of the model output.
