@@ -1,0 +1,351 @@
+{
+  "by_july_day": {
+    "19": {
+      "benign_blocks": 1084,
+      "malicious_blocks": 18423,
+      "removed_benign": 3,
+      "removed_malicious": 7,
+      "removed_unseen_benign": 1,
+      "removed_unseen_malicious": 7
+    },
+    "20": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "21": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "22": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "23": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "24": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "25": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "26": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "27": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "28": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "29": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    }
+  },
+  "candidates": [
+    {
+      "development": {
+        "benign": 26,
+        "benign_distinct": 18
+      },
+      "later": {
+        "benign": 1
+      },
+      "shape": [
+        "NW-CMD-001",
+        "path",
+        "GET",
+        "2",
+        "no-query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 12,
+        "benign_distinct": 12
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "path",
+        "GET",
+        "2",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 192,
+        "benign_distinct": 102
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "path",
+        "GET",
+        "3",
+        "no-query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 412,
+        "benign_distinct": 284
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "path",
+        "GET",
+        "4",
+        "no-query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 104,
+        "benign_distinct": 104
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "path",
+        "GET",
+        "4",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 215,
+        "benign_distinct": 215
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "path",
+        "GET",
+        "5",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 26,
+        "benign_distinct": 26
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "query",
+        "GET",
+        "4",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 35,
+        "benign_distinct": 35
+      },
+      "later": {},
+      "shape": [
+        "NW-CMD-001",
+        "query",
+        "GET",
+        "5",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 6,
+        "benign_distinct": 6
+      },
+      "later": {},
+      "shape": [
+        "NW-SQL-004",
+        "path",
+        "GET",
+        "1",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 36,
+        "benign_distinct": 36
+      },
+      "later": {},
+      "shape": [
+        "NW-SQL-004",
+        "path",
+        "GET",
+        "2",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 9,
+        "benign_distinct": 9
+      },
+      "later": {},
+      "shape": [
+        "NW-SQL-004",
+        "path",
+        "GET",
+        "3",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 312,
+        "benign_distinct": 312
+      },
+      "later": {},
+      "shape": [
+        "NW-SQL-004",
+        "path",
+        "GET",
+        "4",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 644,
+        "benign_distinct": 644
+      },
+      "later": {},
+      "shape": [
+        "NW-SQL-004",
+        "path",
+        "GET",
+        "5",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 12,
+        "benign_distinct": 12
+      },
+      "later": {},
+      "shape": [
+        "NW-SSTI-001",
+        "path.embedded_dotted",
+        "GET",
+        "5",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 6,
+        "benign_distinct": 5
+      },
+      "later": {},
+      "shape": [
+        "NW-SSTI-001",
+        "query.expression",
+        "GET",
+        "4",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 16,
+        "benign_distinct": 9
+      },
+      "later": {},
+      "shape": [
+        "PROFILE_FIELD",
+        "profile",
+        "GET",
+        "1",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 75,
+        "benign_distinct": 63
+      },
+      "later": {
+        "malicious": 3
+      },
+      "shape": [
+        "PROFILE_FIELD",
+        "profile",
+        "GET",
+        "4",
+        "query",
+        "no-body"
+      ]
+    },
+    {
+      "development": {
+        "benign": 91,
+        "benign_distinct": 90
+      },
+      "later": {
+        "benign": 2,
+        "malicious": 4
+      },
+      "shape": [
+        "PROFILE_FIELD",
+        "profile",
+        "GET",
+        "5",
+        "query",
+        "no-body"
+      ]
+    }
+  ]
+}

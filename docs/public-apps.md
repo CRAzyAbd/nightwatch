@@ -649,3 +649,14 @@ its blocks would reduce false blocks from 1,084 to 1,067 and preserve the
 the candidate. Those days therefore provide no independent confirmation of
 the precision gain. The candidate is for offline evaluation only. Reproduce
 with `python -m benchmark.wordpress_support DATA_DIR`.
+
+### Rule matches across different WordPress requests
+
+Run `python -m benchmark.wordpress_rule_shapes DATA_DIR` for the
+[chronological replay](wordpress-rule-shapes.json). A group uses the sole blocking
+rule, its match context or location, method, path depth (capped at five),
+and presence of query and body. July 18 supplied 18 groups with at least five
+distinct benign blocked requests and zero malicious blocks. Simulating a move
+to review for those groups on July 19 removed three false blocks and lost
+seven malicious blocks, all seven on previously unseen requests. The
+July 20–29 baseline blocked no rows. This experiment stays offline.
