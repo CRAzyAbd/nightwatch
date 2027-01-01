@@ -660,3 +660,13 @@ distinct benign blocked requests and zero malicious blocks. Simulating a move
 to review for those groups on July 19 removed three false blocks and lost
 seven malicious blocks, all seven on previously unseen requests. The
 July 20–29 baseline blocked no rows. This experiment stays offline.
+
+With `--families`, the same experiment also requires equality of the set of
+regex matches across the detector's inspection views. It excludes profile
+deviations, matches longer than 128 characters, and sets larger than eight.
+Match values stay in memory. The [family replay](wordpress-match-families.json)
+found 19 candidate families. On July 19 it would recover ten benign requests
+and lose one malicious detection. All eleven requests were absent from
+development. Nine recoveries and the lost detection came from NW-SQL-004.
+The remaining recovery came from NW-CMD-001. These July 19 outcomes are
+exploratory evidence for review, not a held-out test of a newly selected rule.

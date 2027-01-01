@@ -1,0 +1,86 @@
+{
+  "by_july_day": {
+    "19": {
+      "benign_blocks": 1084,
+      "malicious_blocks": 18423,
+      "removed_benign": 10,
+      "removed_malicious": 1,
+      "removed_unseen_benign": 10,
+      "removed_unseen_malicious": 1
+    },
+    "20": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "21": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "22": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "23": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "24": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "25": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "26": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "27": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "28": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    },
+    "29": {
+      "benign_blocks": 0,
+      "malicious_blocks": 0,
+      "removed_benign": 0,
+      "removed_malicious": 0
+    }
+  },
+  "candidate_families_by_rule": {
+    "NW-CMD-001": {
+      "benign": 1,
+      "families": 9
+    },
+    "NW-SQL-004": {
+      "benign": 9,
+      "families": 9,
+      "malicious": 1
+    },
+    "NW-SSTI-001": {
+      "families": 1
+    }
+  }
+}

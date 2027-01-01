@@ -7,7 +7,9 @@ from pathlib import Path
 from benchmark.attribution import wordpress
 from benchmark.flag_replay import policies
 from benchmark.public_apps import request, sr_rows
-from core import engine
+from core import engine, inspection
+
+PATTERNS = {rule.id: rule.pattern for rule in engine.RULES}
 
 
 def shape(key, result):
@@ -25,13 +27,33 @@ def shape(key, result):
             "body" if body else "no-body")
 
 
-def evaluate(folder):
+def match_family(group, req):
+    """Keep bounded match sets in memory. Profile deviations have no regex match."""
+    if not group or group[0] not in PATTERNS:
+        return None
+    targets = inspection.targets(req)
+    if group[0] == "NW-SQL-003":
+        targets = inspection.comment_targets(req, targets)
+    matches = set()
+    for target in targets:
+        for match in PATTERNS[group[0]].finditer(target):
+            if match.end() - match.start() > 128:
+                return None
+            matches.add(match.group())
+            if len(matches) > 8:
+                return None
+    return (group, tuple(sorted(matches))) if matches else None
+
+
+def evaluate(folder, *, families=False):
     routes, development = wordpress(folder, "development")
     _, policy = policies(routes, assets=True)
 
     def classify(key):
-        result = engine.analyze(request(key), route_policy=(policy, "known_routes"))
-        return shape(key, result), result["blocked"]
+        req = request(key)
+        result = engine.analyze(req, route_policy=(policy, "known_routes"))
+        group = shape(key, result)
+        return (match_family(group, req) if families else group), result["blocked"]
 
     groups = defaultdict(Counter)
     for (label, key), count in development.items():
@@ -61,6 +83,13 @@ def evaluate(folder):
                 if all((prior, key) not in development for prior in ("benign", "malicious")):
                     totals["removed_unseen_" + label] += count
         report[day] = totals
+    if families:
+        by_rule = defaultdict(Counter)
+        for group in candidates:
+            counts = by_rule[group[0][0]]
+            counts["families"] += 1
+            counts.update(outcomes[group])
+        return {"by_july_day": report, "candidate_families_by_rule": by_rule}
     return {"by_july_day": report, "candidates": [
         {"shape": group, "development": groups[group], "later": outcomes[group]}
         for group in sorted(candidates)]}
@@ -69,6 +98,7 @@ def evaluate(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--families", action="store_true")
     args = parser.parse_args()
     engine.ML_AVAILABLE = engine.DRIFT_AVAILABLE = False
-    print(json.dumps(evaluate(args.folder), indent=2, sort_keys=True))
+    print(json.dumps(evaluate(args.folder, families=args.families), indent=2, sort_keys=True))
