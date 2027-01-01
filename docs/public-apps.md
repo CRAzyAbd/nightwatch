@@ -692,3 +692,13 @@ NW-SQL-004 and would block in enforcement. The separate benign counter covers
 the other fixture actions. Only numeric features of these nine synthetic
 actions enter the experiment. These body and query observations do not
 reproduce the public path cases.
+
+Train the advisory logistic regression with
+`python -m benchmark.train_wordpress_challenger DATA_DIR docs/wordpress-sql-fixture.json`.
+The training input combines July 18 SQL-rule blocks and six verified draft
+and WordPress search examples. It deduplicates feature vectors and excludes
+contradictory vectors from the fit. All positive development vectors constrain
+the low-score review cutoff. Export verifies score parity with scikit-learn.
+The [numeric bundle](../benchmark/wordpress-sql-challenger.json) records
+weights, scaling, cutoff and training counts. Catalog labels and July 19
+labels do not participate in fitting.
