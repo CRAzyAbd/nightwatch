@@ -681,3 +681,14 @@ blocks scored strictly below the lowest-scoring malicious block. A low-score
 cutoff on this model alone cannot recover a false block on this replay while
 retaining every existing malicious block. This finding is specific to this
 queue and the reported precision of the model output.
+
+### Validating NW-SQL-004 in WordPress
+
+Run `python scripts/check_wordpress.py --shop --sql-validation`. The
+[isolated rehearsal](wordpress-sql-fixture.json) checks private draft title
+readback and empty public WordPress and catalog searches for ordinary book
+titles with parenthesized editions. All nine forwarded actions matched
+NW-SQL-004 and would block in enforcement. The separate benign counter covers
+the other fixture actions. Only numeric features of these nine synthetic
+actions enter the experiment. These body and query observations do not
+reproduce the public path cases.

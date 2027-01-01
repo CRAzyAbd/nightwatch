@@ -1,0 +1,190 @@
+{
+  "benign": {
+    "ALLOW": 81,
+    "BLOCK": 0,
+    "MONITOR": 25
+  },
+  "blocking_findings": {},
+  "categories": {
+    "block_edit": 1,
+    "cart": 1,
+    "cart_add": 1,
+    "cart_remove": 1,
+    "cart_update": 1,
+    "catalog": 1,
+    "draft": 1,
+    "editor_login": 1,
+    "editor_session": 1,
+    "feed": 1,
+    "heading_edit": 1,
+    "heading_read": 1,
+    "heartbeat": 5,
+    "home": 1,
+    "inline_edit": 3,
+    "inline_read": 3,
+    "list_edit": 3,
+    "list_read": 3,
+    "login_page": 1,
+    "multi_edit": 4,
+    "multi_read": 4,
+    "ordered_edit": 3,
+    "ordered_read": 3,
+    "post": 1,
+    "pre_edit": 2,
+    "pre_read": 2,
+    "read_draft": 1,
+    "rest_list": 14,
+    "rest_search": 24,
+    "search": 12,
+    "separator_edit": 1,
+    "separator_read": 1,
+    "sql_catalog": 3,
+    "sql_read": 3,
+    "sql_search": 3,
+    "sql_title": 3
+  },
+  "control": {
+    "forwarded": true,
+    "shadow": "BLOCK",
+    "wordpress_status": 400
+  },
+  "flagged": {
+    "block_edit_MONITOR": 1,
+    "cart_add_MONITOR": 1,
+    "cart_remove_MONITOR": 1,
+    "cart_update_MONITOR": 1,
+    "draft_MONITOR": 1,
+    "editor_login_MONITOR": 1,
+    "editor_session_MONITOR": 1,
+    "heading_edit_MONITOR": 1,
+    "inline_edit_MONITOR": 3,
+    "list_edit_MONITOR": 3,
+    "login_page_MONITOR": 1,
+    "multi_edit_MONITOR": 4,
+    "ordered_edit_MONITOR": 3,
+    "pre_edit_MONITOR": 2,
+    "separator_edit_MONITOR": 1
+  },
+  "rollback": true,
+  "sql_validation": {
+    "counts": {
+      "sql_catalog": 3,
+      "sql_search": 3,
+      "sql_title": 3
+    },
+    "observations": [
+      {
+        "action": "sql_title",
+        "features": [
+          28.0,
+          26.0,
+          30.0,
+          1.0,
+          0.0,
+          0.13559322033898305,
+          4.550382728444421
+        ]
+      },
+      {
+        "action": "sql_search",
+        "features": [
+          60.0,
+          58.0,
+          0.0,
+          2.0,
+          0.0,
+          0.058823529411764705,
+          4.365970626616776
+        ]
+      },
+      {
+        "action": "sql_catalog",
+        "features": [
+          71.0,
+          69.0,
+          0.0,
+          2.0,
+          0.0,
+          0.05,
+          4.368879346650287
+        ]
+      },
+      {
+        "action": "sql_title",
+        "features": [
+          28.0,
+          26.0,
+          40.0,
+          1.0,
+          0.0,
+          0.11594202898550725,
+          4.463223189599467
+        ]
+      },
+      {
+        "action": "sql_search",
+        "features": [
+          70.0,
+          68.0,
+          0.0,
+          2.0,
+          0.0,
+          0.04918032786885246,
+          4.425975863106807
+        ]
+      },
+      {
+        "action": "sql_catalog",
+        "features": [
+          81.0,
+          79.0,
+          0.0,
+          2.0,
+          0.0,
+          0.04285714285714286,
+          4.3842119038246645
+        ]
+      },
+      {
+        "action": "sql_title",
+        "features": [
+          28.0,
+          26.0,
+          38.0,
+          1.0,
+          0.0,
+          0.11940298507462686,
+          4.707973989566862
+        ]
+      },
+      {
+        "action": "sql_search",
+        "features": [
+          68.0,
+          66.0,
+          0.0,
+          2.0,
+          0.0,
+          0.05084745762711865,
+          4.549944905580643
+        ]
+      },
+      {
+        "action": "sql_catalog",
+        "features": [
+          79.0,
+          77.0,
+          0.0,
+          2.0,
+          0.0,
+          0.04411764705882353,
+          4.511326489930727
+        ]
+      }
+    ]
+  },
+  "upstream_pool_size": 0,
+  "verified_logs": 116,
+  "woocommerce_version": "11.4.1",
+  "wordpress_version": "7.2"
+}

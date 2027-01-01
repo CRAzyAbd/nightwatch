@@ -141,6 +141,10 @@ def shop_and_editor(send, cases, actions):
         read = visit("multi_read", endpoint + "&context=edit", headers=headers).json()
         require(read["content"]["raw"] == paragraphs, "Multi-paragraph content changed")
 
+    if os.getenv("WP_SQL_VALIDATION") == "1":
+        from benchmark.wordpress_sql_fixture import exercise
+        return exercise(visit, endpoint, headers)
+
 
 def soak(base, read_logs, last_id):
     """Bounded closed-loop traffic on the private fixture. Never follow redirects."""
@@ -204,8 +208,9 @@ def exercise(base):
         response = send(path, data)
         check_response(kind, response)
         actions.append(response.headers["X-Nightwatch-Verdict"])
+    observations = []
     if os.getenv("EDITOR_PASSWORD"):
-        shop_and_editor(send, cases, actions)
+        observations = shop_and_editor(send, cases, actions)
     # A benign protocol error exercises the required field check. WordPress returns HTTP 400.
     control = send("/wp-admin/admin-ajax.php", {"interval": 30})
     require(control.status_code == 400 and control.content.strip() == b"0" and
@@ -218,17 +223,25 @@ def exercise(base):
     counts = Counter(ALLOW=0, MONITOR=0, BLOCK=0)
     flagged = Counter()
     blockers = Counter()
+    sql_counts = Counter()
     for (kind, path, data), effective, row in zip(cases, actions, reversed(rows), strict=True):
         shadow = row["shadow_verdict"]
         require(row["method"] == ("POST" if data else "GET") and row["url"] == path.partition("?")[0]
                 and shadow in counts and effective == row["verdict"] == ("MONITOR" if shadow == "BLOCK" else shadow),
                 "Unexpected forwarding or log decision")
+        if kind in ("sql_title", "sql_search", "sql_catalog"):
+            require("NW-SQL-004" in row["rules_fired"] and shadow == "BLOCK",
+                    "Missing SQL-rule evidence for " + kind)
+            sql_counts[kind] += 1
+            continue
         counts[shadow] += 1
         if shadow == "BLOCK":
             blockers.update(row["rules_fired"])
         if shadow != "ALLOW":
             flagged[kind + "_" + shadow] += 1
     extra = {}
+    if sql_counts:
+        extra["sql_validation"] = dict(counts=dict(sql_counts), observations=observations)
     revision = 1
     if os.getenv("WP_COMPARE") == "1":
         from benchmark.wordpress_compare import compare

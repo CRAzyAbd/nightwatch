@@ -336,6 +336,7 @@ def main():
     mode.add_argument("--long-run", action="store_true", help="27 paced store windows over at least 15 minutes")
     mode.add_argument("--scale", action="store_true", help="Compare 6, 12 and 24 local clients with --shop")
     mode.add_argument("--compare", action="store_true", help="Compare two shadow profiles on the same scripted actions")
+    mode.add_argument("--sql-validation", action="store_true", help="Validate SQL-rule matches on private editorial and search actions")
     mode.add_argument("--soak", action="store_true", help="Repeat 900 read and heartbeat checks over five minutes")
     parser.add_argument("--trace-metadata", action="store_true", help="Trace draft metadata fields and callers with --profile-order")
     parser.add_argument("--profile-db-server", action="store_true", help="Match MariaDB session statement times to the draft query trace with --profile-order")
@@ -346,6 +347,8 @@ def main():
     parser.add_argument("--shop", action="store_true", help="Add WooCommerce and an editor workflow")
     parser.add_argument("--zip", type=Path, help="Use the pinned plugin ZIP from a private local cache")
     args = parser.parse_args()
+    if args.sql_validation and not args.shop:
+        parser.error("--sql-validation requires --shop")
     if args.candidate_first and not args.item_writes:
         parser.error("--candidate-first requires --item-writes")
     if args.item_writes and not args.shop:
@@ -375,6 +378,7 @@ def main():
                WP_CONCURRENT="1" if args.concurrent or args.sustained or args.endurance or args.long_run or args.scale else "0",
                WP_SCALE="1" if args.scale else "0", WP_QUOTA="3400" if args.scale else "500",
                WP_SUSTAINED="long" if args.long_run else "extended" if args.endurance else "1" if args.sustained else "0",
+               WP_SQL_VALIDATION="1" if args.sql_validation else "0",
                WP_COMPARE="1" if args.compare else "0",
                WP_SOAK="1" if args.soak else "0", EDITOR_PASSWORD="",
                FIXTURE_PASSWORD=secrets.token_hex(24), FIXTURE_ROOT=secrets.token_hex(24))
