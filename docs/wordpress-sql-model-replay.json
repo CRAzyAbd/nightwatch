@@ -1,0 +1,18 @@
+{
+  "bundle_sha256": "5a8d98684119c9ad34ba09baf1aad3d40e18d09a8340edeb3f7f240e126df329",
+  "july_19": {
+    "benign": {
+      "blocks": 51,
+      "proposed_reviews": 1,
+      "sole_blocks": 9,
+      "unseen_reviews": 1
+    },
+    "malicious": {
+      "blocks": 1555,
+      "proposed_reviews": 0,
+      "sole_blocks": 893,
+      "unseen_reviews": 0
+    }
+  },
+  "passes_replay": true
+}

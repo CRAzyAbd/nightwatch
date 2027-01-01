@@ -702,3 +702,24 @@ the low-score review cutoff. Export verifies score parity with scikit-learn.
 The [numeric bundle](../benchmark/wordpress-sql-challenger.json) records
 weights, scaling, cutoff and training counts. Catalog labels and July 19
 labels do not participate in fitting.
+
+### Shadow testing the frozen SQL challenger
+
+Run `python scripts/check_wordpress.py --shop --sql-challenger` on a fresh
+store. The probe scores numeric features of each actual title save and search,
+checks the upstream outcome and reconciles its shadow decision with the journal.
+The catalog route is reserved from fixture training and the three titles differ
+from the training titles. None of the nine verified false blocks crossed the
+frozen low-score review cutoff of 0.001624. The malformed control was still
+flagged. [Live results](wordpress-sql-live-shadow.json)
+
+Reproduce the [public replay](wordpress-sql-model-replay.json) with
+`python -m benchmark.shadow_wordpress_challenger DATA_DIR benchmark/wordpress-sql-challenger.json docs/wordpress-sql-fixture.json`.
+Only blocks for which NW-SQL-004 was the sole blocking rule are eligible.
+On July 19 the challenger proposed one benign review out of nine eligible
+benign blocks and zero out of 893 eligible malicious blocks. The proposed
+review's feature vector was absent from development. That would move the
+overall result from 1,084 to 1,083 false blocks while retaining 18,423 malicious
+blocks. July 19 is a repeatedly studied regression set. The fresh store uses
+the same fixture stack and provides benign workflow evidence only. The model
+remains advisory and outside the serving image.
